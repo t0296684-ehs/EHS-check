@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.54.5";
+var APP_VERSION = "0.54.6";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
@@ -1288,6 +1288,7 @@ function rebindJobs(name, token) {
    if (j.status !== "pending" && j.status !== "auth" && !(j.status === "error" && AUTH_RE.test(j.message || ""))) return;
    j.token = token;
    j.status = "pending";
+   j.bgFail = false;
    n++;
    p = p.then((function() {
     return obPut(j);

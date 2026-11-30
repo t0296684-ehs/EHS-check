@@ -1,4 +1,4 @@
-var PLAT_VER = "0.54.5";
+var PLAT_VER = "0.54.6";
 
 function platHeal() {
  try {

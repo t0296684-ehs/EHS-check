@@ -1,4 +1,4 @@
-var CACHE = "chk-v0.54.5";
+var CACHE = "chk-v0.54.6";
 
 var FILES = [ "./", "./index.html", "./qrcode.js", "./plat.js", "./sup.js", "./push.js", "./cons.js", "./app.js", "./check.js", "./manifest.json", "./icon-192.png", "./xiaoen.jpg", "./icon-512.png" ];
 
@@ -230,7 +230,7 @@ function obSendBg() {
    return s.getAll();
   })).then((function(jobs) {
    jobs = (jobs || []).filter((function(j) {
-    return j.status === "pending" && j.token && (!j.action || j.action === "submitCheck");
+    return j.status === "pending" && !j.bgFail && j.token && (!j.action || j.action === "submitCheck");
    })).sort((function(x, y) {
     return x.created - y.created;
    }));
@@ -257,6 +257,16 @@ function obSendBg() {
        s.delete(j.id);
       }));
       if (x && x.retry) busy = true;
+      if (x && !x.success && !x.retry) return swIdb("outbox", "readwrite", (function(s) {
+       var g = s.get(j.id);
+       g.onsuccess = function() {
+        var cur = g.result;
+        if (cur && cur.status === "pending") {
+         cur.bgFail = true;
+         s.put(cur);
+        }
+       };
+      }));
      })).catch((function() {
       busy = true;
      }));
