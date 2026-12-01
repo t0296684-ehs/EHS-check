@@ -1,4 +1,4 @@
-var PLAT_VER = "0.54.7";
+var PLAT_VER = "0.54.8";
 
 function platHeal() {
  try {
@@ -140,11 +140,19 @@ function lobbyItems() {
  if (!m || S.share || S.dev) return [];
  var t = today(), sDay = m.submitDay || 5, rDay = m.reviewDay || 15, out = [];
  try {
-  var dr = lsGet(LS.DRAFT, {});
+  var dr = lsGet(LS.DRAFT, {}), gone = 0, st = {};
+  (m.depts || []).forEach((function(x) {
+   st[x.id] = x.start || "";
+  }));
   Object.keys(dr).forEach((function(k) {
    var d = dr[k], a = d && window.A ? A(d.key) : null;
    if (!a || !d.date || !d.noWork && !Object.keys(d.r || {}).length) return;
-   if (window.fillMin && d.date < fillMin() + "-01") return;
+   var s0 = st[a.dept] || m.startPeriod || "";
+   if (s0 && d.date.slice(0, 7) < s0 || window.fillMin && d.date < fillMin() + "-01") {
+    delete dr[k];
+    gone++;
+    return;
+   }
    out.push({
     red: true,
     title: "上次填到一半還沒送出：" + F(a.form).name + (a.object ? " " + a.object : ""),
@@ -175,6 +183,7 @@ function lobbyItems() {
     on: "S.env=null;go('envSys',{sys:" + jsq(mm[1]) + ",date:" + jsq(mm[2]) + "})"
    });
   }
+  if (gone) lsSet(LS.DRAFT, dr);
  } catch (e) {}
  var when = function(due) {
   var n = dDays(due);
@@ -237,9 +246,9 @@ function lobbyMaybe() {
  d.id = "lobby";
  d.className = "dlg lobby";
  d.setAttribute("role", "alertdialog");
- d.innerHTML = '<div class="bx"><button class="lbx" aria-label="關閉" onclick="lobbyClose()">' + ic("x", 22, 2.6) + "</button>" + '<div class="lbh">' + ic("bell", 26, 2.2) + "<b>開始之前，請先完成</b></div>" + L.map((function(x, i) {
+ d.innerHTML = '<div class="bx"><button class="lbx" aria-label="關閉" onclick="lobbyClose()">' + ic("x", 22, 2.6) + "</button>" + '<div class="lbh">' + ic("bell", 26, 2.2) + '<b>開始之前，請先完成</b></div><div class="lbls">' + L.map((function(x, i) {
   return '<div class="lbi' + (x.red ? " red" : "") + '"><div class="lbt"><b>' + esc(x.title) + "</b><small>" + esc(x.sub) + "</small></div>" + '<button class="btn sm' + (i ? " line" : "") + '" onclick="lobbyClose();' + x.on + '">' + esc(x.btn) + "</button></div>";
- })).join("") + '<button class="btn ghost" onclick="lobbyClose()">稍後再說</button></div>';
+ })).join("") + '</div><button class="btn ghost" onclick="lobbyClose()">稍後再說</button></div>';
  d.onclick = function(e) {
   if (e.target === d) lobbyClose();
  };
