@@ -3126,10 +3126,10 @@ function submitMonth() {
   btn.innerHTML = '<span class="spin"></span>送出中…';
  }
  busyOn("鎖定送審中…", "要檢查整個月的紀錄並鎖定試算表，約 10～30 秒");
- actSafe(v, "submitMonth", {
+ bgWait(actSafe(v, "submitMonth", {
   deptId: v.dept,
   period: v.period
- }, "送審", [ "待主管審核", "待環安衛審核", "已歸檔" ]).then((function(r) {
+ }, "送審", [ "待主管審核", "待環安衛審核", "已歸檔" ])).then((function(r) {
   busyOff();
   r = r || {
    monthId: v.monthId
@@ -3219,16 +3219,16 @@ function doReview(action) {
   S.rvOk = false;
   S.neOk = false;
  }
- bar('<div class="loading" style="padding:14px 0"><span class="spin"></span>' + (action === "approve" ? "簽名並產生 PDF 中，約 10～30 秒…" : "退回中…") + "</div>");
- busyOn(action === "approve" ? "簽名並產生 PDF 中…" : "退回中…", action === "approve" ? "約 10～30 秒" : "");
- var v0 = S.view;
- actSafe(v0, "review", {
+ var v0 = S.view, legacy = action === "approve" && !v0.who;
+ bar('<div class="loading" style="padding:14px 0"><span class="spin"></span>' + (action === "approve" ? legacy ? "簽名並產生 PDF 中…" : "核准中…" : "退回中…") + "</div>");
+ busyOn(action === "approve" ? legacy ? "簽名並產生 PDF 中…" : "核准中…" : "退回中…", "");
+ bgWait(actSafe(v0, "review", {
   monthId: v0.monthId,
   decision: action,
   comment: cm
- }, action === "approve" ? "核准" : "退回", action === "approve" ? [ "待環安衛審核", "已歸檔", "已核准" ] : [ "退回" ]).then((function(r) {
+ }, action === "approve" ? "核准" : "退回", action === "approve" ? [ "待環安衛審核", "已歸檔", "已核准" ] : [ "退回" ])).then((function(r) {
   busyOff();
-  toast(action === "approve" ? r && r.direct ? "已核准完成（不需環安衛審核）" : "已核准，PDF 已產生" : "已退回", "ok", 3e3);
+  toast(action === "approve" ? r && r.direct ? "已核准完成（不需環安衛審核）" : legacy ? "已核准，PDF 已產生" : "已核准 " + v0.who : "已退回", "ok", 3e3);
   if (revStill(v0)) {
    S.stack = [];
    S.cm = "";
@@ -3248,6 +3248,28 @@ function doReview(action) {
   };
   monthRender();
   window.scrollTo(0, 0);
+ }));
+}
+
+var BG_WAIT = 5e3;
+
+function bgWait(pr, away) {
+ var t = setTimeout((function() {
+  if (!$("busy")) return;
+  busyOff();
+  toast("已送出，系統在背景處理，好了會通知您", "ok", 4e3);
+  if (away) away(); else {
+   S.stack = [];
+   S.cm = "";
+   go("home", {}, true);
+  }
+ }), BG_WAIT);
+ return pr.then((function(r) {
+  clearTimeout(t);
+  return r;
+ }), (function(e) {
+  clearTimeout(t);
+  throw e;
  }));
 }
 
@@ -3506,36 +3528,60 @@ function rvbGo() {
   return it.on && it.v && it.v.status === "待環安衛審核";
  }));
  if (!sel.length) return;
- busyOn("核准中…", "第 1 / " + sel.length + " 份");
- var ok = [], bad = [], arch = [];
- var step = function(i) {
-  if (i >= sel.length) return Promise.resolve();
-  var it = sel[i], sub = document.querySelector("#busy .bsub");
-  if (sub) sub.textContent = "第 " + (i + 1) + " / " + sel.length + " 份：" + it.x.who;
-  return actSafe(it.v, "ehsReview", {
-   monthId: it.v.monthId,
-   decision: "approve",
-   comment: ""
-  }, "核准", [ "已歸檔", "已核准" ]).then((function(r) {
-   ok.push(it.x.who);
-   if (r && r.archiveId && arch.indexOf(r.archiveId) < 0) arch.push(r.archiveId);
-  }), (function(e) {
-   bad.push(it.x.who + "：" + e.message);
-  })).then((function() {
-   return step(i + 1);
+ var who = {}, ids = sel.map((function(it) {
+  who[it.v.monthId] = it.x.who;
+  return it.v.monthId;
+ }));
+ sel.forEach((function(it) {
+  actMark(it.v.monthId, {
+   label: "核准",
+   ok: [ "已歸檔", "已核准" ],
+   at: Date.now(),
+   dept: it.v.dept,
+   period: it.v.period,
+   who: it.v.who
+  });
+  ACT_LIVE[it.v.monthId] = 1;
+ }));
+ var fin = function(keep) {
+  ids.forEach((function(id) {
+   delete ACT_LIVE[id];
+   if (keep.indexOf(id) < 0) actMark(id, null);
   }));
  };
- step(0).then((function() {
+ busyOn("核准中…", "共 " + sel.length + " 份");
+ S.rvb = null;
+ S.pkgs = null;
+ bgWait(api("ehsReviewBatch", {
+  monthIds: ids
+ })).then((function(r) {
+  fin([]);
   busyOff();
-  arch.forEach(archBg);
-  S.rvb = null;
-  S.pkgs = null;
-  if (bad.length) dlg("<b>核准了 " + ok.length + " 份，" + bad.length + " 份沒有成功</b><p>" + bad.map(esc).join("<br>") + "</p><p>沒成功的還在待審核清單，可以再試一次。</p>", [ [ "知道了", function() {}, "" ] ]); else toast("已核准 " + ok.length + " 份" + (arch.length ? "；全課到齊的整課 PDF 在背景產生，好了會通知" : ""), "ok", 4500);
+  (r.arch || []).forEach(archBg);
+  var bad = (r.fail || []).map((function(x) {
+   return (who[x.id] || "") + "：" + x.msg;
+  })), left = r.left || [];
+  if (bad.length || left.length) dlg("<b>核准了 " + r.ok.length + " 份，" + (bad.length + left.length) + " 份沒有成功</b><p>" + bad.map(esc).join("<br>") + (left.length ? (bad.length ? "<br>" : "") + esc("還沒處理到：" + left.map((function(id) {
+   return who[id];
+  })).join("、")) : "") + "</p><p>沒成功的還在待審核清單，可以再試一次。</p>", [ [ "知道了", function() {}, "" ] ]); else toast("已核准 " + r.ok.length + " 份" + ((r.arch || []).length ? "；全課到齊的整課 PDF 在背景產生，好了會通知" : ""), "ok", 4500);
   if (S.page === "rvBatch") {
    S.stack = [];
    go("home", {}, true);
   }
   refreshMe();
+ }), (function(e) {
+  busyOff();
+  if (e.biz) {
+   fin([]);
+   toast(esc("核准沒有成功：" + e.message), "err", 8e3);
+  } else {
+   fin(ids);
+   toast("連線中斷，系統會自動確認核准結果；沒成功的會請您再按一次", "", 6e3);
+  }
+  if (S.page === "rvBatch") {
+   S.stack = [];
+   go("home", {}, true);
+  }
  }));
 }
 
@@ -3634,11 +3680,11 @@ function doEhs(action) {
  bar('<div class="loading" style="padding:14px 0"><span class="spin"></span>' + (action === "approve" ? "歸檔中…" : "退回中…") + "</div>");
  busyOn(action === "approve" ? S.view.who ? "核准中…" : "歸檔中…" : "退回中…", "");
  var v0 = S.view, mid = v0.monthId;
- actSafe(v0, "ehsReview", {
+ bgWait(actSafe(v0, "ehsReview", {
   monthId: mid,
   decision: action,
   comment: why
- }, action === "approve" ? v0.who ? "核准" : "歸檔" : "退回", action === "approve" ? [ "已歸檔", "已核准" ] : [ "退回" ]).then((function(r) {
+ }, action === "approve" ? v0.who ? "核准" : "歸檔" : "退回", action === "approve" ? [ "已歸檔", "已核准" ] : [ "退回" ])).then((function(r) {
   busyOff();
   if (action === "approve") {
    var aid = r && r.archiveId;
@@ -6183,6 +6229,23 @@ function actCheck(v, okStates, n) {
 function actWatch(v, pa) {
  if (S.actW) return;
  S.actW = true;
+ if (ACT_LIVE[v.monthId]) {
+  var again = function() {
+   S.actW = false;
+   if (S.page === "month" && S.view && S.view.monthId === v.monthId) {
+    if (ACT_LIVE[v.monthId]) return setTimeout((function() {
+     if (S.page === "month") {
+      S.actW = false;
+      actWatch(v, pa);
+     }
+    }), 3e3);
+    rcClear();
+    S.view = null;
+    render();
+   }
+  };
+  return setTimeout(again, 3e3);
+ }
  actCheck(v, pa.ok, 6).then((function(ok) {
   S.actW = false;
   if (S.page !== "month" || !S.view || S.view.monthId !== v.monthId) return;
