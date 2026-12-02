@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.54.9";
+var APP_VERSION = "0.55.0";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
@@ -251,16 +251,16 @@ function busyOn(title, sub) {
  d.id = "busy";
  d.setAttribute("role", "alertdialog");
  d.setAttribute("aria-live", "assertive");
- d.innerHTML = '<div class="bx"><span class="spin big"></span><b>' + esc(title) + '</b><p class="warn">請不要關閉這個畫面</p>' + (sub ? "<p>" + esc(sub) + "</p>" : "") + '<p class="sec2">已經 <span id="busySec">0</span> 秒</p></div>';
+ d.innerHTML = '<div class="bx"><span class="spin big"></span><b>' + esc(title) + "</b>" + (sub ? '<p class="bsub">' + esc(sub) + "</p>" : "") + '<p class="sec2">已經 <span id="busySec">0</span> 秒</p></div>';
  document.body.appendChild(d);
  var t0 = Date.now();
  BUSY = setInterval((function() {
   var sec = Math.round((Date.now() - t0) / 1e3), e = $("busySec");
   if (e) e.textContent = sec;
-  if (sec === 60 && $("busy")) {
+  if (sec === 15 && $("busy")) {
    var x = document.createElement("div");
    x.className = "late";
-   x.innerHTML = '<p>Google 這次回應特別慢，請再等 1 分鐘。要先離開的話，稍後回到這個月份看狀態，<b>不要重複送出</b>。</p><button class="btn ghost" onclick="busyOff()">先關閉這個提示</button>';
+   x.innerHTML = '<p>這次比較慢，系統會在背景繼續，<b>不用再按一次</b>。要先做別的事，可以關掉這個提示，做完會跳通知。</p><button class="btn ghost" onclick="busyOff()">先做別的事</button>';
    $("busy").querySelector(".bx").appendChild(x);
   }
  }), 1e3);
@@ -2619,11 +2619,17 @@ function pickName(a) {
 }
 
 function taskHtml(x, i) {
- return '<div class="task' + (i === 0 ? " first" : "") + (x.red ? " red" : "") + '"><div class="tx"><span class="tg">' + esc(x.tag) + '</span><span class="tt">' + esc(x.title) + "</span>" + (x.loc ? '<span class="tloc">' + esc(x.loc) + "</span>" : "") + (x.meta ? '<span class="tm">' + esc(x.meta) + "</span>" : "") + "</div>" + '<button class="btn ' + (i === 0 ? "big" : "line") + '" onclick="' + x.on + '">' + esc(x.btn) + (i === 0 ? ic("arrow", 22, 2.6) : "") + "</button></div>";
+ return '<div class="task' + (i === 0 ? " first" : "") + (x.red ? " red" : "") + '"><div class="tx"><span class="tg">' + esc(x.tag) + '</span><span class="tt">' + esc(x.title) + "</span>" + (x.loc ? '<span class="tloc">' + esc(x.loc) + "</span>" : "") + (x.meta ? '<span class="tm">' + esc(x.meta) + "</span>" : "") + taskProg(x) + "</div>" + '<button class="btn ' + (i === 0 ? "big" : "line") + '" onclick="' + x.on + '">' + esc(x.btn) + (i === 0 ? ic("arrow", 22, 2.6) : "") + "</button></div>";
+}
+
+function taskProg(x) {
+ if (!x.prog) return "";
+ var st = typeof ARCH_RUN !== "undefined" && ARCH_RUN[x.prog.slice(4)];
+ return '<span class="tm" id="' + esc(x.prog) + '">' + (st && st.total ? esc("每張表的 PDF：" + st.made + " / " + st.total) : "") + "</span>";
 }
 
 function deskTask(x, i) {
- return '<div class="dtask' + (x.red ? " red" : "") + '"><span class="dtg">' + esc(x.tag) + '</span><div class="dtm"><b>' + esc(x.title) + "</b>" + (x.loc ? '<span class="tloc">' + esc(x.loc) + "</span>" : "") + (x.meta ? "<small>" + esc(x.meta) + "</small>" : "") + "</div>" + '<button class="btn sm' + (i === 0 ? "" : " ghost") + '" onclick="' + x.on + '">' + esc(x.btn) + "</button></div>";
+ return '<div class="dtask' + (x.red ? " red" : "") + '"><span class="dtg">' + esc(x.tag) + '</span><div class="dtm"><b>' + esc(x.title) + "</b>" + (x.loc ? '<span class="tloc">' + esc(x.loc) + "</span>" : "") + (x.meta ? "<small>" + esc(x.meta) + "</small>" : "") + taskProg(x) + "</div>" + '<button class="btn sm' + (i === 0 ? "" : " ghost") + '" onclick="' + x.on + '">' + esc(x.btn) + "</button></div>";
 }
 
 function deskKpis(m, o) {
@@ -2781,16 +2787,43 @@ PAGES.home = function() {
    on: goMonth(c.dept, c.period)
   });
  }));
- if (ehs) (m.archPending || []).forEach((function(x) {
-  tasks.push({
+ if (ehs && typeof archBg === "function") (m.archPending || []).forEach((function(x) {
+  var st = ARCH_RUN[x.monthId];
+  if (!st) {
+   archBg(x.monthId);
+   st = ARCH_RUN[x.monthId];
+  }
+  if (st.done) return;
+  if (st.err) tasks.push({
    red: true,
-   tag: "歸檔收尾還沒完成",
+   tag: "整課歸檔收尾沒做完",
    title: x.dept + " " + ymLabel(x.period),
-   meta: "每張表的 PDF 或通知信還沒做完（每天 12:15 電腦也會自動補做）",
-   btn: "繼續完成",
-   on: "archLoop(" + jsq(x.monthId) + ")"
+   meta: "原因：" + st.err + "（公司電腦每 2 分鐘也會自動接著做）",
+   btn: "再試一次",
+   on: "archBg(" + jsq(x.monthId) + ");render()"
+  }); else tasks.push({
+   low: true,
+   tag: "整課歸檔・背景產生 PDF 中",
+   title: x.dept + " " + ymLabel(x.period),
+   meta: "不用等，可以先做別的事；好了會通知",
+   prog: "arP_" + x.monthId,
+   btn: "看待審核清單",
+   on: "go('packages')"
   });
  }));
+ if (typeof actSweep === "function") {
+  setTimeout(actSweep, 0);
+  actFailed().forEach((function(x) {
+   tasks.unshift({
+    red: true,
+    tag: "上次的「" + x.label + "」沒有完成",
+    title: (x.who ? x.who + "・" : "") + x.dept + " " + ymLabel(x.period),
+    meta: "系統沒有收到，請再按一次「" + x.label + "」",
+    btn: "去重新" + x.label,
+    on: "actRedo(" + jsq(x.mid) + ")"
+   });
+  }));
+ }
  var nReq = 0;
  (m.depts || []).forEach((function(d) {
   nReq += d.claimReq || 0;
@@ -2808,7 +2841,24 @@ PAGES.home = function() {
   var mine = (S.pkgs || []).filter((function(x) {
    return x.status === want;
   }));
-  if (mine.length) mine.forEach((function(x) {
+  var bat = ehs ? mine.filter((function(x) {
+   return x.who;
+  })) : [];
+  if (bat.length >= 2) {
+   tasks.push({
+    tag: "單位負責人已核准，待您核准",
+    title: bat.length + " 份檢點紀錄",
+    meta: bat.map((function(x) {
+     return x.who;
+    })).join("、") + "；一次看完有問題的地方，勾選後一次核准",
+    btn: "一次審核",
+    on: "S.rvb=null;go('rvBatch')"
+   });
+   mine = mine.filter((function(x) {
+    return !x.who;
+   }));
+  }
+  if (bat.length >= 2 && !mine.length) {} else if (mine.length) mine.forEach((function(x) {
    var rd = monthDue(x.period, m.reviewDay || 15), late = !ehs && dDays(rd) < 0;
    tasks.push({
     red: late,

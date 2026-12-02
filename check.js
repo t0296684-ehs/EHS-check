@@ -2562,6 +2562,7 @@ PAGES.month = function() {
   S.md = undefined;
   S.mErr = null;
   S.cm = "";
+  S.rvAll = !!a.all;
  }
  $("app").innerHTML = monthNav(a.period) + loading("讀取這個月的紀錄中…");
  apiR("monthView", a.who ? {
@@ -2573,12 +2574,23 @@ PAGES.month = function() {
   period: a.period
  }).then((function(v) {
   if (S.page !== "month" || S.arg !== a) return;
+  formsIn(v);
   S.view = mineOverlay(v);
   monthRender();
  })).catch((function(e) {
   $("app").innerHTML = errBox("讀不到這個月的資料", e.message) + '<button class="btn navy" onclick="render()">再試一次</button>';
  }));
 };
+
+function formsIn(v) {
+ if (!v || !v.forms || !S.me) return;
+ S.me.forms = S.me.forms || {};
+ S.me.formsBy = S.me.formsBy || {};
+ Object.keys(v.forms).forEach((function(id) {
+  var f = v.forms[id], cur = S.me.forms[id];
+  if (!cur) S.me.forms[id] = f; else if (cur.version !== f.version && v.period) (S.me.formsBy[v.period] = S.me.formsBy[v.period] || {})[id] = f;
+ }));
+}
 
 function dayBad(f, r) {
  if (!r || r.noWork) return false;
@@ -2682,6 +2694,11 @@ function monthRender() {
  var dl = mm.daily.filter((function(x) {
   return forms[x.form];
  }));
+ var focus = rev === "ehs" && !!v.who && !S.rvAll;
+ if (focus) {
+  h += rvFocusHtml(v) + '<button class="btn ghost" onclick="S.rvAll=true;monthRender()">' + ic("cal", 20, 2.2) + "看完整紀錄（月曆、每一天）</button>";
+  dl = [];
+ } else if (rev === "ehs" && v.who) h += '<button class="btn ghost" onclick="S.rvAll=false;monthRender();window.scrollTo(0,0)">' + ic("review", 20, 2.2) + "只看有問題的地方</button>";
  var topPart = h.slice(p0), deskCal = isDesk() && dl.length && S.mv === "cal";
  if (deskCal) h = h.slice(0, p0);
  if (dl.length) {
@@ -2718,10 +2735,12 @@ function monthRender() {
   var calc = '<div class="card calcard' + (S.mSlide ? S.mSlide > 0 ? " slideL" : " slideR" : "") + '">' + stats + calHtml(f, x, v.period, late[x.form]) + "</div>", dd = dayDetail(f, x, v.period, late[x.form]);
   if (S.mv === "cal") h += deskCal ? '<div class="mdesk"><div class="mdmain">' + calc + '</div><div class="mdside">' + (dd || '<div class="card"><div class="muted">點月曆上的日期，看那天的檢查人員、異常與說明；沒有紀錄的上班日，點下去就是補填。</div></div>') + topPart + "</div></div>" : calc + dd; else h += '<div class="card">' + stats + "</div>" + gridHtml(f, x, v.period, seeLate(v) ? late[x.form] : null);
  }
- if (mm.periodic.length) h += '<div class="sec">定期檢查（本月）</div>';
- h += (isDesk() && mm.periodic.length ? '<div class="sfper">' : "") + mm.periodic.map((function(x) {
-  return sheetHtml(forms[x.form], x);
- })).join("") + (isDesk() && mm.periodic.length ? "</div>" : "");
+ if (mm.periodic.length && !focus) {
+  h += '<div class="sec">定期檢查（本月）</div>';
+  h += (isDesk() ? '<div class="sfper">' : "") + mm.periodic.map((function(x) {
+   return sheetHtml(forms[x.form], x);
+  })).join("") + (isDesk() ? "</div>" : "");
+ }
  if (!mm.daily.length && !mm.periodic.length) h += '<div class="empty">這個月沒有資料。</div>';
  $("app").innerHTML = h;
  S.mSlide = 0;
@@ -3117,6 +3136,10 @@ function submitMonth() {
   };
   S.mErr = null;
   toast("已鎖定送審", "ok");
+  if (S.page !== "month") {
+   refreshMe();
+   return;
+  }
   var link = location.origin + location.pathname + "?r=" + r.monthId;
   var text = (v.who ? v.who + " " : "") + v.dept + " " + ymLabel(v.period) + " 作業檢點已完成，請審核簽名：" + link;
   $("app").innerHTML = '<div class="sent"><span class="bigck">' + ic("check", 40, 3) + "</span><b>已送給單位負責人</b><p>" + esc(v.dept + " " + ymLabel(v.period)) + " 已送給單位負責人。<br>他打開 App 就會看到；要催他，按下面「用 LINE／訊息通知主管」。</p></div>";
@@ -3206,12 +3229,15 @@ function doReview(action) {
  }, action === "approve" ? "核准" : "退回", action === "approve" ? [ "待環安衛審核", "已歸檔", "已核准" ] : [ "退回" ]).then((function(r) {
   busyOff();
   toast(action === "approve" ? r && r.direct ? "已核准完成（不需環安衛審核）" : "已核准，PDF 已產生" : "已退回", "ok", 3e3);
-  S.stack = [];
-  S.cm = "";
-  go("home", {}, true);
+  if (revStill(v0)) {
+   S.stack = [];
+   S.cm = "";
+   go("home", {}, true);
+  }
   refreshMe();
  })).catch((function(e) {
   busyOff();
+  if (!revStill(v0)) return toast(esc((action === "approve" ? "核准沒有成功：" : "退回沒有成功：") + e.message), "err", 8e3);
   if (S.page === "sheetFill") {
    toast((action === "approve" ? "核准沒有成功：" : "退回沒有成功：") + esc(e.message), "err", 6e3);
    return sfRevBar();
@@ -3223,6 +3249,10 @@ function doReview(action) {
   monthRender();
   window.scrollTo(0, 0);
  }));
+}
+
+function revStill(v0) {
+ return !!(S.view && v0 && S.view.monthId === v0.monthId && (S.page === "month" || S.page === "sheetFill" || S.page === "rvConfirm"));
 }
 
 function revSum(v) {
@@ -3262,6 +3292,251 @@ function revSum(v) {
  }));
  if ((mm.periodic || []).length) o.lines.push("定期檢查 " + mm.periodic.length + " 份");
  return o;
+}
+
+function rvIssues(v) {
+ var mm = v.model || {
+  daily: [],
+  periodic: []
+ }, trk = v.trk || [], late = mm.late || {}, m0 = Number(v.period.slice(5));
+ var o = {
+  bad: [],
+  blank: [],
+  late: [],
+  old: [],
+  nForm: 0,
+  nDay: 0,
+  nPer: 0
+ }, used = {}, sv = S.view;
+ var tOf = function(form, obj, seq, date) {
+  return trk.filter((function(t) {
+   return t.form === form && t.seq === String(seq) && (!obj || t.obj === obj) && t.dates.split(",").indexOf(date) >= 0;
+  }))[0];
+ };
+ S.view = v;
+ try {
+  (mm.daily || []).forEach((function(x) {
+   var f = F(x.form, v.period);
+   if (!f) return;
+   var nm = x.name || f.name, by = {}, ks = Object.keys(x.days).map(Number).sort((function(a, b) {
+    return a - b;
+   }));
+   if (ks.length) o.nForm++;
+   ks.forEach((function(d) {
+    var r = x.days[d];
+    if (!r.noWork) o.nDay++;
+    if (!dayBad(f, r)) return;
+    f.items.forEach((function(it) {
+     var k = r.results[it.seq];
+     if (!(k === "?" || k && f.noteFor.indexOf(k) >= 0)) return;
+     var g = by[it.seq] = by[it.seq] || {
+      form: nm,
+      item: "第 " + it.seq + " 項 " + it.text,
+      res: k === "?" ? "?" : optLabel(f, it.seq, k),
+      days: [],
+      notes: [],
+      t: null
+     };
+     g.days.push(m0 + "/" + d);
+     var nt = (r.notes || {})[it.seq];
+     if (nt && g.notes.indexOf(nt) < 0) g.notes.push(nt);
+     var t = tOf(x.form, "", it.seq, v.period + "-" + pad(d));
+     if (t) {
+      if (!g.t || t.st === "待改善") g.t = t;
+      used[t.id] = 1;
+     }
+    }));
+   }));
+   Object.keys(by).forEach((function(s) {
+    o.bad.push(by[s]);
+   }));
+   var ds = function(a) {
+    return a.length + " 天（" + a.slice(0, 12).map((function(d) {
+     return m0 + "/" + d;
+    })).join("、") + (a.length > 12 ? "…" : "") + "）";
+   };
+   var bl = blankDays(x, v.period);
+   if (bl.length) o.blank.push(nm + "：" + ds(bl));
+   var lt = Object.keys(late[x.form] || {}).map(Number).sort((function(a, b) {
+    return a - b;
+   }));
+   if (lt.length) o.late.push(nm + "：" + ds(lt));
+  }));
+  (mm.periodic || []).forEach((function(x) {
+   var f = F(x.form, v.period);
+   o.nPer++;
+   var nm = x.name + (x.object ? "・" + x.object : "") + (x.kind ? "・" + x.kind : "");
+   (x.items || []).forEach((function(it) {
+    var k = (x.results || {})[it.seq];
+    if (!(k === "?" || f && k && f.noteFor.indexOf(k) >= 0)) return;
+    var t = tOf(x.form, x.object, it.seq, x.date);
+    if (t) used[t.id] = 1;
+    o.bad.push({
+     form: nm,
+     item: "第 " + it.seq + " 項 " + it.text,
+     res: f && k !== "?" ? optLabel(f, it.seq, k) : it.result || k,
+     days: [ md(x.date) ],
+     notes: it.note ? [ it.note ] : [],
+     t
+    });
+   }));
+  }));
+ } finally {
+  S.view = sv;
+ }
+ trk.forEach((function(t) {
+  if (!used[t.id] && t.st === "待改善" && !t.dates.split(",").some((function(d) {
+   return d.slice(0, 7) === v.period;
+  }))) o.old.push(t);
+ }));
+ o.open = o.bad.filter((function(g) {
+  return g.t && g.t.st === "待改善";
+ })).length + o.old.length;
+ return o;
+}
+
+function rvFix(t) {
+ if (!t) return "";
+ if (t.st === "已結案") return '<div class="rvfx ok">' + ic("check", 16, 3) + "<span><b>已改善</b>" + esc((t.fixDate ? " " + md(t.fixDate) : "") + (t.fixBy ? " " + t.fixBy : "") + (t.fix ? "：" + t.fix : "")) + "</span></div>";
+ if (t.st === "待改善") return '<div class="rvfx ng">' + ic("warn", 16, 2.6) + "<span><b>還沒改善</b>" + esc(t.due ? "・預定 " + md(t.due) + " 完成" : "") + "</span></div>";
+ return '<div class="rvfx">' + esc(t.st) + "</div>";
+}
+
+function rvSumPills(o) {
+ if (!o.bad.length && !o.blank.length && !o.old.length) return pill("ok", "check", "沒有異常、沒有漏填");
+ return (o.bad.length ? pill(o.open ? "ng" : "warn", "warn", "異常 " + o.bad.length + " 項" + (o.open ? "（" + o.open + " 項還沒改善）" : "（都已改善）")) : "") + (!o.bad.length && o.old.length ? pill("ng", "warn", "之前的異常還沒改善 " + o.old.length + " 項") : "") + (o.blank.length ? pill("warn", "warn", "平日沒紀錄 " + o.blank.length + " 張表") : "");
+}
+
+function rvFocusHtml(v, o) {
+ o = o || rvIssues(v);
+ var h = '<div class="card rvfocus"><div class="mr"><b>審核重點</b><span class="pills">' + rvSumPills(o) + "</span></div>" + '<div class="muted">每日表 ' + o.nForm + " 張・檢點 " + o.nDay + " 天" + (o.nPer ? "・定期檢查 " + o.nPer + " 份" : "") + "；設備正常的不列出來。</div>";
+ if (o.bad.length) h += '<div class="sec2h">異常與改善</div>' + o.bad.map((function(g) {
+  return '<div class="rvbad"><div class="rvt"><b>' + esc(g.form) + "</b><span>" + esc(g.days.join("、")) + "</span></div><div>" + esc(g.item + "：" + g.res) + "</div>" + (g.notes.length ? '<div class="muted">說明：' + esc(g.notes.join("；")) + "</div>" : "") + rvFix(g.t) + "</div>";
+ })).join("");
+ if (o.old.length) h += '<div class="sec2h">之前的異常，還沒改善</div>' + o.old.map((function(t) {
+  return '<div class="rvbad"><div class="rvt"><b>' + esc(t.form + (t.obj ? "・" + t.obj : "")) + "</b><span>" + esc(t.dates.split(",").map(md).join("、")) + "</span></div><div>" + esc("第 " + t.seq + " 項 " + t.item + "：" + t.res) + "</div>" + (t.note ? '<div class="muted">說明：' + esc(t.note) + "</div>" : "") + rvFix(t) + "</div>";
+ })).join("");
+ if (o.blank.length) h += '<div class="sec2h">平日沒紀錄、也沒選「今日無作業」</div>' + o.blank.map((function(l) {
+  return '<div class="sml">・' + esc(l) + "</div>";
+ })).join("");
+ if (o.late.length) h += '<div class="sec2h">補登（事後才填）</div>' + o.late.map((function(l) {
+  return '<div class="sml">・' + esc(l) + "</div>";
+ })).join("");
+ return h + "</div>";
+}
+
+PAGES.rvBatch = function() {
+ setTitle("一次審核");
+ if (!isEhs()) return go("home", {}, true);
+ var L = S.rvb;
+ if (!L) {
+  $("app").innerHTML = loading("讀取待審核的紀錄中…");
+  bar("");
+  var tk = S.rvbTk = {};
+  api("packages", {}).then((function(list) {
+   var mine = list.filter((function(x) {
+    return x.status === "待環安衛審核" && x.who;
+   })), out = new Array(mine.length), i = 0;
+   var one = function() {
+    var k = i++;
+    if (k >= mine.length) return Promise.resolve();
+    var x = mine[k];
+    return api("monthView", {
+     deptId: x.dept,
+     period: x.period,
+     who: x.who
+    }, {
+     quiet: true
+    }).then((function(v) {
+     formsIn(v);
+     out[k] = {
+      x,
+      v,
+      o: rvIssues(v),
+      on: v.status === "待環安衛審核"
+     };
+    }), (function(e) {
+     out[k] = {
+      x,
+      err: e.message,
+      on: false
+     };
+    })).then(one);
+   };
+   return Promise.all([ one(), one(), one() ]).then((function() {
+    return out;
+   }));
+  })).then((function(out) {
+   if (S.rvbTk !== tk || S.page !== "rvBatch") return;
+   out.sort((function(a, b) {
+    var pa = a.o ? a.o.open ? 2 : a.o.bad.length || a.o.blank.length ? 1 : 0 : 3, pb = b.o ? b.o.open ? 2 : b.o.bad.length || b.o.blank.length ? 1 : 0 : 3;
+    return pb - pa;
+   }));
+   S.rvb = {
+    items: out
+   };
+   render();
+  })).catch((function(e) {
+   if (S.page === "rvBatch") $("app").innerHTML = errBox("讀不到待審核的紀錄", e.message) + '<button class="btn navy" onclick="S.rvb=null;render()">再試一次</button>';
+  }));
+  return;
+ }
+ var its = L.items, sel = its.filter((function(it) {
+  return it.on;
+ })), probs = sel.filter((function(it) {
+  return it.o && (it.o.bad.length || it.o.blank.length || it.o.old.length);
+ }));
+ if (!its.length) {
+  $("app").innerHTML = '<div class="empty">目前沒有待您核准的紀錄。</div>';
+  return bar('<button class="btn ghost" onclick="S.stack=[];go(\'home\',{},true)">' + ic("home", 20, 2.2) + "回首頁</button>");
+ }
+ var h = '<div class="box info"><div class="r">' + ic("info", 22) + '<div class="bt"><b>單位負責人都已核准，待您核准 ' + its.length + ' 份</b><div class="m">每人只列異常、改善狀態和漏填，設備正常的不列。有問題的排在前面；不想現在核准的，把勾拿掉就好。</div></div></div></div>';
+ h += its.map((function(it, i) {
+  var x = it.x, head = '<label class="ck rvbck"><input type="checkbox"' + (it.on ? " checked" : "") + (it.err || it.v && it.v.status !== "待環安衛審核" ? " disabled" : "") + ' onchange="S.rvb.items[' + i + '].on=this.checked;render()"><b>' + esc(x.who + "・" + x.dept + "・" + ymLabel(x.period)) + '</b><span class="muted">（' + x.n + " 份）</span></label>";
+  if (it.err) return '<div class="card">' + head + errBox("讀不到這份", it.err) + "</div>";
+  if (it.v.status !== "待環安衛審核") return '<div class="card">' + head + '<div class="muted">這份已經是「' + esc(it.v.status) + "」，不用再核准。</div></div>";
+  return '<div class="card rvbcard">' + head + rvFocusHtml(it.v, it.o).replace('<div class="card rvfocus">', '<div class="rvfocus">') + '<button class="btn ghost sm" onclick="' + goMonth(x.dept, x.period, x.who).replace(/\}\)$/, ",all:1})") + '">' + ic("cal", 18, 2.2) + "看 " + esc(x.who) + " 的完整紀錄（也可以在那裡退回）</button></div>";
+ })).join("");
+ $("app").innerHTML = h;
+ bar(sel.length ? '<label class="ck smck"><input type="checkbox" id="rvbChk" onchange="$(\'rvbGo\').disabled=!this.checked">' + esc(probs.length ? "上面的異常、改善狀態與漏填都看過了，確認核准勾選的 " + sel.length + " 份" : "我已看過，確認核准勾選的 " + sel.length + " 份") + "</label>" + '<div class="btns"><button class="btn ghost" onclick="revLeave()">先離開</button><button class="btn" id="rvbGo" disabled onclick="rvbGo()">' + ic("check", 22, 2.8) + "核准 " + sel.length + " 份</button></div>" : '<div class="btns"><button class="btn ghost" onclick="revLeave()">先離開</button><button class="btn" disabled>還沒勾選要核准的</button></div>');
+};
+
+function rvbGo() {
+ var sel = (S.rvb && S.rvb.items || []).filter((function(it) {
+  return it.on && it.v && it.v.status === "待環安衛審核";
+ }));
+ if (!sel.length) return;
+ busyOn("核准中…", "第 1 / " + sel.length + " 份");
+ var ok = [], bad = [], arch = [];
+ var step = function(i) {
+  if (i >= sel.length) return Promise.resolve();
+  var it = sel[i], sub = document.querySelector("#busy .bsub");
+  if (sub) sub.textContent = "第 " + (i + 1) + " / " + sel.length + " 份：" + it.x.who;
+  return actSafe(it.v, "ehsReview", {
+   monthId: it.v.monthId,
+   decision: "approve",
+   comment: ""
+  }, "核准", [ "已歸檔", "已核准" ]).then((function(r) {
+   ok.push(it.x.who);
+   if (r && r.archiveId && arch.indexOf(r.archiveId) < 0) arch.push(r.archiveId);
+  }), (function(e) {
+   bad.push(it.x.who + "：" + e.message);
+  })).then((function() {
+   return step(i + 1);
+  }));
+ };
+ step(0).then((function() {
+  busyOff();
+  arch.forEach(archBg);
+  S.rvb = null;
+  S.pkgs = null;
+  if (bad.length) dlg("<b>核准了 " + ok.length + " 份，" + bad.length + " 份沒有成功</b><p>" + bad.map(esc).join("<br>") + "</p><p>沒成功的還在待審核清單，可以再試一次。</p>", [ [ "知道了", function() {}, "" ] ]); else toast("已核准 " + ok.length + " 份" + (arch.length ? "；全課到齊的整課 PDF 在背景產生，好了會通知" : ""), "ok", 4500);
+  if (S.page === "rvBatch") {
+   S.stack = [];
+   go("home", {}, true);
+  }
+  refreshMe();
+ }));
 }
 
 function noEhsSum(v) {
@@ -3357,34 +3632,28 @@ function doEhs(action) {
   S.rvOk = false;
  }
  bar('<div class="loading" style="padding:14px 0"><span class="spin"></span>' + (action === "approve" ? "歸檔中…" : "退回中…") + "</div>");
- busyOn(action === "approve" ? "歸檔中…" : "退回中…", "");
- var mid = S.view.monthId;
- actSafe(S.view, "ehsReview", {
+ busyOn(action === "approve" ? S.view.who ? "核准中…" : "歸檔中…" : "退回中…", "");
+ var v0 = S.view, mid = v0.monthId;
+ actSafe(v0, "ehsReview", {
   monthId: mid,
   decision: action,
   comment: why
- }, action === "approve" ? S.view.who ? "核准" : "歸檔" : "退回", action === "approve" ? [ "已歸檔", "已核准" ] : [ "退回" ]).then((function(r) {
-  if (action === "approve" && r && r.archiveId) {
-   toast("全課都已核准，開始整課歸檔", "ok", 3e3);
-   return archLoop(r.archiveId);
-  }
-  if (action === "approve" && (!r || r.status !== "已歸檔") && S.view && S.view.who) {
-   busyOff();
-   toast("已核准 " + S.view.who + "；全課到齊後會整課產生 PDF 歸檔", "ok", 4500);
+ }, action === "approve" ? v0.who ? "核准" : "歸檔" : "退回", action === "approve" ? [ "已歸檔", "已核准" ] : [ "退回" ]).then((function(r) {
+  busyOff();
+  if (action === "approve") {
+   var aid = r && r.archiveId;
+   if (aid) archBg(aid); else if (!v0.who) archBg(mid);
+   toast(v0.who ? aid ? "已核准 " + v0.who + "；全課到齊，整課 PDF 在背景產生，好了會通知" : "已核准 " + v0.who + "；全課到齊後會整課產生 PDF 歸檔" : "已歸檔；每張表的 PDF 在背景產生，好了會通知", "ok", 4500);
+  } else toast("已退回", "ok");
+  if (revStill(v0)) {
+   S.cm = "";
    S.stack = [];
    go("home", {}, true);
-   refreshMe();
-   return;
   }
-  if (action === "approve") return archLoop(mid);
-  busyOff();
-  toast("已退回", "ok");
-  S.cm = "";
-  S.stack = [];
-  go("home", {}, true);
   refreshMe();
  })).catch((function(e) {
   busyOff();
+  if (!revStill(v0)) return toast(esc((action === "approve" ? "核准沒有成功：" : "退回沒有成功：") + e.message), "err", 8e3);
   if (S.page === "sheetFill") {
    toast((action === "approve" ? "歸檔沒有成功：" : "退回沒有成功：") + esc(e.message), "err", 6e3);
    return sfRevBar();
@@ -3398,33 +3667,55 @@ function doEhs(action) {
  }));
 }
 
-function archLoop(mid) {
- busyOn("歸檔收尾中…", "產生每張表的 PDF、寄通知信");
+var ARCH_RUN = {};
+
+function archBg(mid) {
+ var st = ARCH_RUN[mid];
+ if (!mid || st && st.on) return;
+ st = ARCH_RUN[mid] = {
+  on: true,
+  made: st ? st.made : 0,
+  total: st ? st.total : 0,
+  err: ""
+ };
  var round = function() {
   return api("archiveWork", {
    monthId: mid
+  }, {
+   quiet: true
   }).then((function(r) {
-   var sub = document.querySelector("#busy .bx p:not(.warn):not(.sec2)");
-   if (sub && r.total) sub.textContent = "每張表的 PDF：" + r.made + " / " + r.total + (r.done ? "，寄通知信" : "");
+   if (r.total) {
+    st.made = r.made;
+    st.total = r.total;
+    if (S.page === "home") archPaint(mid);
+   }
    if (r.done) return r;
    return new Promise((function(res) {
     setTimeout(res, r.busy ? 8e3 : 300);
    })).then(round);
   }));
  };
- return round().then((function() {
-  busyOff();
-  toast("已歸檔，PDF 與通知信都完成了", "ok", 3e3);
-  S.stack = [];
-  go("home", {}, true);
+ round().then((function() {
+  st.on = false;
+  st.done = true;
+  toast("整課歸檔完成：每張表的 PDF 與通知信都好了", "ok", 4e3);
   refreshMe();
- })).catch((function(e) {
-  busyOff();
-  toast(esc("已歸檔，但收尾沒做完：" + e.message + "（首頁可以繼續）"), "err", 6e3);
-  S.stack = [];
-  go("home", {}, true);
-  refreshMe();
+ }), (function(e) {
+  st.on = false;
+  st.err = e.message || "連線中斷";
+  if (S.page === "home") render();
  }));
+}
+
+function archLoop(mid) {
+ archBg(mid);
+ toast("整課 PDF 在背景產生，可以先做別的事", "ok", 3e3);
+ if (S.page === "home") render();
+}
+
+function archPaint(mid) {
+ var e = $("arP_" + mid), st = ARCH_RUN[mid];
+ if (e && st && st.total) e.textContent = "每張表的 PDF：" + st.made + " / " + st.total;
 }
 
 function openPdf(id) {
@@ -3461,7 +3752,10 @@ PAGES.packages = function() {
   var row = function(x) {
    return '<button class="li" onclick="' + goMonth(x.dept, x.period, x.who) + '"><span class="mn"><span class="nm">' + (x.who ? esc(x.who) + "　" : "") + esc(x.dept) + '　<span class="nw">' + ymLabel(x.period) + '</span></span><span class="mt">' + (x.who ? x.n + " 份・" : "") + esc(x.submitter) + " 送出 " + esc((x.submittedAt || "").slice(5, 16)) + "</span></span>" + statusPill(x.status) + "</button>";
   };
-  $("app").innerHTML = '<div class="sec"><span class="sl"><span class="cnt' + (mine.length ? "" : " z") + '">' + mine.length + "</span>待您審核</span></div>" + (mine.length ? '<div class="list">' + mine.map(row).join("") + "</div>" : '<div class="empty">目前沒有</div>') + (rest.length ? '<div class="sec">最近</div><div class="list">' + rest.map(row).join("") + "</div>" : "");
+  var bat = isEhs() ? mine.filter((function(x) {
+   return x.who;
+  })) : [];
+  $("app").innerHTML = '<div class="sec"><span class="sl"><span class="cnt' + (mine.length ? "" : " z") + '">' + mine.length + "</span>待您審核</span></div>" + (bat.length >= 2 ? '<button class="btn" onclick="S.rvb=null;go(\'rvBatch\')">' + ic("check", 22, 2.6) + "一次審核 " + bat.length + " 份（只看有問題的地方，勾選後一次核准）</button>" : "") + (mine.length ? '<div class="list">' + mine.map(row).join("") + "</div>" : '<div class="empty">目前沒有</div>') + (rest.length ? '<div class="sec">最近</div><div class="list">' + rest.map(row).join("") + "</div>" : "");
  })).catch((function(e) {
   $("app").innerHTML = errBox("讀不到審核清單", e.message) + '<button class="btn navy" onclick="render()">再試一次</button>';
  }));
@@ -4422,6 +4716,7 @@ function sfLoad() {
   quiet: !!sf.v
  }).then((function(v) {
   if (S.page !== "sheetFill" || S.sf !== sf) return;
+  formsIn(v);
   sf.v = v;
   sf.list = sfMine(v, sf.review);
   S.view = v;
@@ -5740,12 +6035,81 @@ var ACT_LS = "chk.act";
 function actPending(mid) {
  if (!mid) return null;
  var a = lsGet(ACT_LS, {}) || {}, x = a[mid];
- if (x && Date.now() - x.at > 15 * 6e4) {
-  delete a[mid];
-  lsSet(ACT_LS, a);
-  return null;
- }
+ if (x && (x.failed || Date.now() - x.at > 15 * 6e4)) return null;
  return x || null;
+}
+
+function actSweep() {
+ if (S.actSw || S.dev || S.share || !navigator.onLine) return;
+ var a = lsGet(ACT_LS, {}) || {}, now = Date.now();
+ Object.keys(a).forEach((function(k) {
+  if (!a[k] || now - (a[k].at || 0) > 3 * 864e5) delete a[k];
+ }));
+ lsSet(ACT_LS, a);
+ var ks = Object.keys(a).filter((function(k) {
+  var x = a[k];
+  return !ACT_LIVE[k] && !x.failed && x.dept && x.period && now - x.at > 6e4;
+ }));
+ if (!ks.length) return;
+ S.actSw = true;
+ Promise.all(ks.map((function(mid) {
+  var x = a[mid];
+  return api("monthView", x.who ? {
+   deptId: x.dept,
+   period: x.period,
+   who: x.who
+  } : {
+   deptId: x.dept,
+   period: x.period
+  }, {
+   quiet: true,
+   noRetry: true
+  }).then((function(m) {
+   var cur = lsGet(ACT_LS, {}) || {};
+   if (!cur[mid] || ACT_LIVE[mid]) return 0;
+   if ((x.ok || []).indexOf(m.status) >= 0) {
+    delete cur[mid];
+    lsSet(ACT_LS, cur);
+    return 1;
+   }
+   cur[mid].failed = true;
+   lsSet(ACT_LS, cur);
+   return 1;
+  }), (function() {
+   return 0;
+  }));
+ }))).then((function(n) {
+  S.actSw = false;
+  if (n.some(Boolean) && S.page === "home") render();
+ }), (function() {
+  S.actSw = false;
+ }));
+}
+
+function actFailed() {
+ var a = lsGet(ACT_LS, {}) || {};
+ return Object.keys(a).filter((function(k) {
+  return a[k] && a[k].failed;
+ })).map((function(k) {
+  return Object.assign({
+   mid: k
+  }, a[k]);
+ }));
+}
+
+function actRedo(mid) {
+ var x = (lsGet(ACT_LS, {}) || {})[mid];
+ actMark(mid, null);
+ if (!x) return render();
+ toast("上次的「" + x.label + "」沒有完成，請再按一次", "", 5e3);
+ go("month", x.who ? {
+  dept: x.dept,
+  period: x.period,
+  who: x.who
+ } : {
+  dept: x.dept,
+  period: x.period
+ });
 }
 
 function actMark(mid, x) {
@@ -5754,6 +6118,8 @@ function actMark(mid, x) {
  lsSet(ACT_LS, a);
 }
 
+var ACT_LIVE = {};
+
 function actSafe(v, action, body, label, okStates) {
  var mid = v.monthId || v.dept + "|" + v.period;
  actMark(mid, {
@@ -5761,17 +6127,22 @@ function actSafe(v, action, body, label, okStates) {
   ok: okStates,
   at: Date.now(),
   dept: v.dept,
-  period: v.period
+  period: v.period,
+  who: v.who || ""
  });
+ ACT_LIVE[mid] = 1;
  return api(action, body).then((function(r) {
+  delete ACT_LIVE[mid];
   actMark(mid, null);
   return r;
  }), (function(e) {
   if (e.biz) {
+   delete ACT_LIVE[mid];
    actMark(mid, null);
    throw e;
   }
   return actCheck(v, okStates, 4).then((function(done) {
+   delete ACT_LIVE[mid];
    if (done) {
     actMark(mid, null);
     toast("已確認：" + label + "已完成", "ok", 3500);
