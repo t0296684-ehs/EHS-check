@@ -589,6 +589,7 @@ function tkPlan(id, v) {
   keepY(render);
  })).catch((function(e) {
   toast(esc(e.message), "err", 4500);
+  if (/^這件已經/.test(e.message)) S.tk = null;
   keepY(render);
  }));
 }
@@ -715,6 +716,11 @@ function tfSave() {
  })).catch((function(e) {
   busyOff();
   toast(esc(e.message), "err", 4500);
+  if (/^這件已經/.test(e.message)) {
+   S.tk = null;
+   S.tf = null;
+   back();
+  }
  }));
 }
 
@@ -1867,7 +1873,8 @@ function keepY(fn) {
 function evPick(inp) {
  var file = inp.files && inp.files[0];
  inp.value = "";
- var a = A(S.arg.key), fm = S.fill;
+ var a = fillHere(), fm = S.fill;
+ if (!a) return;
  photoUp(file, {
   deptId: a.dept,
   formId: a.form,
@@ -1893,7 +1900,8 @@ function ngPicsHtml(fm, seq) {
 function ngPick(inp, seq) {
  var file = inp.files && inp.files[0];
  inp.value = "";
- var a = A(S.arg.key), fm = S.fill;
+ var a = fillHere(), fm = S.fill;
+ if (!a) return;
  var dup = [];
  Object.keys(fm.np || {}).forEach((function(k) {
   fm.np[k].forEach((function(p) {
@@ -2219,6 +2227,7 @@ function fillBar() {
 }
 
 function evJump() {
+ if (!fillHere()) return;
  if (S.ff !== "all") {
   S.ff = "all";
   render();
@@ -2269,6 +2278,7 @@ function jumpTo(seq, note) {
 }
 
 function noteIn(seq, v) {
+ if (S.page !== "fill" || !S.fill) return;
  S.fill.n[seq] = v;
  draftSave();
  fillBar();
@@ -2297,13 +2307,21 @@ function fillDate(v) {
  loadDay();
 }
 
+function fillHere() {
+ var a = S.page === "fill" && S.arg && S.fill ? A(S.arg.key) : null;
+ if (!a) render();
+ return a;
+}
+
 function pick(seq, k) {
+ if (!fillHere()) return;
  S.fill.r[seq] = k;
  S.fill.noWork = false;
  draftSave();
  var y = window.scrollY;
  render();
  window.scrollTo(0, y);
+ if (!fillHere()) return;
  var f = F(A(S.arg.key).form, S.fill && S.fill.date);
  if (needN(f, k) && !String(S.fill.n[seq] || "").trim()) {
   var ta = $("n" + seq);
@@ -2314,7 +2332,9 @@ function pick(seq, k) {
 }
 
 function allOk() {
- var a = A(S.arg.key), f = F(a.form, S.fill && S.fill.date);
+ var a = fillHere();
+ if (!a) return;
+ var f = F(a.form, S.fill && S.fill.date);
  f.items.forEach((function(it) {
   var opts = it.opts || f.opts;
   if (!S.fill.r[it.seq] || S.fill.r[it.seq] === "na") S.fill.r[it.seq] = S.fill.r[it.seq] === "na" ? "na" : opts[0].k;
@@ -2326,6 +2346,7 @@ function allOk() {
 }
 
 function noWork() {
+ if (!fillHere()) return;
  S.fill.noWork = !S.fill.noWork;
  draftSave();
  render();

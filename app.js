@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.54.8";
+var APP_VERSION = "0.54.9";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
@@ -1237,8 +1237,16 @@ function outboxBlock() {
  Object.keys(byWho).forEach((function(w) {
   h += '<div class="strip info">' + ic("cloud", 24, 2.2) + '<div class="stx"><span><b>' + esc(w) + " 的檢點 " + byWho[w] + " 筆</b>・等本人重新登入</span>" + "<small>已存在手機，不會不見；" + esc(w) + " 在這支手機用新的啟用碼登入後自動上傳</small></div></div>";
  }));
- a.filter((function(j) {
+ var bad = a.filter((function(j) {
   return j.status !== "pending" && j.status !== "auth";
+ })), trial = obTrial(bad);
+ if (trial.length) h += '<div class="strip info">' + ic("cloud", 24, 2.2) + '<div class="stx"><span><b>試用期的舊紀錄 ' + trial.length + " 筆</b>・試用期已結束，這些不用再送</span>" + "<small>" + esc(trial.map((function(j) {
+  return md(j.body.date);
+ })).filter((function(d, i, x) {
+  return x.indexOf(d) === i;
+ })).join("、")) + " 的檢點；正式紀錄從 " + obTrialFrom(trial) + " 月起算，刪掉不影響</small></div>" + '<button class="btn sm" onclick="obDropTrial()">全部刪除</button></div>';
+ bad.filter((function(j) {
+  return trial.indexOf(j) < 0;
  })).forEach((function(j) {
   h += errBox(j.label + " 沒有送進系統", "原因：" + (j.message || "不明") + "。這筆還存在手機裡；看不懂原因請找單位負責人。", '<div class="btns"><button class="btn redline" onclick="obDrop(' + jsq(j.id) + ')">刪除這筆</button></div>');
  }));
@@ -1305,6 +1313,38 @@ function rebindJobs(name, token) {
 function obDrop(id) {
  if (!confirm("刪除這筆檢點？刪了手機上就沒有這筆資料了。")) return;
  obDel(id).then(obRefresh).then(render);
+}
+
+function obStart(dept) {
+ var d = dept && (S.me && S.me.depts || []).filter((function(x) {
+  return x.id === dept;
+ }))[0];
+ return d && d.start || "";
+}
+
+function obTrial(bad) {
+ return (bad || []).filter((function(j) {
+  var b = j.body || {}, s0 = (!j.action || j.action === "submitCheck") && b.formId ? obStart(b.deptId) : "";
+  return !!(s0 && b.date && String(b.date).slice(0, 7) < s0);
+ }));
+}
+
+function obTrialFrom(trial) {
+ return Number(obStart((trial[0].body || {}).deptId).slice(5, 7)) || "";
+}
+
+function obDropTrial() {
+ var t = obTrial((S.outbox || []).filter((function(j) {
+  return j.status !== "pending" && j.status !== "auth";
+ })));
+ if (!t.length || !confirm("刪除試用期的舊紀錄 " + t.length + " 筆？試用期已結束，這些不會再送進系統。")) return;
+ t.reduce((function(p, j) {
+  return p.then((function() {
+   return obDel(j.id);
+  }));
+ }), Promise.resolve()).then(obRefresh).then(render).then((function() {
+  toast("已刪除 " + t.length + " 筆試用期的舊紀錄", "ok", 2500);
+ }));
 }
 
 function normMe(m) {
