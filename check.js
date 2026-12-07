@@ -1942,7 +1942,7 @@ function photoUp(file, body, done) {
     h: c.height
    };
   };
-  var big = sc(1600, .72), th = sc(240, .6);
+  var big = body.purpose === "vendor" ? sc(1600, .72) : sc(1280, .7), th = sc(240, .6);
   if ((body.__dup || []).indexOf(th.u) >= 0) {
    busyOff();
    return toast("這張跟已附的照片是同一張，請拍另一個部位或角度", "err", 4500);

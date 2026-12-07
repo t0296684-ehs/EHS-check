@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.56.2";
+var APP_VERSION = "0.56.3";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
@@ -245,8 +245,11 @@ function pill(cls, icon, text) {
 
 var BUSY = null;
 
+var BUSY_PG = "";
+
 function busyOn(title, sub) {
  busyOff();
+ BUSY_PG = String(S.page || "");
  var d = document.createElement("div");
  d.id = "busy";
  d.setAttribute("role", "alertdialog");
@@ -414,7 +417,7 @@ setInterval((function() {
   var el = document.querySelector("#app .loading, #busy"), on = !!(el && el.offsetParent !== null) || !!document.getElementById("busy");
   if (on && !SPIN_T) {
    SPIN_T = Date.now();
-   SPIN_PG = document.getElementById("busy") ? "Busy" : String(S.page || "page");
+   SPIN_PG = document.getElementById("busy") ? "Busy" + (BUSY_PG ? BUSY_PG.charAt(0).toUpperCase() + BUSY_PG.slice(1) : "") : String(S.page || "page");
    SPIN_H = PERF_HID;
   } else if (!on && SPIN_T) {
    var ms = Date.now() - SPIN_T, pg = SPIN_PG.replace(/[^A-Za-z]/g, "");
