@@ -198,6 +198,8 @@ function ovAll() {
 
 function monthRow(x) {
  if (x.crew) return crewRow(x);
+ var lk = !isEhs() && fillLock(x.dept, "", x.period + "-01");
+ if (lk) return '<button class="li lkm" onclick="monthLockTap(' + jsq(x.dept) + "," + jsq(x.period) + ')"><span class="mn"><span class="nm">' + esc(x.dept) + '　<span class="nw">' + ymLabel(x.period) + "</span></span>" + '<span class="mt">已送件，不能再補填或修改</span></span>' + statusPill(x.status) + "</button>";
  return '<button class="li" onclick="' + goMonth(x.dept, x.period) + '"><span class="mn"><span class="nm">' + esc(x.dept) + '　<span class="nw">' + ymLabel(x.period) + "</span></span>" + (x.status === "填寫中" ? '<span class="mt">查看紀錄、鎖定送審</span>' : x.status === "退回" && x.reason ? '<span class="mt wn">' + esc("退回：" + x.reason) + "</span>" : "") + "</span>" + statusPill(x.status) + "</button>";
 }
 
@@ -213,6 +215,65 @@ function crewRow(x) {
   return c.monthId;
  }))) return '<div class="li off" aria-disabled="true">' + head + statusPill(x.status) + "</div>";
  return '<button class="li" onclick="' + goMonth(x.dept, x.period) + '">' + head + statusPill(x.status) + "</button>";
+}
+
+var LOCK_ST = [ "待主管審核", "待環安衛審核", "已核准", "已歸檔" ];
+
+function fillLock(dept, form, date) {
+ if (!S.me || S.share || isEhs() || !date) return null;
+ var per = String(date).slice(0, 7), me = S.me.person ? S.me.person.name : "";
+ var m = (S.me.months || []).filter((function(x) {
+  return x.dept === dept && x.period === per;
+ }))[0];
+ if (!m) return null;
+ if (m.lkAll) return {
+  who: "",
+  st: m.lkAll
+ };
+ if (!m.crew && LOCK_ST.indexOf(m.status) >= 0) return {
+  who: me,
+  st: m.status
+ };
+ var x = m.lk && (form ? m.lk[form] : m.lk[Object.keys(m.lk).filter((function(k) {
+  return m.lk[k][0] === me;
+ }))[0]]);
+ return x ? {
+  who: x[0],
+  st: x[1]
+ } : null;
+}
+
+function lockText(per, lk) {
+ var mo = Number(String(per).slice(5)) + " 月", me = S.me && S.me.person ? S.me.person.name : "", mine = !lk.who || lk.who === me;
+ return {
+  t: mo + (mine ? "您已送件" : "這張表已由 " + lk.who + " 送件") + "（" + lk.st + "）",
+  m: mine ? "送審後就不能再補填或修改。需向單位負責人提出退件，退回後才能繼續編輯。" : "送審後就不能再補填或修改。要改，請 " + lk.who + " 向單位負責人提出退件。"
+ };
+}
+
+function lockDlg(per, lk) {
+ var x = lockText(per, lk);
+ dlg("<b>" + esc(x.t) + "</b><p>" + esc(x.m) + "</p>", [ [ "知道了", null, "" ] ], true);
+}
+
+function monthLockTap(dept, per) {
+ var lk = fillLock(dept, "", per + "-01");
+ if (!lk) return go("month", {
+  dept,
+  period: per
+ });
+ var x = lockText(per, lk);
+ dlg("<b>" + esc(x.t) + "</b><p>" + esc(x.m) + "</p>", [ [ "知道了", null, "" ], [ "只看紀錄", function() {
+  go("month", {
+   dept,
+   period: per
+  });
+ }, "ghost" ] ], true);
+}
+
+function mLockTap() {
+ var v = S.view, lk = v && S.mLk;
+ if (lk) lockDlg(v.period, lk);
 }
 
 PAGES.months = function() {
@@ -1996,6 +2057,12 @@ function openFill(key, date) {
  }
  if (!date && !a.daily && a.due && a.due.state === "ok" && a.due.last && !/每年|每兩年/.test(a.freq || "")) return perDoneAsk(key);
  var d = date || today();
+ var lk = fillLock(a.dept, a.form, d);
+ if (lk) {
+  var bf0 = bfGet();
+  if (bf0 && bf0.period === d.slice(0, 7)) bfSet(null);
+  return lockDlg(d.slice(0, 7), lk);
+ }
  S.fill = !S.share && lsGet(LS.DRAFT, {})[key + "@" + d] || {
   key,
   date: d,
@@ -2006,6 +2073,7 @@ function openFill(key, date) {
  };
  delete S.fill.slotOk;
  delete S.fill.taken;
+ delete S.fill.locked;
  S.ff = "all";
  go("fill", {
   key
@@ -2039,6 +2107,11 @@ function loadDay() {
   noRetry: true
  }).then((function(d) {
   if (!d || S.page !== "fill" || S.fill !== fm) return;
+  if (d.locked) {
+   fm.locked = d.locked;
+   render();
+   return;
+  }
   if (d.taken) {
    fm.taken = d.taken;
    draftDrop(fm);
@@ -2153,6 +2226,13 @@ PAGES.fill = function() {
  }
  var metaTxt = [ deptOf(a.dept), a.object, a.kind ].filter(String).join("｜");
  var h = bfBanner() + '<div class="meta">' + esc(metaTxt) + "</div>" + (S.share || demoDept(a.dept) || bfCur() ? '<div class="dwrap"><div class="lbl">檢查日期 ' + (fm.date === t ? pill("ok", "", md(fm.date) + "（" + wk(fm.date) + "）今天") : pill("warn", "", "補填 " + md(fm.date) + "（" + wk(fm.date) + "），不是今天")) + "</div></div>" : '<div class="dwrap"><div class="lbl"><label for="dt">檢查日期</label>' + (fm.date === t ? pill("ok", "", "今天") : pill("warn", "", "補登")) + "</div>" + '<input type="date" class="field" id="dt" value="' + esc(fm.date) + '" max="' + t + '" min="' + minD + '" onchange="fillDate(this.value)">' + '<div class="hint">補填其他天：回首頁按「月曆・補填」，再點日期（最早可補到 ' + md(minD) + "）</div></div>" + (fm.date !== t ? '<div class="box warn"><div class="r">' + ic("warn", 22) + '<div class="bt"><b>補填 ' + md(fm.date) + "（" + wk(fm.date) + "）的紀錄，不是今天</b>" + '<div class="m">請確認這天確實有做檢查。建議當天檢查、當天填寫，檢查表才有實際作用；補填會記下填寫時間，單位負責人與環安衛看得到。</div></div></div></div>' : ""));
+ if (fm.locked) {
+  h += '<div class="box warn lkbox"><div class="r">' + ic("info", 22) + '<div class="bt"><b>' + esc(Number(fm.date.slice(5, 7)) + " 月已經送審，不能再補填或修改") + '</b><div class="m">' + esc(fm.locked.msg) + "</div></div></div></div>";
+  $("app").innerHTML = h;
+  S.topExtra = "";
+  bar('<button class="btn" onclick="fillTakenHome()">回首頁</button>');
+  return;
+ }
  if (fm.taken) {
   var tk = {
    date: fm.taken.date,
@@ -2293,6 +2373,11 @@ function fillDate(v) {
  var t = today();
  if (!v || v > t) {
   toast("不能選未來的日期", "err");
+  return render();
+ }
+ var a0 = A(S.fill.key), lk = a0 && fillLock(a0.dept, a0.form, v);
+ if (lk) {
+  lockDlg(v.slice(0, 7), lk);
   return render();
  }
  S.fill = lsGet(LS.DRAFT, {})[S.fill.key + "@" + v] || {
@@ -2676,6 +2761,11 @@ function monthRender() {
  var p0 = h.length;
  if (v.overview) h += crewCard(v);
  h += '<div class="card"><div class="mr"><b>' + (v.who ? "送審・" + esc(v.who) : "本月狀態") + "</b>" + statusPill(v.status) + "</div>" + (v.status === "退回" ? '<div class="box err" role="alert"><div class="r">' + ic("ret", 22) + '<div class="bt"><b>退回原因</b><div class="m">' + esc(v.reason) + "</div></div></div></div>" : "") + (v.sheetUrl ? slBox(v) : "") + "</div>";
+ var mLk0 = !rev && !ehs && !boss ? fillLock(v.dept, "", v.period + "-01") : null;
+ if (mLk0) {
+  var lt0 = lockText(v.period, mLk0);
+  h += '<div class="box warn lkbox"><div class="r">' + ic("info", 22) + '<div class="bt"><b>' + esc(lt0.t) + '</b><div class="m">' + esc(lt0.m) + "</div></div></div></div>";
+ }
  if (!rev) {
   h += confirmBlock(v);
   h += bfButton(v);
@@ -2730,7 +2820,8 @@ function monthRender() {
   })).length + "</b> 天</span><span>無作業 <b>" + days.filter((function(d) {
    return d.noWork;
   })).length + "</b> 天</span>" + (nBad ? '<span class="ng">異常 <b>' + nBad + "</b> 天</span>" : "") + (nLate ? '<span class="wn">補登 <b>' + nLate + "</b> 天</span>" : "") + "</div>";
-  var blanks = blankDays(x, v.period), canEdit = (v.status === "填寫中" || v.status === "退回") && !ehs && v.period >= fillMin();
+  var mLk = S.mLk = !rev && !ehs ? fillLock(v.dept, x.form, v.period + "-01") : null;
+  var blanks = blankDays(x, v.period), canEdit = (v.status === "填寫中" || v.status === "退回") && !ehs && v.period >= fillMin() && !mLk;
   if (canEdit && blanks.length) stats += '<div class="blankl">' + ic("pen", 16, 2.4) + "平日沒紀錄 " + blanks.length + " 天（" + blanks.slice(0, 10).join("、") + (blanks.length > 10 ? "…" : "") + " 號）：點日期可以補填</div>";
   var calc = '<div class="card calcard' + (S.mSlide ? S.mSlide > 0 ? " slideL" : " slideR" : "") + '">' + stats + calHtml(f, x, v.period, late[x.form]) + "</div>", dd = dayDetail(f, x, v.period, late[x.form]);
   if (S.mv === "cal") h += deskCal ? '<div class="mdesk"><div class="mdmain">' + calc + '</div><div class="mdside">' + (dd || '<div class="card"><div class="muted">點月曆上的日期，看那天的檢查人員、異常與說明；沒有紀錄的上班日，點下去就是補填。</div></div>') + topPart + "</div></div>" : calc + dd; else h += '<div class="card">' + stats + "</div>" + gridHtml(f, x, v.period, seeLate(v) ? late[x.form] : null);
@@ -2910,6 +3001,9 @@ function calHtml(f, x, period, late) {
    cls += " ok";
    mark = ic("check", 12, 3.6);
    lab = "正常";
+  } else if (!future && dow > 0 && dow < 6 && S.mLk && S.page === "month") {
+   cls += " lkd";
+   lab = "沒有紀錄、已送件不能補填";
   } else if (!future && dow > 0 && dow < 6 && !(S.view && demoDept(S.view.dept)) && !(S.me && S.me.startPeriod && period < S.me.startPeriod)) {
    cls += " miss";
    lab = "沒有紀錄";
@@ -2928,7 +3022,7 @@ function calHtml(f, x, period, late) {
    lab += "、補登";
   }
   if (S.md === d) cls += " sel";
-  h += '<button class="' + cls + '" aria-label="' + mo + "/" + d + " " + lab + '"' + (future ? " disabled" : ' onclick="mDay(' + d + ')"') + ">" + d + mark + "</button>";
+  h += '<button class="' + cls + '" aria-label="' + mo + "/" + d + " " + lab + '"' + (future ? " disabled" : / lkd/.test(cls) ? ' onclick="mLockTap()"' : ' onclick="mDay(' + d + ')"') + ">" + d + mark + "</button>";
  }
  h += '</div><div class="legend"><span><i style="background:var(--okbg)"></i>✓ 正常</span><span><i style="background:var(--ng)"></i>✕ 有異常</span><span><i style="background:#E2E6EB"></i>無作業</span>' + (anyMiss ? '<span><i style="border:2px dashed #B5BEC9"></i>平日沒紀錄</span>' : "") + (anyLate ? '<span><i style="box-shadow:inset 0 0 0 2px var(--orange)"></i>補登</span>' : "") + (anyUc ? '<span><i style="border:2px dashed #1A5FB4"></i>試算表填的待確認</span>' : "") + "</div>";
  return h;

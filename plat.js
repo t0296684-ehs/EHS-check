@@ -1,4 +1,4 @@
-var PLAT_VER = "0.56.0";
+var PLAT_VER = "0.56.1";
 
 function platHeal() {
  try {
@@ -2119,7 +2119,7 @@ function waitTick() {
 
 setInterval(waitTick, 1e3);
 
-function dlg(html, buttons) {
+function dlg(html, buttons, noCancel) {
  var d = $("pDlg");
  if (d) d.remove();
  d = document.createElement("div");
@@ -2128,7 +2128,7 @@ function dlg(html, buttons) {
  d.setAttribute("role", "alertdialog");
  d.innerHTML = '<div class="bx">' + html + '<div class="dbtns"></div></div>';
  var box = d.querySelector(".dbtns");
- (buttons || []).concat([ [ "取消", null, "ghost" ] ]).forEach((function(b) {
+ (buttons || []).concat(noCancel ? [] : [ [ "取消", null, "ghost" ] ]).forEach((function(b) {
   var el = document.createElement("button");
   el.className = "btn" + (b[2] ? " " + b[2] : "");
   el.textContent = b[0];

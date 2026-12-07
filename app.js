@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.56.0";
+var APP_VERSION = "0.56.1";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
@@ -1299,6 +1299,10 @@ function ibBlock() {
  if (!r) return "";
  var h = "";
  if (r.pend) h += '<div class="strip info">' + ic("cloud", 24, 2.2) + '<div class="stx"><span><b>系統已收到 ' + r.pend + " 張，整理中</b></span><small>整理好會通知你；App 可以縮到背景，不用一直開著</small></div></div>";
+ (r.hold || []).forEach((function(x) {
+  var mo = Number(String(x.period).slice(5)) + " 月";
+  h += '<div class="strip info">' + ic("cloud", 24, 2.2) + '<div class="stx"><span><b>' + mo + "已送審：補填的 " + x.n + " 張先保留著</b></span><small>單位負責人退回 " + mo + "後會自動寫入，不用重填，也不用按任何按鈕</small></div></div>";
+ }));
  (r.back || []).forEach((function(x, i) {
   h += '<div class="strip warn">' + ic("warn", 24, 2.2) + '<div class="stx"><span><b>' + esc(x.label) + "・沒有寫入</b></span><small>" + esc("原因：" + (x.reason || "系統錯誤")) + "</small></div>" + '<button class="btn sm" onclick="ibReopen(' + i + ')">重新上傳</button></div>';
  }));
@@ -1590,7 +1594,9 @@ function normMe(m) {
     submitter: x.submitter,
     submittedAt: x.submittedAt,
     mine: x.mine,
-    old: !!x.old
+    old: !!x.old,
+    lk: x.lk || null,
+    lkAll: x.lkAll || ""
    });
   }));
   (d.miss || []).forEach((function(x) {
@@ -3460,7 +3466,7 @@ function bfCollect(v) {
   var a = (S.me.assigns || []).filter((function(y) {
    return y.daily && y.dept === v.dept && y.form === x.form;
   }))[0];
-  if (!a) return;
+  if (!a || fillLock(v.dept, x.form, v.period + "-01")) return;
   blankDays(x, v.period).forEach((function(d) {
    var date = v.period + "-" + pad(d);
    if (date < minD || date >= t || pendingFor(a, date)) return;
