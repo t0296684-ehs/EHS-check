@@ -1,4 +1,4 @@
-var PLAT_VER = "0.56.3";
+var PLAT_VER = "0.56.4";
 
 function platHeal() {
  try {
@@ -330,7 +330,7 @@ function permReq(k) {
  }).then((function(r) {
   var d = $("pDlg");
   if (d) d.remove();
-  toast(r.already ? "您已經有這個權限，重新打開 App 就會出現" : "已通知環安衛中心，開通後重新打開 App 就能用", "ok", 4e3);
+  toast(r.already ? "您已經有這個權限，重新打開 App 就會出現" : r.denied ? "環安衛中心沒有開通這個功能給您，不用再申請；有需要請直接洽環安衛中心" : r.dup ? "您 " + md(r.dup) + " 已經申請過了，環安衛中心會處理，不用再按" : "已通知環安衛中心，開通後重新打開 App 就能用", r.denied ? "" : "ok", 5e3);
   if (r.already) refreshMe();
  })).catch((function(e) {
   b.disabled = false;

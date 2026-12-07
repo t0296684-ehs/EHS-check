@@ -1389,7 +1389,7 @@ var cnOldPage = PLAT_PAGES.cons;
 PLAT_PAGES.cons = function() {
  if (!(plat() && plat().consNew)) return cnOldPage();
  setTitle("施工申請");
- var h = '<button class="card fcard tbm" onclick="S.mh=null;go(\'meet\')"><div class="fh">' + ic("helmet", 22, 2.2) + "<b>工具箱會議</b></div>" + '<div class="muted">施工當天開工前在現場開：施工人員掃 QR 簽名、看完簡報，完成後自動產生紀錄。</div></button>' + '<div class="sec">傳給廠商<small>連結 30 天內有效；案件會掛在您名下</small></div>' + '<div class="card fcard"><div class="fh"><b>施工申請連結</b></div><div class="muted">廠商填統編 → 施工內容（有特殊作業就一起填許可）→ 施工人員（按「＋」逐人新增）→ 施工負責人簽名。沒建檔的會先導去建檔。' + "送出後廠商的 Email 會收到兩組 QR：施工人員各自掃碼簽名、您（承辦人員）掃碼簽名。</div>" + '<div class="btns r3"><button class="btn" onclick="cnInvite(\'apply\',\'share\')">' + ic("share", 18, 2.4) + "傳給廠商</button>" + "<button class=\"btn ghost\" onclick=\"cnInvite('apply','copy')\">" + ic("copy", 18, 2.2) + "複製連結</button><button class=\"btn ghost\" onclick=\"cnInvite('apply','open')\">" + ic("ext", 18, 2.2) + "打開看看</button></div></div>" + '<div class="card fcard"><div class="fh"><b>承攬商登入</b></div><div class="muted">已建檔的廠商看自己公司全部案件、核准文件、施工前必讀：打開員和環安衛系統，登入頁右上角按「承攬商登入」，帳號＝統一編號、登入碼＝建檔時寄到 Email 的 6 碼（忘記可在登入頁重寄）。這個連結不會過期。</div>' + '<div class="btns r3"><button class="btn" onclick="shareLink(\'員和工業承攬商登入（帳號＝統一編號）\',cnVLoginUrl())">' + ic("share", 18, 2.4) + "傳給廠商</button>" + '<button class="btn ghost" onclick="copyText(cnVLoginUrl(),\'連結已複製\')">' + ic("copy", 18, 2.2) + '複製連結</button><button class="btn ghost" onclick="openUrl(cnVLoginUrl())">' + ic("ext", 18, 2.2) + "打開看看</button></div></div>";
+ var h = '<div id="cnTodo">' + (S.cnHome ? cnTodoHtml(S.cnHome) : "") + "</div>" + '<button class="card fcard tbm" onclick="S.mh=null;go(\'meet\')"><div class="fh">' + ic("helmet", 22, 2.2) + "<b>工具箱會議</b></div>" + '<div class="muted">施工當天開工前在現場開：施工人員掃 QR 簽名、看完簡報，完成後自動產生紀錄。</div></button>' + '<div class="sec">傳給廠商<small>連結 30 天內有效；案件會掛在您名下</small></div>' + '<div class="card fcard"><div class="fh"><b>施工申請連結</b></div><div class="muted">廠商填統編 → 施工內容（有特殊作業就一起填許可）→ 施工人員（按「＋」逐人新增）→ 施工負責人簽名。沒建檔的會先導去建檔。' + "送出後廠商的 Email 會收到兩組 QR：施工人員各自掃碼簽名、您（承辦人員）掃碼簽名。</div>" + '<div class="btns r3"><button class="btn" onclick="cnInvite(\'apply\',\'share\')">' + ic("share", 18, 2.4) + "傳給廠商</button>" + "<button class=\"btn ghost\" onclick=\"cnInvite('apply','copy')\">" + ic("copy", 18, 2.2) + "複製連結</button><button class=\"btn ghost\" onclick=\"cnInvite('apply','open')\">" + ic("ext", 18, 2.2) + "打開看看</button></div></div>" + '<div class="card fcard"><div class="fh"><b>承攬商登入</b></div><div class="muted">已建檔的廠商看自己公司全部案件、核准文件、施工前必讀：打開員和環安衛系統，登入頁右上角按「承攬商登入」，帳號＝統一編號、登入碼＝建檔時寄到 Email 的 6 碼（忘記可在登入頁重寄）。這個連結不會過期。</div>' + '<div class="btns r3"><button class="btn" onclick="shareLink(\'員和工業承攬商登入（帳號＝統一編號）\',cnVLoginUrl())">' + ic("share", 18, 2.4) + "傳給廠商</button>" + '<button class="btn ghost" onclick="copyText(cnVLoginUrl(),\'連結已複製\')">' + ic("copy", 18, 2.2) + '複製連結</button><button class="btn ghost" onclick="openUrl(cnVLoginUrl())">' + ic("ext", 18, 2.2) + "打開看看</button></div></div>";
  if (isEhs() || S.me && (S.me.depts || []).some((function(d) {
   return /^示範/.test(d.id || d);
  }))) h += '<button class="card fcard" onclick="cnDemoStart()"><div class="fh">' + ic("helmet", 22, 2.2) + "<b>承攬商端示範（給勞檢看）</b></div>" + '<div class="muted">示範廠商登入後看到的畫面：施工案件、施工前必讀、承諾書。帳號密碼是假的、已填好，不會寫入任何資料。</div></button>';
@@ -1397,16 +1397,52 @@ PLAT_PAGES.cons = function() {
  if (isEhs()) h += '<div class="seg2 cstab"><button class="' + (S.cnTab !== "v" ? "on" : "") + '" onclick="S.cnTab=\'c\';render()">案件</button><button class="' + (S.cnTab === "v" ? "on" : "") + '" onclick="S.cnTab=\'v\';render()">廠商・承諾書</button></div>';
  h += '<div id="cnList">' + loading("讀取中…") + "</div>";
  $("app").innerHTML = h;
- if (S.cnTab === "v" && isEhs()) return cnVendors();
+ var vt = S.cnTab === "v" && isEhs();
+ if (vt) cnVendors();
  apiR("consHome", {}).then((function(d) {
   S.cnHome = d;
+  if (S.page !== "cons") return;
+  var t = $("cnTodo");
+  if (t) t.innerHTML = cnTodoHtml(d);
   var el = $("cnList");
-  if (el && S.page === "cons") el.innerHTML = cnListHtml(d);
+  if (el && !vt) el.innerHTML = cnListHtml(d);
  })).catch((function(e) {
   var el = $("cnList");
-  if (el) el.innerHTML = errBox("讀不到案件", e.message);
+  if (el && !vt) el.innerHTML = errBox("讀不到案件", e.message);
  }));
 };
+
+function cnTodoHtml(d) {
+ var cs = (d.list || []).filter((function(x) {
+  return x.todo && !/^等/.test(x.todo);
+ })), vs = d.vtodo || [];
+ if (!cs.length && !vs.length) return "";
+ var red = "color:var(--orange);font-weight:700";
+ return '<div class="sec">待您處理<small>' + esc(cs.length + vs.length + " 件") + '</small></div><div class="list">' + vs.map((function(v) {
+  return '<button class="li cs" onclick="cnVFocus(' + jsq(v.vid) + ')"><span class="mn"><span class="mt">' + esc("廠商・承諾書") + '</span><span class="nm">' + esc(v.name) + "</span>" + '<span class="mt" style="' + red + '">' + esc(v.text) + '</span></span><span class="csr">' + ic("chev", 18, 2.6) + "</span></button>";
+ })).join("") + cs.map((function(x) {
+  return '<button class="li cs" onclick="go(\'consCase\',{id:' + jsq(x.id) + '})"><span class="mn"><span class="mt">' + esc(x.id) + '</span><span class="nm">' + esc(x.vendor) + "</span>" + '<span class="mt">' + esc(x.work) + '</span><span class="mt" style="' + red + '">' + esc(x.todo) + '</span></span><span class="csr">' + ic("chev", 18, 2.6) + "</span></button>";
+ })).join("") + "</div>";
+}
+
+function cnTodoRefresh() {
+ apiR("consHome", {}).then((function(d) {
+  S.cnHome = d;
+  if (S.page !== "cons") return;
+  var t = $("cnTodo");
+  if (t) t.innerHTML = cnTodoHtml(d);
+  if (!(S.cnTab === "v" && isEhs())) {
+   var el = $("cnList");
+   if (el) el.innerHTML = cnListHtml(d);
+  }
+ })).catch((function() {}));
+}
+
+function cnVFocus(vid) {
+ S.cnTab = "v";
+ S.cnFocus = vid;
+ render();
+}
 
 function cnVLoginUrl() {
  return location.origin + location.pathname + "#cons=vlogin";
@@ -1849,13 +1885,33 @@ function cnVendors() {
  api("consVendors", {}).then((function(d) {
   var el = $("cnList");
   if (!el) return;
-  el.innerHTML = d.list.length ? '<div class="list">' + d.list.map((function(v) {
-   return '<div class="li cs"><span class="mn"><span class="mt">' + esc(v.id + "・統編 " + v.tax) + '</span><span class="nm">' + esc(v.name) + '</span><span class="mt">' + esc((v.contact || "") + " " + (v.phone || "")) + "・案件 " + v.cases + (v.hold ? "（暫緩 " + v.hold + "）" : "") + "</span>" + (v.ups && v.ups.length ? '<span class="mt">廠商上傳的承諾書：' + v.ups.map((function(f) {
+  var rk = function(v) {
+   return v.commit ? 2 : v.ups && v.ups.length ? 0 : 1;
+  };
+  var L = d.list.map((function(v, i) {
+   return [ v, i ];
+  })).sort((function(a, b) {
+   return rk(a[0]) - rk(b[0]) || a[1] - b[1];
+  })).map((function(x) {
+   return x[0];
+  }));
+  el.innerHTML = L.length ? '<div class="list">' + L.map((function(v) {
+   return '<div class="li cs" id="cv_' + esc(v.id) + '"><span class="mn"><span class="mt">' + esc(v.id + "・統編 " + v.tax) + '</span><span class="nm">' + esc(v.name) + '</span><span class="mt">' + esc((v.contact || "") + " " + (v.phone || "")) + "・案件 " + v.cases + (v.hold ? "（暫緩 " + v.hold + "）" : "") + "</span>" + (v.ups && v.ups.length ? '<span class="mt">廠商上傳的承諾書：' + v.ups.map((function(f) {
     return '<button class="btn ghost sm" onclick="cnCommitView(' + jsq(v.id) + "," + jsq(f.id) + ')">' + ic("down", 14, 2.4) + esc(f.at.slice(5, 10) + " " + f.name) + "</button>";
    })).join(" ") + "</span>" : "") + (v.commit ? '<span class="mt">' + pill("ok", "check", "承諾書已收到 " + (v.commitAt || "")) + ' <button class="btn ghost sm" onclick="cnCommit(' + jsq(v.id) + ',false)">實際未收到？</button></span>' : '<button class="btn sm" onclick="cnCommit(' + jsq(v.id) + ',true)">' + ic("check", 16, 3) + (v.ups && v.ups.length ? "看過上傳檔，確認收到承諾書" : "已收到承諾書用印正本") + "</button>") + '<span class="mt">登入碼' + (v.codeAt ? " " + esc(v.codeAt) + " 發出" : "還沒發") + ' <button class="btn ghost sm" onclick="cnVCode(' + jsq(v.id) + ')">寄新的登入碼</button>' + ' <button class="btn ghost sm" onclick="cnVCodeShow(' + jsq(v.id) + ')">產生登入碼給我</button></span>' + '<span class="mt"><button class="btn sm" onclick="shareLink(' + jsq("員和工業承攬商專區（" + v.name + "）：帳號是貴公司統一編號 " + v.tax + "，登入碼請看 Email 或洽員和環安衛") + "," + jsq(v.loginUrl) + ')">' + ic("share", 16, 2.4) + "分享登入連結</button></span>" + (v.caseIds && v.caseIds.length ? '<span class="mt">' + v.caseIds.map((function(id) {
     return '<button class="btn ghost sm" onclick="go(\'consCase\',{id:' + jsq(id) + '})">' + esc(id) + "</button>";
    })).join(" ") + "</span>" : "") + "</span></div>";
   })).join("") + "</div>" : '<div class="empty">還沒有廠商建檔</div>';
+  if (S.cnFocus) {
+   var fx = document.getElementById("cv_" + S.cnFocus);
+   S.cnFocus = null;
+   if (fx) {
+    fx.style.boxShadow = "0 0 0 3px var(--orange)";
+    fx.scrollIntoView({
+     block: "center"
+    });
+   }
+  }
  })).catch((function(e) {
   var el = $("cnList");
   if (el) el.innerHTML = errBox("讀不到廠商", e.message);

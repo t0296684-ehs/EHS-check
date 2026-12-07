@@ -1,5 +1,5 @@
 {
- "version": "0.56.3",
+ "version": "0.56.4",
  "chapters": [
   {
    "no": 1,
@@ -993,6 +993,7 @@
       ]
      ],
      "steps": [
+      "At the top of Construction requests, <b>\"Waiting for you\"</b> lists contractors who registered or uploaded a commitment letter that is not confirmed yet, and cases waiting for your review. Tap one to go straight to it; the red badge on \"Construction requests\" in the main menu is this count. On the computer, new notices pop up at the bottom right — click to open the notices page.",
       "<b>Cases</b> tab: open cases marked <b>Awaiting your review</b>. <b>Check before review</b> lists unsigned workers, missing permits and the commitment status; check attachments, same-phone warnings and history, then <b>Approve</b>, <b>Return</b> or <b>Reject</b> (separate items with “；” and they are listed one by one in the contractor's email).",
       "<b>Contractors & commitments</b> tab: open the uploaded commitment, check the owner signature and company stamps, then tap <b>Confirm commitment received</b>; held cases resume and the contractor is notified. If not actually received, tap <b>Not actually received?</b>. Use <b>Resend login code</b> if a contractor forgot it.",
       "<b>Contractor login</b>: at the bottom of the app login page tap <b>Contractor login</b> — account = <b>tax ID</b>, login code = the <b>6 digits</b> emailed at registration; the phone remembers it. If forgotten, enter the tax ID and a new code is sent to the registered email.",

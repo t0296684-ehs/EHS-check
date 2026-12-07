@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.56.3";
+var APP_VERSION = "0.56.4";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
@@ -426,6 +426,48 @@ setInterval((function() {
   }
  } catch (e) {}
 }), 250);
+
+var DESK_PEEK = 0;
+
+setInterval((function() {
+ deskPeek();
+}), 2e4);
+
+function deskPeek() {
+ try {
+  if (!document.body.classList.contains("hasside") || document.visibilityState !== "visible" || !navigator.onLine || !S.me || S.dev || S.share || !lsGet(LS.TOKEN, "")) return;
+  if (Date.now() - DESK_PEEK < 12e4 || document.querySelector("#busy")) return;
+  DESK_PEEK = Date.now();
+  return api("pushPeek", {}, {
+   quiet: true,
+   noRetry: true
+  }).then((function(r) {
+   if (!r || !S.me) return;
+   var u0 = S.me.unread || 0, u1 = Number(r.unread) || 0;
+   if (u1 === u0) return;
+   S.me.unread = u1;
+   if (u1 > u0 && r.list && r.list.length) deskNote(r.list[0], u1 - u0);
+   refreshMe().then((function() {
+    if (window.drawSide) drawSide();
+    var tp = $("top");
+    if (!(tp && document.activeElement && tp.contains(document.activeElement))) drawTop();
+    if (S.page === "cons" && window.cnTodoRefresh) cnTodoRefresh();
+   }));
+  })).catch((function() {}));
+ } catch (e) {}
+}
+
+function deskNote(n, k) {
+ toast(esc(k > 1 ? k + " 則新通知，最新：" : "新通知：") + esc(n.title) + "　<u>" + esc("點這裡查看") + "</u>", "", 9e3);
+ var d = document.querySelector(".toast");
+ if (d) {
+  d.style.cursor = "pointer";
+  d.onclick = function() {
+   d.remove();
+   go("notice", {}, true);
+  };
+ }
+}
 
 function perfAdd(action, ms) {
  try {
