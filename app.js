@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.55.1";
+var APP_VERSION = "0.56.0";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
@@ -724,6 +724,104 @@ function obDel(id) {
  }));
 }
 
+var OB_MONTH = {
+ submitMonth: 1,
+ review: 1,
+ ehsReview: 1,
+ ehsReviewBatch: 1
+};
+
+var OB_WAIT = {};
+
+try {
+ localStorage.removeItem("chk.act");
+} catch (e) {}
+
+function obIsCheck(j) {
+ return !j.action || j.action === "submitCheck";
+}
+
+function obIsMonth(j) {
+ return !!(j && OB_MONTH[j.action]);
+}
+
+function obSend(action, body, meta) {
+ if (S.dev) return api(action, body);
+ var job = Object.assign({
+  id: newId(),
+  action,
+  token: lsGet(LS.TOKEN, ""),
+  who: S.me && S.me.person ? S.me.person.name : "",
+  body,
+  created: Date.now(),
+  status: "pending"
+ }, meta || {});
+ return obPut(job).then((function() {
+  (S.outbox = S.outbox || []).push(job);
+  if (!navigator.onLine || !gasUrl()) return {
+   queued: true
+  };
+  return new Promise((function(res, rej) {
+   OB_WAIT[job.id] = {
+    res,
+    rej
+   };
+   flush();
+  }));
+ }));
+}
+
+function obSettle(id, ok, val, keep) {
+ var w = OB_WAIT[id];
+ if (!w) return false;
+ delete OB_WAIT[id];
+ if (!keep) S.outbox = (S.outbox || []).filter((function(x) {
+  return x.id !== id;
+ }));
+ (ok ? w.res : w.rej)(val);
+ return true;
+}
+
+function obMonthPend(mid) {
+ if (!mid) return null;
+ return (S.outbox || []).filter((function(j) {
+  return j.status === "pending" && obIsMonth(j) && j.mon && (j.mon.mid === mid || (j.mon.mids || []).indexOf(mid) >= 0);
+ }))[0] || null;
+}
+
+function obMonthDone(j) {
+ var v = S.view, m = j.mon || {};
+ if (S.page !== "month" || !v || !(m.mid === v.monthId || (m.mids || []).indexOf(v.monthId) >= 0)) return;
+ if (window.rcClear) rcClear();
+ S.view = null;
+ setTimeout(render, 0);
+}
+
+function obMonthTitle(j) {
+ var m = j.mon || {};
+ if (m.mids) return (m.names || []).join("、") + "（共 " + m.mids.length + " 份）";
+ return (m.who ? m.who + "・" : "") + (m.dept || "") + " " + (m.period ? ymLabel(m.period) : "");
+}
+
+function obRedo(id) {
+ var j = (S.outbox || []).filter((function(x) {
+  return x.id === id;
+ }))[0];
+ obDel(id).then(obRefresh).then((function() {
+  var m = j && j.mon || {};
+  if (m.mids) return go("packages");
+  if (m.dept && m.period) return go("month", m.who ? {
+   dept: m.dept,
+   period: m.period,
+   who: m.who
+  } : {
+   dept: m.dept,
+   period: m.period
+  });
+  render();
+ }));
+}
+
 function bgSync() {
  try {
   if (S.dev || !navigator.serviceWorker || !("SyncManager" in window) || !gasUrl()) return;
@@ -913,10 +1011,17 @@ function takenBlock() {
 
 function flush() {
  if (S.dev) return Promise.resolve();
- if (S.flushing || !navigator.onLine || !gasUrl() || !lsGet(LS.TOKEN, "")) return Promise.resolve();
+ if (S.flushing) {
+  S.reflush = true;
+  return Promise.resolve();
+ }
+ if (!navigator.onLine || !gasUrl() || !lsGet(LS.TOKEN, "")) {
+  obWaitQueued();
+  return Promise.resolve();
+ }
  S.flushing = true;
  if (S.page === "home") render();
- var sent = 0, failed = 0, relogin = "", revised = 0, taken = [], queued = 0;
+ var sent = 0, failed = 0, relogin = "", revised = 0, taken = [], queued = 0, mdone = 0, run = [];
  return obAll().then((function(jobs) {
   var stale = jobs.filter((function(j) {
    return j.status === "error" && TAKEN_RE.test(j.message || "");
@@ -936,8 +1041,19 @@ function flush() {
   var stop = false, pend = jobs.filter((function(j) {
    return j.status === "pending";
   }));
+  run = pend.map((function(j) {
+   return j.id;
+  }));
   if (pend.length) bgSync();
   function jobOk(j, r) {
+   if (obIsMonth(j)) {
+    mdone++;
+    if (!obSettle(j.id, true, r || {})) {
+     toast("已完成「" + j.label + "」：" + obMonthTitle(j), "ok", 4e3);
+     obMonthDone(j);
+    }
+    return obDel(j.id);
+   }
    sent++;
    if (r && r.queued) queued++;
    if (j.action === "envSubmit" && window.envSentOk) envSentOk(j);
@@ -1017,9 +1133,15 @@ function flush() {
    if (e.update) {
     stop = true;
     j.tries--;
+    obSettle(j.id, true, {
+     queued: true
+    }, true);
     return obPut(j);
    }
    if (e.biz && AUTH_RE.test(e.message)) {
+    obSettle(j.id, true, {
+     queued: true
+    }, true);
     if (j.token === lsGet(LS.TOKEN, "")) {
      stop = true;
      relogin = e.message;
@@ -1028,6 +1150,7 @@ function flush() {
     j.status = "auth";
     return obPut(j);
    }
+   if (e.biz && obIsMonth(j) && obSettle(j.id, false, e)) return obDel(j.id);
    if (e.biz && e.info && e.info.revise) {
     reviseAdd(j, e.info);
     revised++;
@@ -1050,6 +1173,7 @@ function flush() {
    if (e.biz) {
     j.status = "error";
     failed++;
+    if (obIsMonth(j)) obMonthDone(j);
     var a = S.me && A(j.key);
     if (a && a.due && j.body.date === today() && !a.due.signer) {
      a.due.todayDone = false;
@@ -1060,10 +1184,14 @@ function flush() {
    stop = true;
    clearTimeout(flushTimer);
    flushTimer = setTimeout(flush, 6e4);
+   obSettle(j.id, true, {
+    queued: true
+   }, true);
    return obPut(j);
   }
  })).then((function() {
   S.flushing = false;
+  obWaitQueued(run);
   if (relogin) return kickToLogin(relogin);
   if (queued) {
    S.ibAt = 0;
@@ -1071,13 +1199,31 @@ function flush() {
   } else if (sent) toast(sent === 1 && S.sentMsg ? S.sentMsg : "已上傳 " + sent + " 筆檢點", "ok", S.sentMsg ? 3500 : undefined);
   S.sentMsg = null;
   if (revised) toast("表單改版了：原本的勾選已幫你帶入，請到首頁黃色提示補勾新增的項目", "", 6e3);
-  if (sent || failed || revised || taken.length) refreshMe();
+  if (sent || failed || revised || taken.length || mdone) refreshMe();
   if (sent) warmAfterSend();
   return obRefresh();
  })).then((function() {
   if (S.page === "home") render();
+  obReflush();
  })).catch((function() {
   S.flushing = false;
+  obWaitQueued(run);
+  obReflush();
+ }));
+}
+
+function obReflush() {
+ if (S.reflush) {
+  S.reflush = false;
+  setTimeout(flush, 0);
+ }
+}
+
+function obWaitQueued(ids) {
+ Object.keys(OB_WAIT).forEach((function(id) {
+  if (!ids || ids.indexOf(id) >= 0) obSettle(id, true, {
+   queued: true
+  }, true);
  }));
 }
 
@@ -1214,7 +1360,7 @@ function outboxBlock() {
  var a = S.outbox || [], rv = ibBlock() + takenBlock() + reviseBlock();
  if (!a.length) return rv;
  var pend = a.filter((function(j) {
-  return j.status === "pending";
+  return j.status === "pending" && !(obIsMonth(j) && OB_WAIT[j.id]);
  }));
  var h = rv;
  if (pend.length) {
@@ -1248,6 +1394,10 @@ function outboxBlock() {
  bad.filter((function(j) {
   return trial.indexOf(j) < 0;
  })).forEach((function(j) {
+  if (obIsMonth(j)) {
+   h += errBox("上次的「" + j.label + "」沒有完成：" + obMonthTitle(j), "原因：" + (j.message || "不明"), '<div class="btns"><button class="btn" onclick="obRedo(' + jsq(j.id) + ')">去看看</button></div>');
+   return;
+  }
   h += errBox(j.label + " 沒有送進系統", "原因：" + (j.message || "不明") + "。這筆還存在手機裡；看不懂原因請找單位負責人。", '<div class="btns"><button class="btn redline" onclick="obDrop(' + jsq(j.id) + ')">刪除這筆</button></div>');
  }));
  return h;
@@ -2811,19 +2961,6 @@ PAGES.home = function() {
    on: "go('packages')"
   });
  }));
- if (typeof actSweep === "function") {
-  setTimeout(actSweep, 0);
-  actFailed().forEach((function(x) {
-   tasks.unshift({
-    red: true,
-    tag: "上次的「" + x.label + "」沒有完成",
-    title: (x.who ? x.who + "・" : "") + x.dept + " " + ymLabel(x.period),
-    meta: "系統沒有收到，請再按一次「" + x.label + "」",
-    btn: "去重新" + x.label,
-    on: "actRedo(" + jsq(x.mid) + ")"
-   });
-  }));
- }
  var nReq = 0;
  (m.depts || []).forEach((function(d) {
   nReq += d.claimReq || 0;

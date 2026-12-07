@@ -2670,7 +2670,7 @@ function monthRender() {
  var v = S.view, forms = S.me.forms, mm = v.model, boss = mgrOf(v.dept), ehs = isEhs();
  var late = seeLate(v) ? mm.late || {} : {};
  var rev = S.revMode = revRole(v);
- var pa = actPending(v.monthId);
+ var pa = obMonthPend(v.monthId);
  var h = rev || pa ? revHead(v, rev, pa) : monthNav(v.period);
  if (S.mErr) h += errBox(S.mErr.t, S.mErr.m, S.mErr.btn || "");
  var p0 = h.length;
@@ -2683,7 +2683,7 @@ function monthRender() {
  if (sfWide() && (boss || ehs) && (v.model.daily.length || v.model.periodic.length) && v.status !== "填寫中") h += '<button class="btn' + (v.status === "待主管審核" && boss && !ehs || v.status === "待環安衛審核" && ehs ? "" : " ghost") + "\" onclick=\"S.sf=null;go('sheetFill',{dept:" + jsq(v.dept) + ",period:" + jsq(v.period) + (v.who ? ",who:" + jsq(v.who) : "") + ',review:1})">' + ic("review", 20, 2.4) + "用表格審核（電腦版，整月一次看完）</button>";
  if (!rev && sfWide() && !isEhs() && (v.status === "填寫中" || v.status === "退回") && sfMine(v).length) h += '<button class="btn ghost" onclick="S.sf=null;go(\'sheetFill\',{dept:' + jsq(v.dept) + ",period:" + jsq(v.period) + '})">' + ic("pen", 20, 2.4) + "用表格填寫（電腦版，像試算表一樣整月填）</button>";
  var pend = (S.outbox || []).filter((function(j) {
-  return j.body.deptId === v.dept && j.body.date.slice(0, 7) === v.period;
+  return obIsCheck(j) && j.body.deptId === v.dept && String(j.body.date).slice(0, 7) === v.period;
  }));
  if (pend.length && !rev) h += '<div class="strip info">' + ic("cloud", 24, 2.2) + '<div class="stx"><span>手機裡還有 <b>' + pend.length + " 筆</b>這個月的檢點沒上傳完</span><small>月曆上先顯示你填的內容；有網路會自動上傳</small></div>" + '<button class="btn sm" onclick="flush().then(function(){render()})">立即上傳</button></div>';
  if ((v.status === "填寫中" || v.status === "退回") && v.problems.length) {
@@ -2746,8 +2746,8 @@ function monthRender() {
  S.mSlide = 0;
  if (!rev && !pa) mSwipe(); else $("app").ontouchstart = $("app").ontouchend = null;
  if (pa) {
-  bar('<div class="loading" style="padding:14px 0"><span class="spin"></span>正在確認上次的' + esc(pa.label) + "結果…</div>");
-  actWatch(v, pa);
+  bar('<div class="loading" style="padding:14px 0"><span class="spin"></span>上次的「' + esc(pa.label) + "」還在送出…</div>");
+  if (!S.flushing) flush();
   return;
  }
  var thisMonth = v.period === today().slice(0, 7);
@@ -3066,7 +3066,7 @@ function sheetHtml(f, r) {
 function submitMonth() {
  var v = S.view;
  var pend = (S.outbox || []).filter((function(j) {
-  return j.status === "pending" && j.body.deptId === v.dept && j.body.date.slice(0, 7) === v.period;
+  return j.status === "pending" && obIsCheck(j) && j.body.deptId === v.dept && String(j.body.date).slice(0, 7) === v.period;
  }));
  if (pend.length && !v._autoUp && navigator.onLine) {
   v._autoUp = true;
@@ -3126,14 +3126,15 @@ function submitMonth() {
   btn.innerHTML = '<span class="spin"></span>送出中…';
  }
  busyOn("鎖定送審中…", "要檢查整個月的紀錄並鎖定試算表，約 10～30 秒");
- bgWait(actSafe(v, "submitMonth", {
+ bgWait(obSend("submitMonth", {
   deptId: v.dept,
   period: v.period
- }, "送審", [ "待主管審核", "待環安衛審核", "已歸檔" ])).then((function(r) {
+ }, obMon(v, "送審"))).then((function(r) {
   busyOff();
   r = r || {
    monthId: v.monthId
   };
+  if (r.queued) return obQueuedBack("送審", S.page === "month");
   S.mErr = null;
   toast("已鎖定送審", "ok");
   if (S.page !== "month") {
@@ -3222,12 +3223,13 @@ function doReview(action) {
  var v0 = S.view, legacy = action === "approve" && !v0.who;
  bar('<div class="loading" style="padding:14px 0"><span class="spin"></span>' + (action === "approve" ? legacy ? "簽名並產生 PDF 中…" : "核准中…" : "退回中…") + "</div>");
  busyOn(action === "approve" ? legacy ? "簽名並產生 PDF 中…" : "核准中…" : "退回中…", "");
- bgWait(actSafe(v0, "review", {
+ bgWait(obSend("review", {
   monthId: v0.monthId,
   decision: action,
   comment: cm
- }, action === "approve" ? "核准" : "退回", action === "approve" ? [ "待環安衛審核", "已歸檔", "已核准" ] : [ "退回" ])).then((function(r) {
+ }, obMon(v0, action === "approve" ? "核准" : "退回"))).then((function(r) {
   busyOff();
+  if (r && r.queued) return obQueuedBack(action === "approve" ? "核准" : "退回", revStill(v0));
   toast(action === "approve" ? r && r.direct ? "已核准完成（不需環安衛審核）" : legacy ? "已核准，PDF 已產生" : "已核准 " + v0.who : "已退回", "ok", 3e3);
   if (revStill(v0)) {
    S.stack = [];
@@ -3532,31 +3534,22 @@ function rvbGo() {
   who[it.v.monthId] = it.x.who;
   return it.v.monthId;
  }));
- sel.forEach((function(it) {
-  actMark(it.v.monthId, {
-   label: "核准",
-   ok: [ "已歸檔", "已核准" ],
-   at: Date.now(),
-   dept: it.v.dept,
-   period: it.v.period,
-   who: it.v.who
-  });
-  ACT_LIVE[it.v.monthId] = 1;
- }));
- var fin = function(keep) {
-  ids.forEach((function(id) {
-   delete ACT_LIVE[id];
-   if (keep.indexOf(id) < 0) actMark(id, null);
-  }));
- };
  busyOn("核准中…", "共 " + sel.length + " 份");
  S.rvb = null;
  S.pkgs = null;
- bgWait(api("ehsReviewBatch", {
+ bgWait(obSend("ehsReviewBatch", {
   monthIds: ids
+ }, {
+  label: "核准",
+  mon: {
+   mids: ids,
+   names: ids.map((function(id) {
+    return who[id];
+   }))
+  }
  })).then((function(r) {
-  fin([]);
   busyOff();
+  if (r && r.queued) return obQueuedBack("核准", S.page === "rvBatch");
   (r.arch || []).forEach(archBg);
   var bad = (r.fail || []).map((function(x) {
    return (who[x.id] || "") + "：" + x.msg;
@@ -3571,13 +3564,7 @@ function rvbGo() {
   refreshMe();
  }), (function(e) {
   busyOff();
-  if (e.biz) {
-   fin([]);
-   toast(esc("核准沒有成功：" + e.message), "err", 8e3);
-  } else {
-   fin(ids);
-   toast("連線中斷，系統會自動確認核准結果；沒成功的會請您再按一次", "", 6e3);
-  }
+  toast(esc("核准沒有成功：" + e.message), "err", 8e3);
   if (S.page === "rvBatch") {
    S.stack = [];
    go("home", {}, true);
@@ -3680,12 +3667,14 @@ function doEhs(action) {
  bar('<div class="loading" style="padding:14px 0"><span class="spin"></span>' + (action === "approve" ? "歸檔中…" : "退回中…") + "</div>");
  busyOn(action === "approve" ? S.view.who ? "核准中…" : "歸檔中…" : "退回中…", "");
  var v0 = S.view, mid = v0.monthId;
- bgWait(actSafe(v0, "ehsReview", {
+ var lb = action === "approve" ? v0.who ? "核准" : "歸檔" : "退回";
+ bgWait(obSend("ehsReview", {
   monthId: mid,
   decision: action,
   comment: why
- }, action === "approve" ? v0.who ? "核准" : "歸檔" : "退回", action === "approve" ? [ "已歸檔", "已核准" ] : [ "退回" ])).then((function(r) {
+ }, obMon(v0, lb))).then((function(r) {
   busyOff();
+  if (r && r.queued) return obQueuedBack(lb, revStill(v0));
   if (action === "approve") {
    var aid = r && r.archiveId;
    if (aid) archBg(aid); else if (!v0.who) archBg(mid);
@@ -6066,7 +6055,7 @@ function revHead(v, rev, pa) {
  var steps = '<div class="muted" style="margin:6px 0">' + st.map((function(t, i) {
   return i < cur ? t + " ✓" : i === cur ? '<b style="color:var(--info)">' + t + "（目前）</b>" : t;
  })).join(" → ") + "</div>";
- if (pa) return '<div class="card"><div class="fh"><b>' + esc(v.dept + "・" + ymLabel(v.period)) + "</b></div>" + steps + '<div class="box info"><div class="r"><span class="spin"></span><div class="bt"><b>上次按的「' + esc(pa.label) + '」正在確認結果</b><div class="m">Google 回應比較慢，系統會自動確認，<b>不用再按一次</b>。</div></div></div></div></div>';
+ if (pa) return '<div class="card"><div class="fh"><b>' + esc(v.dept + "・" + ymLabel(v.period)) + "</b></div>" + steps + '<div class="box info"><div class="r"><span class="spin"></span><div class="bt"><b>上次按的「' + esc(pa.label) + '」還在送出</b><div class="m">已存在手機，系統會自動送出，<b>不用再按一次</b>。</div></div></div></div></div>';
  return '<div class="card" style="border:2px solid var(--info)"><div class="fh">' + ic("review", 22, 2.4) + "<b>審核中：" + esc((v.who ? v.who + "・" : "") + v.dept + "・" + ymLabel(v.period)) + "</b></div>" + steps + '<div class="muted">' + (rev === "mgr" ? "您是單位負責人。" : "您是環安衛。") + "看完下面的紀錄（異常日期會標紅），在最下面按<b>核准</b>或<b>退回</b>；還沒決定可以按<b>離開</b>，下次再審。</div></div>";
 }
 
@@ -6076,192 +6065,25 @@ function revLeave() {
  if (S.stack.length) back(); else go("home", {}, true);
 }
 
-var ACT_LS = "chk.act";
-
-function actPending(mid) {
- if (!mid) return null;
- var a = lsGet(ACT_LS, {}) || {}, x = a[mid];
- if (x && (x.failed || Date.now() - x.at > 15 * 6e4)) return null;
- return x || null;
-}
-
-function actSweep() {
- if (S.actSw || S.dev || S.share || !navigator.onLine) return;
- var a = lsGet(ACT_LS, {}) || {}, now = Date.now();
- Object.keys(a).forEach((function(k) {
-  if (!a[k] || now - (a[k].at || 0) > 3 * 864e5) delete a[k];
- }));
- lsSet(ACT_LS, a);
- var ks = Object.keys(a).filter((function(k) {
-  var x = a[k];
-  return !ACT_LIVE[k] && !x.failed && x.dept && x.period && now - x.at > 6e4;
- }));
- if (!ks.length) return;
- S.actSw = true;
- Promise.all(ks.map((function(mid) {
-  var x = a[mid];
-  return api("monthView", x.who ? {
-   deptId: x.dept,
-   period: x.period,
-   who: x.who
-  } : {
-   deptId: x.dept,
-   period: x.period
-  }, {
-   quiet: true,
-   noRetry: true
-  }).then((function(m) {
-   var cur = lsGet(ACT_LS, {}) || {};
-   if (!cur[mid] || ACT_LIVE[mid]) return 0;
-   if ((x.ok || []).indexOf(m.status) >= 0) {
-    delete cur[mid];
-    lsSet(ACT_LS, cur);
-    return 1;
-   }
-   cur[mid].failed = true;
-   lsSet(ACT_LS, cur);
-   return 1;
-  }), (function() {
-   return 0;
-  }));
- }))).then((function(n) {
-  S.actSw = false;
-  if (n.some(Boolean) && S.page === "home") render();
- }), (function() {
-  S.actSw = false;
- }));
-}
-
-function actFailed() {
- var a = lsGet(ACT_LS, {}) || {};
- return Object.keys(a).filter((function(k) {
-  return a[k] && a[k].failed;
- })).map((function(k) {
-  return Object.assign({
-   mid: k
-  }, a[k]);
- }));
-}
-
-function actRedo(mid) {
- var x = (lsGet(ACT_LS, {}) || {})[mid];
- actMark(mid, null);
- if (!x) return render();
- toast("上次的「" + x.label + "」沒有完成，請再按一次", "", 5e3);
- go("month", x.who ? {
-  dept: x.dept,
-  period: x.period,
-  who: x.who
- } : {
-  dept: x.dept,
-  period: x.period
- });
-}
-
-function actMark(mid, x) {
- var a = lsGet(ACT_LS, {}) || {};
- if (x) a[mid] = x; else delete a[mid];
- lsSet(ACT_LS, a);
-}
-
-var ACT_LIVE = {};
-
-function actSafe(v, action, body, label, okStates) {
- var mid = v.monthId || v.dept + "|" + v.period;
- actMark(mid, {
+function obMon(v, label) {
+ return {
   label,
-  ok: okStates,
-  at: Date.now(),
-  dept: v.dept,
-  period: v.period,
-  who: v.who || ""
- });
- ACT_LIVE[mid] = 1;
- return api(action, body).then((function(r) {
-  delete ACT_LIVE[mid];
-  actMark(mid, null);
-  return r;
- }), (function(e) {
-  if (e.biz) {
-   delete ACT_LIVE[mid];
-   actMark(mid, null);
-   throw e;
-  }
-  return actCheck(v, okStates, 4).then((function(done) {
-   delete ACT_LIVE[mid];
-   if (done) {
-    actMark(mid, null);
-    toast("已確認：" + label + "已完成", "ok", 3500);
-    return null;
-   }
-   var err = new Error("Google 回應比較慢，系統還在確認「" + label + "」的結果。不用再按一次——稍後回到這個月份，會自動顯示結果。");
-   err.biz = true;
-   err.slow = true;
-   throw err;
-  }));
- }));
-}
-
-function actCheck(v, okStates, n) {
- return new Promise((function(res) {
-  setTimeout(res, 4e3);
- })).then((function() {
-  return api("monthView", v.who ? {
-   deptId: v.dept,
+  mon: {
+   dept: v.dept,
    period: v.period,
-   who: v.who
-  } : {
-   deptId: v.dept,
-   period: v.period
-  }, {
-   quiet: true,
-   noRetry: true
-  });
- })).then((function(m) {
-  return okStates.indexOf(m.status) >= 0;
- }), (function() {
-  return false;
- })).then((function(ok) {
-  return ok || n <= 1 ? ok : actCheck(v, okStates, n - 1);
- }));
+   who: v.who || "",
+   mid: v.monthId || ""
+  }
+ };
 }
 
-function actWatch(v, pa) {
- if (S.actW) return;
- S.actW = true;
- if (ACT_LIVE[v.monthId]) {
-  var again = function() {
-   S.actW = false;
-   if (S.page === "month" && S.view && S.view.monthId === v.monthId) {
-    if (ACT_LIVE[v.monthId]) return setTimeout((function() {
-     if (S.page === "month") {
-      S.actW = false;
-      actWatch(v, pa);
-     }
-    }), 3e3);
-    rcClear();
-    S.view = null;
-    render();
-   }
-  };
-  return setTimeout(again, 3e3);
+function obQueuedBack(label, here) {
+ toast("網路不穩：「" + label + "」已存在手機，連上網路會自動送出，不用再按一次", "", 6e3);
+ if (here) {
+  S.stack = [];
+  S.cm = "";
+  go("home", {}, true);
  }
- actCheck(v, pa.ok, 6).then((function(ok) {
-  S.actW = false;
-  if (S.page !== "month" || !S.view || S.view.monthId !== v.monthId) return;
-  if (ok) {
-   actMark(v.monthId, null);
-   toast("已確認：" + pa.label + "已完成", "ok", 3500);
-   rcClear();
-   S.view = null;
-   render();
-  } else {
-   actMark(v.monthId, null);
-   toast("還沒看到「" + pa.label + "」的結果，請確認畫面上的狀態再決定要不要重新操作", "", 6e3);
-   rcClear();
-   render();
-  }
- }));
 }
 
 function crewCard(v) {
