@@ -1,4 +1,4 @@
-var CACHE = "chk-v0.56.1";
+var CACHE = "chk-v0.56.2";
 
 var FILES = [ "./", "./index.html", "./qrcode.js", "./plat.js", "./sup.js", "./push.js", "./cons.js", "./app.js", "./check.js", "./manifest.json", "./icon-192.png", "./xiaoen.jpg", "./icon-512.png" ];
 
@@ -222,6 +222,7 @@ function swIdb(store, mode, fn) {
 }
 
 function obSendBg() {
+ if (/^(localhost|127\.|0\.0\.0\.0$|\[::1\]$)/.test(self.location && self.location.hostname || "")) return Promise.resolve();
  return swIdb("kv", "readonly", (function(s) {
   return s.get("sync");
  })).then((function(c) {

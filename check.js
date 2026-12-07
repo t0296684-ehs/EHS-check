@@ -199,7 +199,7 @@ function ovAll() {
 function monthRow(x) {
  if (x.crew) return crewRow(x);
  var lk = !isEhs() && fillLock(x.dept, "", x.period + "-01");
- if (lk) return '<button class="li lkm" onclick="monthLockTap(' + jsq(x.dept) + "," + jsq(x.period) + ')"><span class="mn"><span class="nm">' + esc(x.dept) + '　<span class="nw">' + ymLabel(x.period) + "</span></span>" + '<span class="mt">已送件，不能再補填或修改</span></span>' + statusPill(x.status) + "</button>";
+ if (lk) return '<button class="li lkm" onclick="monthLockTap(' + jsq(x.dept) + "," + jsq(x.period) + ')"><span class="mn"><span class="nm">' + esc(x.dept) + '　<span class="nw">' + ymLabel(x.period) + "</span></span>" + '<span class="mt">' + (lk.busy ? "送審處理中，好了會通知您" : "已送件，不能再補填或修改") + "</span></span>" + statusPill(x.status) + "</button>";
  return '<button class="li" onclick="' + goMonth(x.dept, x.period) + '"><span class="mn"><span class="nm">' + esc(x.dept) + '　<span class="nw">' + ymLabel(x.period) + "</span></span>" + (x.status === "填寫中" ? '<span class="mt">查看紀錄、鎖定送審</span>' : x.status === "退回" && x.reason ? '<span class="mt wn">' + esc("退回：" + x.reason) + "</span>" : "") + "</span>" + statusPill(x.status) + "</button>";
 }
 
@@ -222,6 +222,11 @@ var LOCK_ST = [ "待主管審核", "待環安衛審核", "已核准", "已歸檔
 function fillLock(dept, form, date) {
  if (!S.me || S.share || isEhs() || !date) return null;
  var per = String(date).slice(0, 7), me = S.me.person ? S.me.person.name : "";
+ if (subBusy(dept, per)) return {
+  who: me,
+  st: "送審處理中",
+  busy: true
+ };
  var m = (S.me.months || []).filter((function(x) {
   return x.dept === dept && x.period === per;
  }))[0];
@@ -243,8 +248,37 @@ function fillLock(dept, form, date) {
  } : null;
 }
 
+function subBusy(dept, per) {
+ var t = (S.subAt || {})[dept + "|" + per];
+ return t && Date.now() - t < 9e4 || (S.outbox || []).some((function(j) {
+  return j.action === "submitMonth" && j.status === "pending" && j.body && j.body.deptId === dept && j.body.period === per;
+ }));
+}
+
+function lockStale(lk) {
+ return !!lk && !lk.busy && !S.lkFresh && navigator.onLine && (!S.meAt || Date.now() - S.meAt > 15e3);
+}
+
+function lockRecheck(cb) {
+ S.lkFresh = true;
+ busyOn("確認這個月的狀態…", "");
+ var fin = function() {
+  busyOff();
+  try {
+   cb();
+  } finally {
+   S.lkFresh = false;
+  }
+ };
+ refreshMe().then(fin, fin);
+}
+
 function lockText(per, lk) {
  var mo = Number(String(per).slice(5)) + " 月", me = S.me && S.me.person ? S.me.person.name : "", mine = !lk.who || lk.who === me;
+ if (lk.busy) return {
+  t: mo + "送審處理中",
+  m: "系統正在送審這個月，先不能補填或修改；好了會通知您。"
+ };
  return {
   t: mo + (mine ? "您已送件" : "這張表已由 " + lk.who + " 送件") + "（" + lk.st + "）",
   m: mine ? "送審後就不能再補填或修改。需向單位負責人提出退件，退回後才能繼續編輯。" : "送審後就不能再補填或修改。要改，請 " + lk.who + " 向單位負責人提出退件。"
@@ -262,6 +296,10 @@ function monthLockTap(dept, per) {
   dept,
   period: per
  });
+ if (lockStale(lk)) return lockRecheck((function() {
+  render();
+  monthLockTap(dept, per);
+ }));
  var x = lockText(per, lk);
  dlg("<b>" + esc(x.t) + "</b><p>" + esc(x.m) + "</p>", [ [ "知道了", null, "" ], [ "只看紀錄", function() {
   go("month", {
@@ -273,7 +311,13 @@ function monthLockTap(dept, per) {
 
 function mLockTap() {
  var v = S.view, lk = v && S.mLk;
- if (lk) lockDlg(v.period, lk);
+ if (!lk) return;
+ if (lockStale(lk)) return lockRecheck((function() {
+  if (S.page !== "month" || S.view !== v) return;
+  monthRender();
+  if (S.mLk) lockDlg(v.period, S.mLk);
+ }));
+ lockDlg(v.period, lk);
 }
 
 PAGES.months = function() {
@@ -2058,9 +2102,12 @@ function openFill(key, date) {
  if (!date && !a.daily && a.due && a.due.state === "ok" && a.due.last && !/每年|每兩年/.test(a.freq || "")) return perDoneAsk(key);
  var d = date || today();
  var lk = fillLock(a.dept, a.form, d);
+ if (lk && lockStale(lk)) return lockRecheck((function() {
+  openFill(key, date);
+ }));
  if (lk) {
   var bf0 = bfGet();
-  if (bf0 && bf0.period === d.slice(0, 7)) bfSet(null);
+  if (bf0 && bf0.period === d.slice(0, 7) && !lk.busy) bfSet(null);
   return lockDlg(d.slice(0, 7), lk);
  }
  S.fill = !S.share && lsGet(LS.DRAFT, {})[key + "@" + d] || {
@@ -2376,6 +2423,9 @@ function fillDate(v) {
   return render();
  }
  var a0 = A(S.fill.key), lk = a0 && fillLock(a0.dept, a0.form, v);
+ if (lk && lockStale(lk)) return lockRecheck((function() {
+  fillDate(v);
+ }));
  if (lk) {
   lockDlg(v.slice(0, 7), lk);
   return render();
@@ -3189,6 +3239,8 @@ function submitMonth() {
   window.scrollTo(0, 0);
   return;
  }
+ if (!S.smOk && !v._ibOk && navigator.onLine && !demoDept(v.dept)) return ibWaitMonth(v);
+ v._ibOk = false;
  var y0 = Number(v.period.slice(0, 4)), m0 = Number(v.period.slice(5)), nd = new Date(y0, m0, 0).getDate(), lines = [], blanks = [];
  v.model.daily.forEach((function(x) {
   var f = F(x.form, v.period);
@@ -3220,6 +3272,8 @@ function submitMonth() {
   btn.innerHTML = '<span class="spin"></span>送出中…';
  }
  busyOn("鎖定送審中…", "要檢查整個月的紀錄並鎖定試算表，約 10～30 秒");
+ var sk = v.dept + "|" + v.period;
+ (S.subAt = S.subAt || {})[sk] = Date.now();
  bgWait(obSend("submitMonth", {
   deptId: v.dept,
   period: v.period
@@ -3241,6 +3295,7 @@ function submitMonth() {
   bar('<button class="btn" onclick="shareTo(' + jsq(text) + ')">' + ic("chat", 22, 2.4) + "用 LINE／訊息通知主管</button>" + '<button class="btn ghost" onclick="S.stack=[];go(\'home\',{},true);refreshMe()">' + ic("home", 20, 2.2) + "回首頁</button>");
  })).catch((function(e) {
   busyOff();
+  delete S.subAt[sk];
   S.mErr = {
    t: "送審沒有成功",
    m: e.message
@@ -3249,6 +3304,57 @@ function submitMonth() {
   window.scrollTo(0, 0);
   dlg("<b>送審沒有成功</b><p>" + esc(e.message).replace(/\n/g, "<br>") + "</p>", [ [ "知道了", function() {}, "" ] ]);
  }));
+}
+
+function ibWaitMonth(v) {
+ var t0 = Date.now();
+ busyOn("確認這個月剛填的都寫進系統了…", "");
+ var stop = function(m) {
+  busyOff();
+  S.mErr = m;
+  if (S.page === "month" && S.view === v) {
+   monthRender();
+   window.scrollTo(0, 0);
+  }
+ };
+ var round = function() {
+  api("inboxFlush", {
+   deptId: v.dept,
+   period: v.period
+  }, {
+   quiet: true,
+   noRetry: true
+  }).then((function(r) {
+   r = r || {};
+   if (S.view !== v || S.page !== "month") return busyOff();
+   var bk = r.back || [];
+   if (bk.length) {
+    S.ibAt = 0;
+    return stop({
+     t: "還不能送審",
+     m: "剛填的 " + bk.length + " 張沒有寫進系統：" + bk.slice(0, 3).join("、") + (bk.length > 3 ? "…" : "") + "。原因在首頁，處理好再送審。"
+    });
+   }
+   if (r.left) {
+    if (Date.now() - t0 > 18e4) return stop({
+     t: "還不能送審",
+     m: "系統正忙，這個月還有 " + r.left + " 張剛填的檢點沒寫完。寫好會通知您，收到通知再按送審。"
+    });
+    busyOn("正在寫入這個月剛填的檢點，還剩 " + r.left + " 張", "寫完才能送審，寫完會自動接著送，請稍候、不要關 App");
+    return round();
+   }
+   busyOff();
+   if (r.done) S.ibAt = 0;
+   v._ibOk = true;
+   submitMonth();
+  }), (function() {
+   busyOff();
+   if (S.view !== v || S.page !== "month") return;
+   v._ibOk = true;
+   submitMonth();
+  }));
+ };
+ round();
 }
 
 PAGES.smConfirm = function() {

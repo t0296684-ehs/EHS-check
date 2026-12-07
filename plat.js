@@ -1,4 +1,4 @@
-var PLAT_VER = "0.56.1";
+var PLAT_VER = "0.56.2";
 
 function platHeal() {
  try {
@@ -1991,6 +1991,45 @@ PLAT_PAGES.envConfirm = function() {
  bar('<button class="btn ghost" onclick="back()">' + ic("cal", 20, 2.2) + esc(sub ? "回去修改" : "回去看紀錄") + '</button><button class="btn" id="evGo" disabled onclick="envConfirmGo()">' + ic("check", 22, 2.6) + esc(sub ? "確認送出" : "確認") + "</button>");
 };
 
+function envMonthPend(M) {
+ return (S.outbox || []).filter((function(j) {
+  return j.action === "envSubmit" && j.body && j.body.sys === M.sys && String(j.body.date).slice(0, 7) === M.period && (j.status === "pending" || j.status === "auth");
+ }));
+}
+
+function envUpFirst(M) {
+ var n = envMonthPend(M).length;
+ if (!navigator.onLine) return dlg("<b>還不能送出</b><p>手機裡還有 " + n + " 筆這個月的抄表沒上傳（目前沒有網路）。連上網路會自動上傳，上傳完再送出。</p>", [ [ "知道了", null, "" ] ], true);
+ busyOn("先把手機裡的 " + n + " 筆抄表上傳…", "上傳完才能送出，請稍候");
+ var wait = function() {
+  return S.flushing ? new Promise((function(ok) {
+   setTimeout(ok, 800);
+  })).then(wait) : flush();
+ };
+ var fail = function(m) {
+  busyOff();
+  dlg("<b>還不能送出</b><p>" + esc(m) + "</p>", [ [ "知道了", null, "" ] ], true);
+ };
+ wait().then((function() {
+  return obRefresh();
+ })).then((function() {
+  var left = envMonthPend(M).length;
+  if (left) return fail("還有 " + left + " 筆抄表沒上傳完（網路或系統忙），資料都還在手機裡，會自動再傳。上傳完再送出。");
+  return api("envMonth", {
+   sys: M.sys,
+   period: M.period
+  }).then((function(r) {
+   busyOff();
+   S.envM = r;
+   if (S.page !== "envMonth") return;
+   if (r.status !== "填寫中" && r.status !== "退回") return render();
+   envAskPage("submit");
+  }));
+ })).catch((function(e) {
+  fail(e.message || "上傳沒有成功，請再試一次");
+ }));
+}
+
 function envAct(a) {
  var M = S.envM, reason = "";
  if (a === "return") {
@@ -2009,7 +2048,10 @@ function envAct(a) {
    return;
   }
   if (!confirm("把 " + ymLabel(M.period) + " " + M.sys + "抄表紀錄退回給抄表的人？\n\n退回原因：" + reason)) return;
- } else if (!S.envOk) return envAskPage(a);
+ } else if (!S.envOk) {
+  if (a === "submit" && envMonthPend(M).length) return envUpFirst(M);
+  return envAskPage(a);
+ }
  S.envOk = false;
  busyOn("處理中…");
  api("envMonthAct", {

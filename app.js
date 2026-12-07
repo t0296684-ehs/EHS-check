@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.56.1";
+var APP_VERSION = "0.56.2";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
@@ -822,9 +822,13 @@ function obRedo(id) {
  }));
 }
 
+function isLocalHost() {
+ return /^(localhost|127\.|0\.0\.0\.0$|\[::1\]$)/.test(location.hostname || "");
+}
+
 function bgSync() {
  try {
-  if (S.dev || !navigator.serviceWorker || !("SyncManager" in window) || !gasUrl()) return;
+  if (S.dev || isLocalHost() || !navigator.serviceWorker || !("SyncManager" in window) || !gasUrl()) return;
   kvTx("readwrite", (function(st) {
    st.put({
     id: "sync",
@@ -1303,6 +1307,7 @@ function ibBlock() {
   var mo = Number(String(x.period).slice(5)) + " 月";
   h += '<div class="strip info">' + ic("cloud", 24, 2.2) + '<div class="stx"><span><b>' + mo + "已送審：補填的 " + x.n + " 張先保留著</b></span><small>單位負責人退回 " + mo + "後會自動寫入，不用重填，也不用按任何按鈕</small></div></div>";
  }));
+ if (r.drop && r.drop.n) h += '<div class="strip warn">' + ic("warn", 24, 2.2) + '<div class="stx"><span><b>' + r.drop.n + " 張不用再送</b></span><small>" + esc((r.drop.n > 1 ? "例如：" : "原因：") + r.drop.reason) + "</small></div>" + '<button class="btn sm" onclick="ibDrop()">知道了，刪除</button></div>';
  (r.back || []).forEach((function(x, i) {
   h += '<div class="strip warn">' + ic("warn", 24, 2.2) + '<div class="stx"><span><b>' + esc(x.label) + "・沒有寫入</b></span><small>" + esc("原因：" + (x.reason || "系統錯誤")) + "</small></div>" + '<button class="btn sm" onclick="ibReopen(' + i + ')">重新上傳</button></div>';
  }));
@@ -1310,6 +1315,23 @@ function ibBlock() {
 }
 
 var IB_PIC = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><rect width="120" height="120" fill="#E8EDF5"/><text x="60" y="66" font-size="14" text-anchor="middle" fill="#55657F">已上傳</text></svg>');
+
+function ibDrop() {
+ var d = S.ib && S.ib.drop;
+ if (!d) return;
+ dlg("<b>刪除這 " + d.n + " 張？</b><p>那天不是您負責、或這張表已停用，系統寫不進去，再送也一樣。刪除只是把首頁這幾張收掉，不影響其他紀錄；內容系統另有一份備查。</p>", [ [ "刪除", function() {
+  api("inboxReopen", {
+   drop: true,
+   ids: d.ids
+  }, {
+   quiet: true
+  }).catch((function() {}));
+  S.ib.drop = null;
+  S.ibAt = Date.now();
+  render();
+  toast("已刪除 " + d.n + " 張", "", 3e3);
+ }, "" ] ]);
+}
 
 function ibReopen(i) {
  var x = S.ib && S.ib.back && S.ib.back[i];
@@ -1618,6 +1640,7 @@ function refreshMe() {
  }).then((function(m) {
   setClock(m.serverNow);
   S.me = normMe(m);
+  S.meAt = Date.now();
   lsSet(LS.ME, m);
   S.meErr = "";
   if (wasLite && S.page !== "sign") {
