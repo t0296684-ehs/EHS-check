@@ -1,5 +1,5 @@
 {
- "version": "0.56.4",
+ "version": "0.56.5",
  "chapters": [
   {
    "no": 1,
@@ -944,11 +944,11 @@
      ],
      "steps": [
       "Workers: scan QR ① with <b>their own phone</b>, choose their name, enter the last 4 digits of their ID, read the <b>hazard notice</b> and sign. Temporary workers not on the list tap <b>\"I am not on the list\"</b>. Poor signal is fine: the signature is saved on the phone and sent automatically. If the <b>site supervisor</b> is also on the list, they are asked whether to <b>use their application signature</b> instead of signing twice (the last 4 digits are still required). If the system is busy, the signature is also kept on the phone and resent automatically.",
-      "<b>You (handler)</b> can sign two ways: ① scan QR ② from the contractor — <b>no app needed</b> — pick your name and sign; ② in the app, open the case under <b>Construction</b> and tap <b>Sign and submit</b> (uses your saved signature). You are notified (app + email) when all workers have signed.",
+      "<b>You (person in charge)</b> can sign in two ways: ① scan the contractor's QR code ② (or tap the link they send on LINE) — <b>no App account needed</b>; type your name and sign with your finger; ② in the App, open the case under \"Construction requests\" and tap <b>\"Sign and submit for review\"</b> to use the signature saved in the App. You are notified (App + Email) when all workers have signed.",
       "<b>Returned for correction</b>: the contractor edits and adds files via the case link and resubmits. If the period, area or special work changes, you must <b>sign again</b>.",
       "The handler page has one button, <b>Sign and submit for review</b>, after ticking <b>I have confirmed the above is correct</b>. If the site supervisor has not signed or a required permit is missing, the signature is saved and the page explains what is missing; then tap <b>Submit for review</b>."
      ],
-     "tip": "If the handler is not the person registered on the application, choose <b>I am the handler</b> when scanning and type your own name exactly as in the staff list.",
+     "tip": "If the person actually in charge of the work is not the one who created the link (e.g. EHS created it for a department): send them link ②. They type their own name and sign, and the case is assigned to them — <b>no App account needed</b>.",
      "warn": false
     },
     {
