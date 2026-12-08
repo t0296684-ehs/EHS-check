@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.56.7";
+var APP_VERSION = "0.56.8";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
@@ -3070,22 +3070,28 @@ PAGES.home = function() {
    }));
   }
   if (bat.length >= 2 && !mine.length) {} else if (mine.length) mine.forEach((function(x) {
-   var rd = monthDue(x.period, m.reviewDay || 15), late = !ehs && dDays(rd) < 0;
+   var rd = monthDue(x.period, m.reviewDay || 15), late = !ehs && dDays(rd) < 0, near = !ehs && dDays(rd) != null && dDays(rd) <= 3;
    tasks.push({
-    red: late,
-    tag: ehs ? "單位負責人已核准，待您核准" : late ? "審核逾時 " + -dDays(rd) + " 天" : "待您審核・" + mdTxt(rd) + " 前・" + leftTxt(rd),
+    red: near,
+    urgent: near,
+    tag: ehs ? "單位負責人已核准，待您核准" : late ? "審核逾時 " + -dDays(rd) + " 天" : near ? "核准期限快到了・" + mdTxt(rd) + " 前・" + leftTxt(rd) : "待您審核・" + mdTxt(rd) + " 前・" + leftTxt(rd),
     title: (x.who ? x.who + "・" : "") + x.dept + " " + ymLabel(x.period) + (x.who ? "（" + x.n + " 份）" : ""),
     meta: (x.submitter || "") + " " + (x.submittedAt || "").slice(5, 16) + " 送出" + (ehs ? "" : "；請在 " + mdTxt(rd) + " 前核准送環安衛"),
     btn: ehs ? x.who ? "開始審核" : "看 PDF 並歸檔" : "開始審核",
     on: goMonth(x.dept, x.period, x.who)
    });
-  })); else tasks.push({
-   tag: ehs ? "待您歸檔" : "待您審核",
-   title: "有 " + m.pendingReview + " 份等您" + (ehs ? "歸檔" : "審核"),
-   meta: ehs ? "單位負責人已簽，請看 PDF 後歸檔" : "檢點人員已鎖定送審",
-   btn: "查看待審核清單",
-   on: "go('packages')"
-  });
+  })); else {
+   var rd0 = monthDue(ymAdd(t.slice(0, 7), -1), m.reviewDay || 15), near0 = !ehs && dDays(rd0) <= 3;
+   tasks.push({
+    red: near0,
+    urgent: near0,
+    tag: ehs ? "待您歸檔" : "待您審核",
+    title: "有 " + m.pendingReview + " 份等您" + (ehs ? "歸檔" : "審核"),
+    meta: ehs ? "單位負責人已簽，請看 PDF 後歸檔" : "請在 " + mdTxt(rd0) + " 前核准・" + leftTxt(rd0),
+    btn: "查看待審核清單",
+    on: "go('packages')"
+   });
+  }
   if (S.pkgs == null) loadPkgs();
  }
  var daily = m.assigns.filter((function(a) {
@@ -3282,6 +3288,11 @@ PAGES.home = function() {
  })).concat(tasks.filter((function(x) {
   return x.low;
  })));
+ tasks = tasks.filter((function(x) {
+  return x.urgent;
+ })).concat(tasks.filter((function(x) {
+  return !x.urgent;
+ })));
  var say, sub;
  if (ehs) {
   say = m.pendingReview ? "有 <b>" + m.pendingReview + "</b> 份等您歸檔" : "目前沒有要歸檔的";
@@ -3298,6 +3309,15 @@ PAGES.home = function() {
   })).join("、") + "・" + Number(t.slice(5, 7)) + " 月 " + Number(t.slice(8)) + " 日（" + wk(t) + "）";
  }
  var hs = '<div class="say">' + say + "</div>";
+ if (mgr && !ehs && m.pendingReview) {
+  var pp = (S.pkgs || []).filter((function(x) {
+   return x.status === "待主管審核";
+  })).map((function(x) {
+   return x.period;
+  })).sort()[0] || ymAdd(t.slice(0, 7), -1);
+  var rdue = monthDue(pp, m.reviewDay || 15), dl = dDays(rdue);
+  hs += '<div class="hdue' + (dl != null && dl <= 3 ? " ng" : "") + '">' + ic("clock", 18, 2.4) + "<span>" + esc(Number(pp.slice(5)) + " 月份要在 " + mdTxt(rdue) + " 前核准・" + leftTxt(rdue)) + "</span></div>";
+ }
  if (!ehs && !mgr && daily.length) {
   var up = done.filter((function(a) {
    return pendingFor(a, t);

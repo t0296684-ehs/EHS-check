@@ -1,4 +1,4 @@
-var PLAT_VER = "0.56.7";
+var PLAT_VER = "0.56.8";
 
 function platHeal() {
  try {
@@ -124,10 +124,29 @@ function platHero(say) {
  return '<div class="hero-in">' + (window.heroTop ? heroTop() : "") + '<div class="hi"><div class="hn"><div class="h1">' + greet() + "，" + esc(m.person.name) + altTag(m.person.alt) + '</div><div class="hsub">' + esc(whoLine()) + "</div></div></div>" + (say ? '<div class="say">' + say + "</div>" : "") + "</div>";
 }
 
+function mgrDue() {
+ var m = S.me, t = today();
+ if (!isMgr() || isEhs() || !m.pendingReview) return null;
+ var y = Number(t.slice(0, 4)), mo = Number(t.slice(5, 7)) - 1;
+ if (!mo) {
+  mo = 12;
+  y--;
+ }
+ var due = monthDue(y + "-" + ("0" + mo).slice(-2), m.reviewDay || 15);
+ return {
+  due,
+  n: dDays(due)
+ };
+}
+
 function checkSub() {
  var m = S.me, t = today();
  if (isEhs()) return m.pendingReview ? "有 " + m.pendingReview + " 份等您歸檔" : "各課執行狀況、審核、廣播";
- if (isMgr()) return m.pendingReview ? "有 " + m.pendingReview + " 份等您審核" : "各課執行狀況、月結審核";
+ if (isMgr()) {
+  var dm = mgrDue();
+  if (!dm) return "各課執行狀況、月結審核";
+  return "有 " + m.pendingReview + " 份等您審核・" + md(dm.due) + " 前核准・" + (dm.n < 0 ? "逾時 " + -dm.n + " 天" : dm.n === 0 ? "今天到期" : "剩 " + dm.n + " 天");
+ }
  if (m.loading) return "正在讀取今天要做的表單…";
  var todo = (m.assigns || []).filter((function(a) {
   return a.daily && F(a.form) && !(pendingFor(a, t) || a.due.todayDone);
@@ -213,10 +232,18 @@ function lobbyItems() {
   });
  }));
  if (m.pendingReview && m.person.role !== "環安衛") {
+  var rdue = monthDue(function() {
+   var y = Number(t.slice(0, 4)), mo = Number(t.slice(5, 7)) - 1;
+   if (!mo) {
+    mo = 12;
+    y--;
+   }
+   return y + "-" + ("0" + mo).slice(-2);
+  }(), rDay);
   out.push({
-   red: Number(t.slice(8)) > rDay,
+   red: dDays(rdue) <= 3,
    title: "有 " + m.pendingReview + " 份檢點紀錄等您審核",
-   sub: "單位負責人・每月 " + rDay + " 號前核准",
+   sub: "單位負責人・" + when(rdue),
    btn: "去審核",
    on: "go('packages')"
   });
@@ -285,7 +312,7 @@ PLAT_PAGES.menu = function() {
   patrol: p.patrolN ? "本月已巡視 " + p.patrolN + " 次" : "本月還沒巡視（EF-00-012-B）"
  };
  var badge = {
-  check: m.tracksOpen && !isEhs() ? m.tracksOpen : 0,
+  check: (m.tracksOpen && !isEhs() ? m.tracksOpen : 0) || (mgrDue() && mgrDue().n <= 3 ? "!" : 0),
   cons: p.consTodo || 0,
   edu: p.eduReady ? "!" : p.eduUnread,
   patrol: p.mods && p.mods.patrol && !p.patrolN && Number(today().slice(8)) >= 15 ? "!" : 0

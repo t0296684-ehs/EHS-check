@@ -374,7 +374,7 @@ function cnPrep(late) {
 var CN_ERR_AT = {
  apply: [ [ /工程名稱/, "#caWork" ], [ /施工區域|施工位置/, "#caAreaSel" ], [ /開工日|完工日|施工期間/, "#caStart" ], [ /動火方式/, "L:動火方式" ], [ /同時作業|共同作業/, "L:同一區域是否有" ], [ /施工人員|末 4 碼|兩個人|重複填/, "W" ], [ /施工負責人姓名/, "#caSup" ], [ /負責人手機/, "#caSupPhone" ], [ /Email/, "#caEmail" ], [ /承諾書/, "#caCommitDecl" ], [ /已閱讀|安全衛生規定/, "#caAgree" ], [ /簽名|簽大一點/, "#cv" ] ],
  reg: [ [ /統一編號/, "#crTax" ], [ /公司名稱/, "#crName" ], [ /聯絡人/, "#crContact" ], [ /負責人/, "#crOwner" ], [ /電話/, "#crPhone" ], [ /Email/, "#crEmail" ], [ /地址/, "#crAddr" ], [ /承攬類別/, "L:承攬類別" ] ],
- hsign: [ [ /姓名|全名|施工負責人或施工人員/, "#hsName" ], [ /簽名|簽大一點/, "#cv" ] ]
+ hsign: [ [ /Email/, "#hsMail" ], [ /姓名|全名|施工負責人或施工人員/, "#hsName" ], [ /簽名|簽大一點/, "#cv" ] ]
 };
 
 function cnErrEl(k) {
@@ -1439,8 +1439,10 @@ function cnHSign() {
  })).join("") + "</div>" + (d.permits.length ? '<div class="sec">特殊作業許可</div>' + cnPmList(d.permits, false) : "");
  if (d.handlerSigned) {
   h = cnStCard("ok", "承辦人員已簽名（" + d.handlerSignedBy + "）", d.status === "待審核" ? "已提交，環安衛審核中。這個畫面可以關閉。" : d.canSubmit ? "可以提交審核了。" : "") + h;
-  if (d.status === "施工人員簽名中" && !d.canSubmit) h += cnStCard("warn", "還不能提交", !d.supSigned ? "施工負責人還沒簽名。" : d.pmMissing && d.pmMissing.length ? "廠商還沒申請「" + esc(d.pmMissing.join("、")) + "」作業許可，請施工負責人在案件頁申請。" : "");
-  $("app").innerHTML = h + (d.canSubmit ? cnOk("hsBtn") : "") + '<div id="hsErr"></div>';
+  if (d.status === "施工人員簽名中" && !d.canSubmit) h += cnStCard(left.length && d.supSigned && !(d.pmMissing && d.pmMissing.length) ? "info" : "warn", "還不能送審", !d.supSigned ? "施工負責人還沒簽名。" : d.pmMissing && d.pmMissing.length ? "廠商還沒申請「" + esc(d.pmMissing.join("、")) + "」作業許可，請施工負責人在案件頁申請。" : left.length ? esc("施工人員還有 " + left.length + " 位沒簽：" + left.map((function(w) {
+   return w.name;
+  })).join("、") + "。全部簽完系統會自動送環安衛審核，您不用再按。") : "");
+  $("app").innerHTML = h + cnHMailBox(d) + (d.canSubmit ? cnOk("hsBtn") : "") + '<div id="hsErr"></div>';
   bar(d.canSubmit ? '<button class="btn off" id="hsBtn" onclick="cnHSubmit()">' + ic("up", 20, 2.6) + "提交審核</button>" : "");
   return;
  }
@@ -1459,10 +1461,47 @@ function cnHSign() {
  h += '<div class="sec">手寫簽名</div>' + cnField("hsName", "您的姓名（員和工業負責這件工程的人）", P.f.hsName, {
   max: 30,
   ph: "請輸入全名"
- }) + '<div class="muted sm" style="margin:-4px 2px 8px">' + esc("申請連結是 " + d.handler + " 產生的。實際負責這件工程的是您，就填您自己的名字，簽名後本案的承辦人改成您；不用 App 帳號。") + ' <button type="button" class="btn ghost sm" onclick="var e=$(\'hsName\');e.value=' + jsq(d.handler) + ';S.cpub.f.hsName=e.value">' + esc("我就是 " + d.handler) + "</button></div>" + (left.length ? '<div class="muted sm">施工人員還有 ' + left.length + " 位沒簽：您先簽名，等他們全部簽完系統會自動送環安衛審核。</div>" : "") + cnSigBox("請用手指簽全名") + cnOk("hsBtn", "請確認上面的工程、區域、期間、特殊作業都對") + '<div id="hsErr"></div>';
+ }) + '<div class="muted sm" style="margin:-4px 2px 8px">' + esc("申請連結是 " + d.handler + " 產生的。實際負責這件工程的是您，就填您自己的名字，簽名後本案的承辦人改成您；不用 App 帳號。") + ' <button type="button" class="btn ghost sm" onclick="var e=$(\'hsName\');e.value=' + jsq(d.handler) + ';S.cpub.f.hsName=e.value">' + esc("我就是 " + d.handler) + "</button></div>" + cnField("hsMail", "Email（審核結果和核准文件會寄到這裡）", P.f.hsMail, {
+  max: 80,
+  type: "email",
+  mode: "email",
+  ph: "例：name@example.com",
+  hint: "不限公司信箱，填您收得到的信箱"
+ }) + (left.length ? '<div class="muted sm">施工人員還有 ' + left.length + " 位沒簽：您先簽名，等他們全部簽完系統會自動送環安衛審核。</div>" : "") + cnSigBox("請用手指簽全名") + cnOk("hsBtn", "請確認上面的工程、區域、期間、特殊作業都對") + '<div id="hsErr"></div>';
  $("app").innerHTML = h;
  bar('<button class="btn off" id="hsBtn" onclick="cnHSignGo()">' + ic("check", 22, 3) + "簽名並提交審核</button>");
  sigInit();
+}
+
+function cnHMailBox(d) {
+ if ([ "已駁回", "已結案" ].indexOf(d.status) >= 0) return "";
+ return '<div class="sec">收審核結果的 Email</div><div class="card"><div class="muted">' + (d.hMail ? esc("目前寄到 " + d.hMail + "；要改再填一次。") : esc("填了之後，審核結果和核准文件（入廠施工許可證等）會寄給您。")) + "</div>" + cnField("hsMail2", "Email", S.cpub.f.hsMail2, {
+  max: 80,
+  type: "email",
+  mode: "email",
+  req: false,
+  ph: "例：name@example.com"
+ }) + '<button class="btn line sm" id="hsMailBtn" onclick="cnHMailSave()">' + ic("check", 18, 2.6) + '儲存 Email</button><div id="hsMailErr"></div></div>';
+}
+
+function cnHMailSave() {
+ var mail = cnV("hsMail2");
+ if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) {
+  $("hsMailErr").innerHTML = errBox("沒有儲存", mail ? "Email 格式不對，請再確認" : "請先填 Email");
+  return;
+ }
+ cnBusy("hsMailBtn", "儲存中…");
+ cnPub("consPubHandlerEmail", {
+  email: mail
+ }).then((function(r) {
+  toast("已儲存，審核結果會寄到 " + r.hMail, "ok", 4500);
+  S.cpub.f.hsMail2 = "";
+  S.cpub.reload = true;
+  render();
+ })).catch((function(e) {
+  $("hsMailErr").innerHTML = errBox("沒有儲存", e.message);
+  cnUnbusy("hsMailBtn", "儲存 Email");
+ }));
 }
 
 function cnHSignApp() {
@@ -1488,6 +1527,12 @@ function cnHSignGo() {
   cnErrAt("hsign", "請輸入您的姓名");
   return toast("請輸入您的姓名", "err");
  }
+ var mail = cnV("hsMail");
+ if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) {
+  var em = mail ? "Email 格式不對，請再確認" : "請填您的 Email（核准後的許可證等文件會寄到這裡）";
+  cnErrAt("hsign", em);
+  return toast(em, "err");
+ }
  if (name !== String(P.d.handler || "").replace(/\s/g, "") && !confirm("簽名後，本案承辦人會從「" + P.d.handler + "」改成「" + name + "」。確定？")) return;
  if (!SIG.drawn) return toast("請先簽名", "err");
  var img = sigExport();
@@ -1496,6 +1541,7 @@ function cnHSignGo() {
  cnBusy("hsBtn", "送出中…");
  cnPub("consPubHandlerSign", {
   name,
+  email: mail,
   image: img,
   submit: true
  }).then((function(r) {
