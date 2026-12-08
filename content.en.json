@@ -1,5 +1,5 @@
 {
- "version": "0.56.5",
+ "version": "0.56.6",
  "chapters": [
   {
    "no": 1,
@@ -150,7 +150,7 @@
      "shots": [],
      "steps": [
       "<b>Monthly periodic checks</b> (e.g. monthly forklift or crane checks): finish this month's check <b>by the 5th</b>.",
-      "<b>Submit last month's checks</b>: by the <b>5th</b> of each month, <b>each person sends the forms they signed</b>; others send their own.",
+      "<b>Submit last month's checks</b>: by the <b>5th</b> of each month, <b>each person sends the forms they are responsible for</b>, including days someone filled in for them; days you filled in for others are sent by that form's owner.",
       "<b>Supervisor approval and sending to EHS</b>: <b>by the 15th</b> of each month.",
       "<b>Yearly and two-yearly periodic checks</b>: counted from the last check date; reminders start 30 days before.",
       "\"To do\" on the home page shows the date and days left; overdue items go to the top in red. Supervisors and EHS can see which sections are overdue."
@@ -312,7 +312,7 @@
     {
      "no": "2-7",
      "title": "Monthly submission (once a month)",
-     "lead": "After each month, each person sends <b>the forms they signed</b> to the supervisor (other people's forms are not sent). The section's PDF is filed only after everyone is approved by EHS.",
+     "lead": "After each month, each person sends <b>the forms they are responsible for</b> to the supervisor, including days someone filled in for them (the confirmation page lists which days and who). The section's PDF is filed only after every form is approved by EHS.",
      "shots": [
       [
        "16_月份頁",

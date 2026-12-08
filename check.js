@@ -2906,7 +2906,7 @@ function monthRender() {
  } else if (v.status === "待主管審核" && !boss && !ehs && v.submitter === S.me.person.name) {
   bar('<button class="btn redline" onclick="withdrawMonth()">' + ic("ret", 20, 2.4) + "撤回送審，改好再送（主管審核前才能撤回）</button>");
  } else if ((v.status === "填寫中" || v.status === "退回") && !ehs && v.who && !v.nSend) {
-  bar('<button class="btn" disabled>這個月沒有您簽的檢點紀錄，不用送審</button>');
+  bar('<button class="btn" disabled>這個月沒有要由您送審的表（代填的日子由負責人一起送）</button>');
  } else if ((v.status === "填寫中" || v.status === "退回") && !ehs) {
   bar(v.problems.length ? '<button class="btn" disabled>補完 ' + v.problems.length + " 個地方，才能送單位負責人</button>" : '<button class="btn" id="smBtn" onclick="submitMonth()">' + ic("check", 22, 2.8) + (v.who ? "送出我的 " + (v.nSend || 0) + " 份，鎖定送單位負責人" : "本月完成，鎖定送單位負責人") + "</button>");
  } else if (v.status === "待主管審核" && boss && !ehs) {
@@ -3361,7 +3361,9 @@ PAGES.smConfirm = function() {
  var v = S.view;
  if (!v) return back();
  setTitle("送出 " + ymLabel(v.period));
- var h = '<div class="h2">送出前請確認</div><div class="lead">' + esc(v.dept + "・" + ymLabel(v.period)) + (v.who ? "，只送<b>您自己簽的 " + (v.nSend || 0) + " 份</b>（別人的表由他本人送），送出後由單位負責人審核。" : "，整課一起送，送出後由單位負責人審核。") + "</div>" + '<div class="card"><div class="muted">這個月的紀錄</div>' + (S.smLines || []).map((function(l) {
+ var h = '<div class="h2">送出前請確認</div><div class="lead">' + esc(v.dept + "・" + ymLabel(v.period)) + (v.who ? '</div><div class="lead">' + esc("送您負責的 " + (v.nSend || 0) + " 份表，別人幫您代填的日子一起送；送出後由單位負責人審核。") : "，整課一起送，送出後由單位負責人審核。") + "</div>" + ((v.byOthers || []).length ? '<div class="box info"><div class="r">' + ic("team", 22, 2.2) + '<div class="bt"><b>這幾天由別人代填，跟著您這份一起送</b>' + v.byOthers.map((function(o) {
+  return '<div class="m">・<span>' + esc(o.name) + "</span> " + esc(o.md + "：" + o.by) + "</div>";
+ })).join("") + '<div class="m">請先點月曆那天看過內容；有問題先找代填的人，或請單位負責人處理。</div></div></div></div>' : "") + '<div class="card"><div class="muted">這個月的紀錄</div>' + (S.smLines || []).map((function(l) {
   return '<div class="sml">' + esc(l.replace(/^・/, "")) + "</div>";
  })).join("") + "</div>" + '<div class="box warn"><div class="r">' + ic("warn", 24) + '<div class="bt"><b>送出後就鎖定</b><div class="m">App 和試算表都不能再修改，<b>除非單位負責人退回補正</b>。單位負責人還沒審核前，送出的人可以自己撤回。</div></div></div></div>' + (demoDept(v.dept) ? "" : (S.smBlank || []).length ? '<div class="box warn"><div class="r">' + ic("warn", 24) + '<div class="bt"><b>這幾天是上班日，但沒有紀錄、也沒選「今日無作業」</b>' + (S.smBlank || []).map((function(l) {
   return '<div class="m">・' + esc(l) + "</div>";

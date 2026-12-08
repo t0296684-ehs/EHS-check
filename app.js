@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.56.5";
+var APP_VERSION = "0.56.6";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
@@ -3177,13 +3177,13 @@ PAGES.home = function() {
     red: true,
     tag: dn(x.dept) + "送審逾時 " + -dDays(sd) + " 天（期限 " + dueTxt(x.period) + "）",
     title: ttl,
-    meta: x.old ? "最晚 " + endTxt + " 前補完送出，過了就不能再補" : "每個人送自己簽的表",
+    meta: x.old ? "最晚 " + endTxt + " 前補完送出，過了就不能再補" : "每個人送自己負責的表",
     btn: "檢查並送出 " + mo + " 月",
     on: goMonth(x.dept, x.period)
    }); else if (dDays(sd) <= 2) tasks.push({
     tag: dn(x.dept) + "送審・" + dueTxt(x.period) + " 前・" + leftTxt(sd),
     title: ttl,
-    meta: "先檢查有沒有漏填，再送出您自己簽的表",
+    meta: "先檢查有沒有漏填，再送出您負責的表",
     btn: "檢查並送出 " + mo + " 月",
     on: goMonth(x.dept, x.period)
    }); else subs.push(x);
@@ -3316,7 +3316,7 @@ PAGES.home = function() {
  var main = h;
  h = "";
  if (subs.length) h += '<div class="sec">月結送審<small>' + dueTxt(subs[0].period) + " 前送出・" + leftTxt(monthDue(subs[0].period, sDay)) + '</small></div><div class="list">' + subs.map((function(x) {
-  return '<button class="li" onclick="' + goMonth(x.dept, x.period) + '"><span class="mn"><span class="nm">' + esc(dn(x.dept) + ymLabel(x.period)) + "</span>" + '<span class="mt">' + (demoDept(x.dept) ? "每個人送自己簽的表" : "先檢查有沒有漏填，再送出您自己簽的表") + "</span></span>" + pill("na", "pen", "可以送審") + "</button>";
+  return '<button class="li" onclick="' + goMonth(x.dept, x.period) + '"><span class="mn"><span class="nm">' + esc(dn(x.dept) + ymLabel(x.period)) + "</span>" + '<span class="mt">' + (demoDept(x.dept) ? "每個人送自己負責的表" : "先檢查有沒有漏填，再送出您負責的表") + "</span></span>" + pill("na", "pen", "可以送審") + "</button>";
  })).join("") + "</div>";
  if (!ehs && !mgr && done.length && !isDesk()) {
   h += '<div class="sec">今天已完成</div><div class="list">' + done.map((function(a) {
