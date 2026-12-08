@@ -1,5 +1,5 @@
 {
- "version": "0.56.8",
+ "version": "0.56.9",
  "chapters": [
   {
    "no": 1,
@@ -916,7 +916,7 @@
      ],
      "steps": [
       "Main menu <b>Construction</b> → <b>Application link</b> → <b>Send to contractor</b> (LINE) or <b>Copy link</b>. The link is valid for <b>30 days</b>; cases sent through it are assigned to you (you are the handler).",
-      "The contractor enters their <b>tax ID</b>. New contractors register first; the system emails the <b>safety commitment</b> and a <b>login code</b>. After the owner signs and stamps it, they <b>photograph or scan it and upload it in the app</b> (or mail the original).",
+      "The contractor enters their <b>tax ID</b>. New contractors register first; the system emails the <b>safety commitment</b> and a <b>login code</b>. After the owner signs and stamps it, they <b>photograph or scan it and upload it in the app</b>; no paper copy is needed. Once EHS confirms it, the file is emailed to the handler and EHS for their records.",
       "The contractor fills in the work and period, adds workers one per row with <b>＋ Add a worker</b> (name + last 4 ID digits), may attach files such as the work plan, and the <b>site supervisor signs</b> to submit.",
       "If <b>hot work, lifting, confined space or work at height</b> is ticked, the screen asks them to <b>fill in the permit in the same application</b> (dates, times, every precaution confirmed) — no separate form. Ask contractors to apply <b>3 days before</b> work starts.",
       "Need to stop halfway? Tap <b>Save draft</b>: it is kept on this phone and restored when the same link is opened within 7 days (attachments and signature must be redone). Tick <b>I have confirmed the above is correct</b> before the submit button works."
@@ -977,7 +977,7 @@
     {
      "no": "7-5",
      "title": "EHS: review, commitments, permits; contractor case lookup",
-     "lead": "EHS reviews cases, records commitment originals and handles permits under Construction; contractors check progress with the 6-digit code.",
+     "lead": "EHS reviews cases, confirms commitment letters and handles permits under Construction; contractors check progress with the 6-digit code.",
      "shots": [
       [
        "c16_環安衛審核",

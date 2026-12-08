@@ -537,7 +537,7 @@ function cnReg() {
  if (P.done) {
   var dn = P.done;
   if (dn.vs) cnVs(dn.vs);
-  $("app").innerHTML = cnStCard("ok", dn.name + " 建檔完成", dn.updated ? "已更新貴公司原本的建檔資料。" : "「承攬商安全衛生承諾書」已寄到您的 Email：請負責人簽名、蓋公司大小章，拍照或掃描後在下面上傳；不方便拍照就寄回正本。") + (dn.code ? '<div class="card"><div class="kv"><span>帳號（統編）</span><b>' + esc(dn.tax) + '</b></div><div class="kv"><span>登入碼</span><b style="font-size:22px;letter-spacing:4px">' + esc(dn.code) + "</b></div>" + '<div class="muted sm">以後在員和環安衛系統登入頁按「承攬商登入」，就能看貴公司全部施工案件與施工前必讀。這支手機已經登入，不用再輸入。登入碼也寄到 Email 了。</div></div>' : "") + (dn.vs ? '<div class="sec">① 上傳用印後的承諾書<small>拍照或掃描都可以；現在手上沒有，可以先跳過，之後在承攬商專區上傳</small></div><div class="card">' + cnFilesBox("crCommit", {
+  $("app").innerHTML = cnStCard("ok", dn.name + " 建檔完成", dn.updated ? "已更新貴公司原本的建檔資料。" : "「承攬商安全衛生承諾書」已寄到您的 Email：請負責人簽名、蓋公司大小章，拍照或掃描後在下面上傳（不用寄紙本）。") + (dn.code ? '<div class="card"><div class="kv"><span>帳號（統編）</span><b>' + esc(dn.tax) + '</b></div><div class="kv"><span>登入碼</span><b style="font-size:22px;letter-spacing:4px">' + esc(dn.code) + "</b></div>" + '<div class="muted sm">以後在員和環安衛系統登入頁按「承攬商登入」，就能看貴公司全部施工案件與施工前必讀。這支手機已經登入，不用再輸入。登入碼也寄到 Email 了。</div></div>' : "") + (dn.vs ? '<div class="sec">① 上傳用印後的承諾書<small>拍照或掃描都可以；現在手上沒有，可以先跳過，之後在承攬商專區上傳</small></div><div class="card">' + cnFilesBox("crCommit", {
    fileMax: 2
   }) + (S.cpub.f.files && S.cpub.f.files.length ? '<button class="btn" id="crUp" onclick="cnCommitUp(\'crUp\')">' + ic("up", 18, 2.6) + "上傳承諾書</button>" : "") + "</div>" : "") + '<div class="sec">' + (dn.vs ? "② " : "") + "接著填施工申請<small>統一編號已帶入，不用再打</small></div>" + '<button class="btn" onclick="cnBackToApply(' + jsq(dn.tax) + ')">' + ic("arrow", 20, 2.6) + "接著填施工申請（統編已帶入）</button>" + (dn.vs ? '<button class="btn ghost" onclick="S.cpub={kind:\'vhome\',vs:' + jsq(dn.vs) + ',f:{}};render()">' + ic("helmet", 18, 2.4) + "進入承攬商專區</button>" : "") + cnFlow(1, true);
   bar("");
@@ -655,7 +655,7 @@ function cnApply() {
   day: "numeric",
   hour: "2-digit",
   minute: "2-digit"
- })) + "）</b>" + '<div class="m">附件和簽名沒有暫存，送出前請重新上傳、簽名。<button class="btn ghost sm" onclick="cnDraftClear()">清除，重新填</button></div></div></div></div>' : "") + '<div class="muted" style="margin:2px 2px 8px">' + esc("這一頁由上往下填完：施工內容 → 施工人員 → 施工負責人 → 閱讀規定並簽名，最後按最下面的「送出申請」。有漏填的，系統會直接帶您到那一格。") + "</div>" + (P.vendor.commit ? "" : '<div class="box warn"><div class="r">' + ic("warn", 22) + '<div class="bt"><b>環安衛還沒確認貴公司的承攬商安全衛生承諾書</b><div class="m">可以照常申請、簽名、提交；環安衛核准前會確認承諾書。</div></div></div></div>' + '<label class="cnagree"><input type="checkbox" id="caCommitDecl"' + (f.commitDeclared ? " checked" : "") + ' onchange="S.cpub.f.commitDeclared=this.checked"><span>本公司建檔時已提交承諾書（或已寄出用印正本）</span></label>' + '<div class="muted sm">還沒交的話，請把負責人簽名、蓋公司大小章的承諾書拍照或掃描，在這裡上傳：</div>' + cnFilesBoxK("commitFiles", "caCommit", 2)) + cnCaseForm(P.form, f) + cnFilesBox("caFiles", P.form) + cnAgree() + cnSigBox("施工負責人請簽全名") + cnPrivacy("apply") + cnOk("caBtn", "提交審核前還可以用案件連結修改；提交審核後，要等環安衛退回才能改") + cnPrivNote("送出申請") + '<div id="caErr"></div>';
+ })) + "）</b>" + '<div class="m">附件和簽名沒有暫存，送出前請重新上傳、簽名。<button class="btn ghost sm" onclick="cnDraftClear()">清除，重新填</button></div></div></div></div>' : "") + '<div class="muted" style="margin:2px 2px 8px">' + esc("這一頁由上往下填完：施工內容 → 施工人員 → 施工負責人 → 閱讀規定並簽名，最後按最下面的「送出申請」。有漏填的，系統會直接帶您到那一格。") + "</div>" + (P.vendor.commit ? "" : '<div class="box warn"><div class="r">' + ic("warn", 22) + '<div class="bt"><b>環安衛還沒確認貴公司的承攬商安全衛生承諾書</b><div class="m">可以照常申請、簽名、提交；環安衛核准前會確認承諾書。</div></div></div></div>' + '<label class="cnagree"><input type="checkbox" id="caCommitDecl"' + (f.commitDeclared ? " checked" : "") + ' onchange="S.cpub.f.commitDeclared=this.checked"><span>本公司已上傳用印承諾書</span></label>' + '<div class="muted sm">還沒交的話，請把負責人簽名、蓋公司大小章的承諾書拍照或掃描，在這裡上傳：</div>' + cnFilesBoxK("commitFiles", "caCommit", 2)) + cnCaseForm(P.form, f) + cnFilesBox("caFiles", P.form) + cnAgree() + cnSigBox("施工負責人請簽全名") + cnPrivacy("apply") + cnOk("caBtn", "提交審核前還可以用案件連結修改；提交審核後，要等環安衛退回才能改") + cnPrivNote("送出申請") + '<div id="caErr"></div>';
  bar('<button class="btn ghost" onclick="cnDraftPut(true)">' + ic("down", 18, 2.4) + '暫存</button><button class="btn off" id="caBtn" onclick="cnApplyGo()">' + ic("check", 22, 3) + "送出申請</button>");
  sigInit();
  if (!$("app").dataset.dr) {
@@ -1080,7 +1080,7 @@ function cnQrImg(url, name) {
 
 function cnApplyDone() {
  var d = S.cpub.done;
- $("app").innerHTML = cnStCard("ok", "申請已送出（" + d.id + "）", (d.status === "暫緩－文件不齊" ? "承諾書正本寄達後才會進入審核；施工人員可以先簽名。" : "兩組 QR 與案件連結也已寄到您的 Email。") + (d.late ? "<br>注意：有特殊作業，開工日距今不到 3 天。" : "")) + '<div class="sec">您現在只要做一件事</div><div class="cnno"><b>請施工人員簽名（下面 ① 的 QR）</b>' + esc("在旁邊的人：用自己的手機掃 ①。不在旁邊：按「傳連結給施工人員」傳到工班 LINE 群組，點連結就能簽。") + "<br>" + esc("再把下面 ② 的連結傳給負責這件工程的員和人員，他簽名就會自動送審，環安衛核准後寄 Email 給您。您不用再按任何按鈕。") + "</div>" + '<div class="card"><div class="kv"><span>案件編號</span><b>' + esc(d.id) + "</b></div>" + '<div class="muted sm">貴公司全部案件：員和環安衛系統登入頁按「承攬商登入」，帳號＝統一編號 ' + esc(d.tax) + "、登入碼＝建檔時寄到 Email 的 6 碼。</div></div>" + (d.permits && d.permits.length ? '<div class="sec">特殊作業許可（已一起送出）</div><div class="card">' + d.permits.map((function(x) {
+ $("app").innerHTML = cnStCard("ok", "申請已送出（" + d.id + "）", (d.status === "暫緩－文件不齊" ? "承諾書用印檔上傳、環安衛確認後才會進入審核；施工人員可以先簽名。" : "兩組 QR 與案件連結也已寄到您的 Email。") + (d.late ? "<br>注意：有特殊作業，開工日距今不到 3 天。" : "")) + '<div class="sec">您現在只要做一件事</div><div class="cnno"><b>請施工人員簽名（下面 ① 的 QR）</b>' + esc("在旁邊的人：用自己的手機掃 ①。不在旁邊：按「傳連結給施工人員」傳到工班 LINE 群組，點連結就能簽。") + "<br>" + esc("再把下面 ② 的連結傳給負責這件工程的員和人員，他簽名就會自動送審，環安衛核准後寄 Email 給您。您不用再按任何按鈕。") + "</div>" + '<div class="card"><div class="kv"><span>案件編號</span><b>' + esc(d.id) + "</b></div>" + '<div class="muted sm">貴公司全部案件：員和環安衛系統登入頁按「承攬商登入」，帳號＝統一編號 ' + esc(d.tax) + "、登入碼＝建檔時寄到 Email 的 6 碼。</div></div>" + (d.permits && d.permits.length ? '<div class="sec">特殊作業許可（已一起送出）</div><div class="card">' + d.permits.map((function(x) {
   return '<div class="cnwk"><span>' + esc(x.type + "・" + x.start + (x.end !== x.start ? "～" + x.end.slice(5) : "")) + "</span>" + pill(CN_PM_PILL[x.status] || "na", "", x.status) + "</div>";
  })).join("") + (d.permits.some((function(x) {
   return x.status === "待測定";
@@ -1447,7 +1447,7 @@ function cnHSign() {
   return;
  }
  if (!d.canSign) {
-  $("app").innerHTML = cnStCard("warn", "", d.status === "暫緩－文件不齊" ? "本案因承攬商安全衛生承諾書正本未收到暫緩中，環安衛收到後才能簽。" : "本案目前「" + esc(d.status) + "」，不能簽名。") + h;
+  $("app").innerHTML = cnStCard("warn", "", d.status === "暫緩－文件不齊" ? "本案因承攬商安全衛生承諾書還沒確認暫緩中，廠商上傳用印檔、環安衛確認後才能簽。" : "本案目前「" + esc(d.status) + "」，不能簽名。") + h;
   bar("");
   return;
  }
@@ -1698,7 +1698,7 @@ function cnCaseStaff(d) {
   return x.status === "待審核";
  }))) h += cnRvSteps(d);
  if (d.gaps && d.gaps.length && [ "待審核", "施工人員簽名中", "暫緩－文件不齊" ].indexOf(d.status) >= 0) h += '<div class="box warn"><div class="r">' + ic("warn", 22) + '<div class="bt"><b>' + (d.status === "待審核" ? "審核前請注意" : "還缺") + '</b><div class="m">' + d.gaps.map(esc).join("<br>") + "</div></div></div></div>";
- h += '<div class="sec">聯絡</div><div class="card">' + row("施工負責人", d.sup + (d.supSigned ? "（申請書已簽）" : "")) + (stel ? '<a class="btn ghost" href="tel:' + esc(stel) + '">' + ic("chat", 18, 2.4) + "打給施工負責人 " + esc(d.supPhone) + "</a>" : "") + row("廠商聯絡人", v.contact) + (tel ? '<a class="btn ghost" href="tel:' + esc(tel) + '">' + ic("chat", 18, 2.4) + "打給廠商 " + esc(v.phone) + "</a>" : "") + row("承諾書", v.commit ? "已收到用印正本" : "尚未收到正本") + (!v.commit && d.canPmReview ? cnCommitBox(d) : "") + "</div>" + '<div class="sec">施工人員簽名 ' + d.wSigned + "/" + d.workers.length + '<small>每人用自己的手機掃 ① 施工人員 QR，看完危害告知後簽名</small></div><div class="card">' + d.workers.map((function(w) {
+ h += '<div class="sec">聯絡</div><div class="card">' + row("施工負責人", d.sup + (d.supSigned ? "（申請書已簽）" : "")) + (stel ? '<a class="btn ghost" href="tel:' + esc(stel) + '">' + ic("chat", 18, 2.4) + "打給施工負責人 " + esc(d.supPhone) + "</a>" : "") + row("廠商聯絡人", v.contact) + (tel ? '<a class="btn ghost" href="tel:' + esc(tel) + '">' + ic("chat", 18, 2.4) + "打給廠商 " + esc(v.phone) + "</a>" : "") + row("承諾書", v.commit ? "已確認（用印電子檔）" : "還沒確認") + (!v.commit && d.canPmReview ? cnCommitBox(d) : "") + "</div>" + '<div class="sec">施工人員簽名 ' + d.wSigned + "/" + d.workers.length + '<small>每人用自己的手機掃 ① 施工人員 QR，看完危害告知後簽名</small></div><div class="card">' + d.workers.map((function(w) {
   return '<div class="cnwk"><span>' + esc(w.name) + (w.extra ? ' <small class="muted">現場補充</small>' : "") + (w.name === d.sup && !w.signed ? '<br><small class="muted">施工負責人：申請書的簽名不算，也要掃 ① 簽名</small>' : "") + "</span>" + (w.signed ? pill("ok", "check", "已簽 " + w.at) : pill("warn", "", "未簽")) + "</div>";
  })).join("") + "</div>";
  if (d.sameDevice && d.sameDevice.length) h += '<div class="box warn"><div class="r">' + ic("warn", 22) + '<div class="bt"><b>同一支手機簽了好幾位</b><div class="m">' + d.sameDevice.map((function(a) {
@@ -1789,11 +1789,11 @@ function cnProgress(d) {
   done: !!d.supSigned
  }, {
   t: "承諾書",
-  who: "環安衛確認收到用印正本",
+  who: "廠商上傳用印檔、環安衛確認",
   done: commit
  }, {
   t: "施工人員簽名 " + wOk + "/" + wn,
-  who: "每人用自己的手機掃 ① QR、看完危害告知後簽名（沒簽完可以先提交，但核准前要簽完）",
+  who: "每人用自己的手機掃 ① QR、看完危害告知後簽名（全部簽完才會送審）",
   done: wn > 0 && wOk >= wn
  }, {
   t: "員和承辦簽名",
@@ -2084,7 +2084,7 @@ function cnVendors() {
   el.innerHTML = L.length ? '<div class="list">' + L.map((function(v) {
    return '<div class="li cs" id="cv_' + esc(v.id) + '"><span class="mn"><span class="mt">' + esc(v.id + "・統編 " + v.tax) + '</span><span class="nm">' + esc(v.name) + '</span><span class="mt">' + esc((v.contact || "") + " " + (v.phone || "")) + "・案件 " + v.cases + (v.hold ? "（暫緩 " + v.hold + "）" : "") + "</span>" + (v.ups && v.ups.length ? '<span class="mt">廠商上傳的承諾書：' + v.ups.map((function(f) {
     return '<button class="btn ghost sm" onclick="cnCommitView(' + jsq(v.id) + "," + jsq(f.id) + ')">' + ic("down", 14, 2.4) + esc(f.at.slice(5, 10) + " " + f.name) + "</button>";
-   })).join(" ") + "</span>" : "") + (v.commit ? '<span class="mt">' + pill("ok", "check", "承諾書已收到 " + (v.commitAt || "")) + ' <button class="btn ghost sm" onclick="cnCommit(' + jsq(v.id) + ',false)">實際未收到？</button></span>' : '<button class="btn sm" onclick="cnCommit(' + jsq(v.id) + ',true)">' + ic("check", 16, 3) + (v.ups && v.ups.length ? "看過上傳檔，確認收到承諾書" : "已收到承諾書用印正本") + "</button>") + '<span class="mt">登入碼' + (v.codeAt ? " " + esc(v.codeAt) + " 發出" : "還沒發") + ' <button class="btn ghost sm" onclick="cnVCode(' + jsq(v.id) + ')">寄新的登入碼</button>' + ' <button class="btn ghost sm" onclick="cnVCodeShow(' + jsq(v.id) + ')">產生登入碼給我</button></span>' + '<span class="mt"><button class="btn sm" onclick="shareLink(' + jsq("員和工業承攬商專區（" + v.name + "）：帳號是貴公司統一編號 " + v.tax + "，登入碼請看 Email 或洽員和環安衛") + "," + jsq(v.loginUrl) + ')">' + ic("share", 16, 2.4) + "分享登入連結</button></span>" + (v.caseIds && v.caseIds.length ? '<span class="mt">' + v.caseIds.map((function(id) {
+   })).join(" ") + "</span>" : "") + (v.commit ? '<span class="mt">' + pill("ok", "check", "承諾書已確認 " + (v.commitAt || "")) + ' <button class="btn ghost sm" onclick="cnCommit(' + jsq(v.id) + ',false)">實際未收到？</button></span>' : '<button class="btn sm" onclick="cnCommit(' + jsq(v.id) + ',true)">' + ic("check", 16, 3) + (v.ups && v.ups.length ? "看過上傳檔，確認承諾書" : "確認承諾書") + "</button>") + '<span class="mt">登入碼' + (v.codeAt ? " " + esc(v.codeAt) + " 發出" : "還沒發") + ' <button class="btn ghost sm" onclick="cnVCode(' + jsq(v.id) + ')">寄新的登入碼</button>' + ' <button class="btn ghost sm" onclick="cnVCodeShow(' + jsq(v.id) + ')">產生登入碼給我</button></span>' + '<span class="mt"><button class="btn sm" onclick="shareLink(' + jsq("員和工業承攬商專區（" + v.name + "）：帳號是貴公司統一編號 " + v.tax + "，登入碼請看 Email 或洽員和環安衛") + "," + jsq(v.loginUrl) + ')">' + ic("share", 16, 2.4) + "分享登入連結</button></span>" + (v.caseIds && v.caseIds.length ? '<span class="mt">' + v.caseIds.map((function(id) {
     return '<button class="btn ghost sm" onclick="go(\'consCase\',{id:' + jsq(id) + '})">' + esc(id) + "</button>";
    })).join(" ") + "</span>" : "") + "</span></div>";
   })).join("") + "</div>" : '<div class="empty">還沒有廠商建檔</div>';
@@ -2144,7 +2144,7 @@ function cnCommitBox(d) {
  var v = d.vendorInfo, ups = v.ups || [];
  return '<div class="box warn" style="margin-top:8px"><div class="r">' + ic("warn", 20) + '<div class="bt"><b>承諾書還沒確認</b><div class="m">' + (ups.length ? "廠商有上傳，先打開看負責人簽名、公司大小章：" + ups.map((function(f) {
   return '<button class="btn ghost sm" onclick="cnCommitView(' + jsq(v.id) + "," + jsq(f.id) + ')">' + ic("down", 14, 2.4) + esc(f.name) + "</button>";
- })).join(" ") : "廠商沒有上傳檔案，請核對環安衛收到的紙本正本（或建檔時的承諾書）。") + '<div class="btns" style="margin-top:6px"><button class="btn sm" onclick="cnCommit(' + jsq(v.id) + ',true,true)">' + ic("check", 16, 3) + "確認已收到承諾書</button>" + '<button class="btn ghost sm" onclick="cnCommit(' + jsq(v.id) + ',false,true)">沒收到，請廠商補</button></div></div></div></div></div>';
+ })).join(" ") : "廠商還沒上傳檔案；廠商用其他方式給了用印檔才確認，否則按「沒收到，請廠商補」。") + '<div class="btns" style="margin-top:6px"><button class="btn sm" onclick="cnCommit(' + jsq(v.id) + ',true,true)">' + ic("check", 16, 3) + "確認承諾書</button>" + '<button class="btn ghost sm" onclick="cnCommit(' + jsq(v.id) + ',false,true)">沒收到，請廠商補</button></div></div></div></div></div>';
 }
 
 function cnCommit(vid, ok, fromCase) {
@@ -2153,13 +2153,13 @@ function cnCommit(vid, ok, fromCase) {
   why = prompt("為什麼實際沒收到？（例：只有簽名沒有蓋章。該廠商進行中的案件會改為暫緩，並寄信請廠商補）", "");
   if (why === null) return;
   if (why.trim().length < 2) return toast("請寫原因", "err");
- } else if (!confirm("確認已收到負責人簽名、公司大小章的承諾書正本？\n該廠商暫緩中的案件會自動恢復並通知廠商。")) return;
+ } else if (!confirm("確認承諾書有負責人簽名、公司大小章？\n確認後檔案寄給承辦和環安衛留存，該廠商暫緩中的案件會自動恢復並通知廠商。")) return;
  api("consCommit", {
   vid,
   ok,
   comment: why.trim()
  }).then((function(r) {
-  toast(ok ? "已登記" + (r.moved.length ? "，恢復 " + r.moved.join("、") : "") : "已改為未收到" + (r.moved.length ? "，暫緩 " + r.moved.join("、") : ""), "ok", 4e3);
+  toast(ok ? "已確認，檔案已寄承辦和環安衛留存" + (r.moved.length ? "，恢復 " + r.moved.join("、") : "") : "已改為未收到" + (r.moved.length ? "，暫緩 " + r.moved.join("、") : ""), "ok", 4e3);
   if (fromCase) {
    rcClear();
    render();
