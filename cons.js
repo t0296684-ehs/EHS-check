@@ -1113,9 +1113,7 @@ function cnCase() {
   return '<div class="cntd"><i class="' + (t.done ? "y" : "n") + '">' + (t.done ? "✓" : "!") + "</i><span><b>" + esc(t.label) + "</b>" + (t.note ? "<small>" + esc(t.note) + "</small>" : "") + "</span></div>";
  })).join("") + "</div>";
  if (d.pmMissing && d.pmMissing.length && [ "施工人員簽名中", "補件退回", "暫緩－文件不齊" ].indexOf(d.status) >= 0) h += '<div class="box bad"><div class="r">' + ic("warn", 22) + '<div class="bt"><b>「' + esc(d.pmMissing.join("、")) + '」還沒申請作業許可</b><div class="m">申請了特殊作業就要有許可單，沒有不能提交審核。' + (d.canPermit ? '<button class="btn sm" onclick="cnPmStart()">' + ic("plus", 16, 2.6) + "現在申請</button>" : "") + "</div></div></div></div>";
- if (d.canSubmit) h += (left.length ? '<div class="muted sm">施工人員還有 ' + left.length + " 位沒簽（" + esc(left.map((function(w) {
-  return w.name;
- })).join("、")) + "）。現在提交不影響，他們之後掃 QR 補簽。</div>" : "") + cnOk("cnSubBtn") + '<button class="btn off" id="cnSubBtn" onclick="cnPubSubmit()">' + ic("up", 20, 2.6) + "提交審核</button>";
+ if (d.canSubmit) h += cnOk("cnSubBtn") + '<button class="btn off" id="cnSubBtn" onclick="cnPubSubmit()">' + ic("up", 20, 2.6) + "提交審核</button>";
  if (d.status === "已核准") h += cnStCard("ok", "", "已核准，施工期間可進場。進場當天請先參加工具箱會議；入廠施工許可證等文件已寄到 Email。");
  h += '<div class="sec">施工人員簽名 ' + d.wSigned + "/" + d.workers.length + '<button class="btn ghost sm" onclick="S.cpub.reload=true;render()">' + ic("refresh", 16, 2.4) + '更新</button></div><div class="card">' + d.workers.map((function(w) {
   return '<div class="cnwk"><span>' + esc(w.name) + (w.extra ? ' <small class="muted">現場補充</small>' : "") + "</span><span>" + (w.signed ? pill("ok", "check", "已簽 " + w.at) : pill("warn", "", "未簽")) + (w.signed && d.canReset ? ' <button class="btn ghost sm" onclick="cnWkReset(' + w.seq + "," + jsq(w.name) + ')" aria-label="刪除簽名重簽">✕</button>' : "") + "</span></div>";
@@ -1461,7 +1459,7 @@ function cnHSign() {
  h += '<div class="sec">手寫簽名</div>' + cnField("hsName", "您的姓名（員和工業負責這件工程的人）", P.f.hsName, {
   max: 30,
   ph: "請輸入全名"
- }) + '<div class="muted sm" style="margin:-4px 2px 8px">' + esc("申請連結是 " + d.handler + " 產生的。實際負責這件工程的是您，就填您自己的名字，簽名後本案的承辦人改成您；不用 App 帳號。") + ' <button type="button" class="btn ghost sm" onclick="var e=$(\'hsName\');e.value=' + jsq(d.handler) + ';S.cpub.f.hsName=e.value">' + esc("我就是 " + d.handler) + "</button></div>" + (left.length ? '<div class="muted sm">施工人員還有 ' + left.length + " 位沒簽。現在提交不影響，他們之後掃 QR 補簽。</div>" : "") + cnSigBox("請用手指簽全名") + cnOk("hsBtn", "請確認上面的工程、區域、期間、特殊作業都對") + '<div id="hsErr"></div>';
+ }) + '<div class="muted sm" style="margin:-4px 2px 8px">' + esc("申請連結是 " + d.handler + " 產生的。實際負責這件工程的是您，就填您自己的名字，簽名後本案的承辦人改成您；不用 App 帳號。") + ' <button type="button" class="btn ghost sm" onclick="var e=$(\'hsName\');e.value=' + jsq(d.handler) + ';S.cpub.f.hsName=e.value">' + esc("我就是 " + d.handler) + "</button></div>" + (left.length ? '<div class="muted sm">施工人員還有 ' + left.length + " 位沒簽：您先簽名，等他們全部簽完系統會自動送環安衛審核。</div>" : "") + cnSigBox("請用手指簽全名") + cnOk("hsBtn", "請確認上面的工程、區域、期間、特殊作業都對") + '<div id="hsErr"></div>';
  $("app").innerHTML = h;
  bar('<button class="btn off" id="hsBtn" onclick="cnHSignGo()">' + ic("check", 22, 3) + "簽名並提交審核</button>");
  sigInit();
@@ -1475,7 +1473,7 @@ function cnHSignApp() {
   submit: true,
   h: P.h
  }).then((function(r) {
-  toast(r.status === "待審核" ? "已用 App 的簽名簽名並提交審核" : "已簽名。" + (r.held ? "還不能提交：" + r.held : ""), r.held ? "err" : "ok", r.held ? 7e3 : 4e3);
+  toast(r.status === "待審核" ? "已用 App 的簽名簽名並提交審核" : r.waitW ? "已簽名。施工人員全部簽完，系統會自動送環安衛審核" : "已簽名。" + (r.held ? "還不能提交：" + r.held : ""), r.held && !r.waitW ? "err" : "ok", r.held ? 7e3 : 4e3);
   P.reload = true;
   render();
  })).catch((function(e) {
@@ -1501,7 +1499,7 @@ function cnHSignGo() {
   image: img,
   submit: true
  }).then((function(r) {
-  toast(r.status === "待審核" ? "已簽名並提交審核" : "已簽名。" + (r.held ? "還不能提交：" + r.held : ""), r.held ? "err" : "ok", r.held ? 7e3 : 4e3);
+  toast(r.status === "待審核" ? "已簽名並提交審核" : r.waitW ? "已簽名。施工人員全部簽完，系統會自動送環安衛審核" : "已簽名。" + (r.held ? "還不能提交：" + r.held : ""), r.held && !r.waitW ? "err" : "ok", r.held ? 7e3 : 4e3);
   P.reload = true;
   render();
  })).catch((function(e) {
@@ -1647,7 +1645,7 @@ function cnCaseStaff(d) {
   return x ? '<div class="kv"><span>' + esc(k) + "</span><b>" + esc(x) + "</b></div>" : "";
  };
  var h = '<div class="card">' + row("案件", d.id) + '<div class="kv"><span>狀態</span><b>' + pill(CN_ST_PILL[d.status] || "na", "", d.status) + "</b></div>" + row("廠商", d.vendor) + row("工程", d.work) + row("區域", d.area) + row("共同作業", d.joint === "是" ? "有（開工前召開協議組織會議）" : d.joint === "否" ? "無" : "") + row("期間", d.start + " ～ " + d.end) + row("特殊作業", d.spec + (d.hot ? "（" + d.hot + "）" : "")) + row("可能狀況", d.situ) + row("環境危害", d.env) + row("承辦", d.handler) + row("提交", d.submitted ? d.submitted.slice(5) + "　" + d.submittedBy : "") + row("備註", v.commit ? String(d.note || "").replace(/[；;，,]?\s*廠商表示建檔時已提交承諾書（環安衛尚未確認）/, "") : d.note) + (d.late ? cnStCard("warn", "", esc(d.late)) : "") + "</div>";
- if (d.canSign || d.canSubmit) h = '<div class="box info" id="cnMyTurn"><div class="r">' + ic("pen", 22) + '<div class="bt"><b>' + (d.canSign ? "輪到您：承辦人員簽名" : "輪到您：提交審核") + '</b><div class="m">' + "看過下面的資料，在最下面勾「我已確認上述資料無誤」，再按畫面底部的「" + (d.canSign ? "簽名並提交審核" : "提交審核") + "」。" + (d.canSign ? "會直接用您在 App 存好的簽名，不用再手寫。" : "") + (d.workers.length - d.wSigned ? "<br>施工人員還沒簽完不影響提交，他們之後補簽。" : "") + '</div><button class="btn sm" style="margin-top:8px" onclick="cnGoOk()">前往簽名</button></div></div></div>' + h;
+ if (d.canSign || d.canSubmit) h = '<div class="box info" id="cnMyTurn"><div class="r">' + ic("pen", 22) + '<div class="bt"><b>' + (d.canSign ? "輪到您：承辦人員簽名" : "輪到您：提交審核") + '</b><div class="m">' + "看過下面的資料，在最下面勾「我已確認上述資料無誤」，再按畫面底部的「" + (d.canSign ? "簽名並提交審核" : "提交審核") + "」。" + (d.canSign ? "會直接用您在 App 存好的簽名，不用再手寫。" : "") + (d.workers.length - d.wSigned ? "<br>施工人員還有 " + (d.workers.length - d.wSigned) + " 位沒簽：您先簽好，等他們全部簽完系統會自動送環安衛審核。" : "") + '</div><button class="btn sm" style="margin-top:8px" onclick="cnGoOk()">前往簽名</button></div></div></div>' + h;
  h += cnProgress(d);
  h += cnSiteHtml(d);
  if (d.canReview || d.canPmReview && (d.permits || []).some((function(x) {
@@ -1674,7 +1672,7 @@ function cnCaseStaff(d) {
  if (d.canEhsEdit) h += '<button class="btn line" onclick="cnEhsEditStart()">' + ic("pen", 18, 2.4) + "修改廠商申請內容（特殊作業勾錯、漏勾）</button>";
  if (d.pmMissing && d.pmMissing.length && [ "施工人員簽名中", "待審核", "補件退回" ].indexOf(d.status) >= 0) h += cnStCard("warn", "「" + d.pmMissing.join("、") + "」還沒有作業許可", "要請施工負責人在案件連結申請，沒有不能提交審核。");
  var left = d.workers.length - d.wSigned;
- if (d.canSign || d.canSubmit) h += cnOk("cnBtn", left ? "施工人員還有 " + left + " 位沒簽。現在提交不影響，他們之後掃 QR 補簽" : "");
+ if (d.canSign || d.canSubmit) h += cnOk("cnBtn", left ? "施工人員還有 " + left + " 位沒簽：您先簽名，全部簽完系統會自動送審" : "");
  $("app").innerHTML = h + '<div id="cnErr"></div>';
  if (d.canSign) bar('<button class="btn" id="cnBtn" onclick="cnHandlerSign()">' + ic("pen", 20, 2.4) + "簽名並提交審核</button>"); else if (d.canSubmit) bar('<button class="btn" id="cnBtn" onclick="cnSubmit()">' + ic("up", 20, 2.6) + "提交審核</button>"); else if (d.canReview) bar('<button class="btn ghost" onclick="cnReview(\'return\')">退回補件</button><button class="btn ghost" onclick="cnReview(\'reject\')">駁回</button><button class="btn" id="cnBtn" onclick="cnReview(\'approve\')">' + ic("check", 20, 3) + "核准</button>"); else if (d.canClose) bar('<button class="btn" id="cnBtn" onclick="cnCloseAsk()">' + ic("check", 20, 3) + "施工完成，結案</button>"); else bar("");
 }
@@ -1827,7 +1825,7 @@ function cnHandlerSign() {
   id: S.cnD.id,
   submit: true
  }).then((function(r) {
-  cnAfter(r.status === "待審核" ? "已簽名並提交審核" : "已簽名。" + (r.held ? "還不能提交：" + r.held : ""))();
+  cnAfter(r.status === "待審核" ? "已簽名並提交審核" : r.waitW ? "已簽名。施工人員全部簽完，系統會自動送環安衛審核" : "已簽名。" + (r.held ? "還不能提交：" + r.held : ""))();
  })).catch(cnErr);
 }
 
