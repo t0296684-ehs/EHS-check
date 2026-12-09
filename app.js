@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.57.0";
+var APP_VERSION = "0.57.1";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
@@ -664,10 +664,23 @@ function prefetch() {
 
 var DB = null;
 
+function dbReset() {
+ try {
+  if (DB) DB.close();
+ } catch (e) {}
+ DB = null;
+}
+
 function db() {
  if (DB) return Promise.resolve(DB);
  return new Promise((function(res, rej) {
-  var q = indexedDB.open("chk_db", 2);
+  var q;
+  try {
+   q = indexedDB.open("chk_db", 2);
+  } catch (e) {
+   rej(e);
+   return;
+  }
   q.onupgradeneeded = function() {
    var d = q.result;
    if (!d.objectStoreNames.contains("outbox")) d.createObjectStore("outbox", {
@@ -678,27 +691,53 @@ function db() {
    });
   };
   q.onsuccess = function() {
-   DB = q.result;
-   res(DB);
+   var d = q.result;
+   DB = d;
+   d.onclose = function() {
+    if (DB === d) DB = null;
+   };
+   d.onversionchange = function() {
+    try {
+     d.close();
+    } catch (e) {}
+    if (DB === d) DB = null;
+   };
+   res(d);
   };
   q.onerror = function() {
-   rej(q.error);
+   rej(q.error || new Error("手機資料庫打不開"));
+  };
+  q.onblocked = function() {
+   rej(new Error("手機資料庫被另一個 App 視窗占用，請關掉其他視窗再試"));
   };
  }));
 }
 
-function kvTx(mode, fn) {
- return db().then((function(d) {
-  return new Promise((function(res, rej) {
-   var t = d.transaction("kv", mode), st = t.objectStore("kv"), out = fn(st);
-   t.oncomplete = function() {
-    res(out && out.result);
-   };
-   t.onerror = function() {
-    rej(t.error);
-   };
+function idbRun(store, mode, fn) {
+ var once = function() {
+  return db().then((function(d) {
+   return new Promise((function(res, rej) {
+    var tx = d.transaction(store, mode), r = fn(tx.objectStore(store));
+    tx.oncomplete = function() {
+     res(r && typeof r === "object" && "result" in r ? r.result : undefined);
+    };
+    tx.onerror = function() {
+     rej(tx.error || new Error("手機資料庫寫入失敗"));
+    };
+    tx.onabort = function() {
+     rej(tx.error || new Error("手機資料庫寫入被中斷"));
+    };
+   }));
   }));
+ };
+ return once().catch((function() {
+  dbReset();
+  return once();
  }));
+}
+
+function kvTx(mode, fn) {
+ return idbRun("kv", mode, fn);
 }
 
 function authSave() {
@@ -733,18 +772,7 @@ function authRestore() {
 }
 
 function obTx(mode, fn) {
- return db().then((function(d) {
-  return new Promise((function(res, rej) {
-   var tx = d.transaction("outbox", mode);
-   var r = fn(tx.objectStore("outbox"));
-   tx.oncomplete = function() {
-    res(r && "result" in r ? r.result : undefined);
-   };
-   tx.onerror = function() {
-    rej(tx.error);
-   };
-  }));
- }));
+ return idbRun("outbox", mode, fn);
 }
 
 function obAll() {
@@ -897,8 +925,10 @@ document.addEventListener("visibilitychange", (function() {
 function obRefresh() {
  return obAll().then((function(a) {
   S.outbox = a;
- })).catch((function() {
-  S.outbox = [];
+  S.obErr = "";
+ })).catch((function(e) {
+  S.obErr = e && e.message || "讀不到";
+  S.outbox = S.outbox || [];
  }));
 }
 
@@ -1429,6 +1459,7 @@ function ibReopen(i) {
 function outboxBlock() {
  ibLoad();
  var a = S.outbox || [], rv = ibBlock() + takenBlock() + reviseBlock();
+ if (S.obErr) rv = '<div class="strip warn">' + ic("warn", 24, 2.2) + '<div class="stx"><span><b>手機暫存暫時讀不到</b></span><small>填過的資料還在手機裡，不會不見。請把 App 完全關掉再打開；打開後還是這樣，請找環安衛。</small></div>' + '<button class="btn sm" onclick="obRefresh().then(render)">再讀一次</button></div>' + rv;
  if (!a.length) return rv;
  var pend = a.filter((function(j) {
   return j.status === "pending" && !(obIsMonth(j) && OB_WAIT[j.id]);

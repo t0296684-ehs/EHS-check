@@ -517,11 +517,18 @@ function claimDecide(id, d) {
 PAGES.notice = function() {
  setTitle("通知");
  var list = S.me && S.me.notices || [];
+ if (!S.arg._nt) {
+  S.arg._nt = 1;
+  S.ntNew = {};
+  list.forEach((function(x) {
+   if (!x.read) S.ntNew[x.id] = 1;
+  }));
+ }
  var h = (window.pushRow ? pushRow() : "") + '<div class="muted upnote">最近 60 天和您有關的通知。單位負責人、環安衛另外會收到 Email。</div>';
- if (!list.length) h += '<div class="empty">目前沒有通知</div>'; else h += '<div class="list">' + list.map((function(x) {
+ if (!list.length) h += '<div class="empty">目前沒有通知</div>'; else h += ntListHtml(list, (function(x) {
   var bc = x.type === "廣播";
   return '<div class="li nt' + (x.read ? "" : " unread") + (bc ? " bcn" : "") + '"><span class="mn"><span class="mt">' + esc((bc ? "環安衛中心廣播" : (x.type || "") + (x.dept ? "・" + x.dept : "")) + "・" + x.time.slice(5).replace("-", "/")) + "</span>" + '<span class="nm">' + (x.read ? "" : '<i class="ndot"></i>') + esc(x.title) + '</span><span class="mt nb">' + esc(bc ? bcBody(x.body) : x.body) + "</span></span></div>";
- })).join("") + "</div>";
+ }));
  $("app").innerHTML = h;
  var ids = list.filter((function(x) {
   return !x.read;
@@ -547,6 +554,71 @@ PAGES.notice = function() {
   }
  })).catch((function() {}));
 };
+
+var NT_FOLD = "chk_nt_fold";
+
+function ntFoldGet() {
+ try {
+  return JSON.parse(localStorage.getItem(NT_FOLD) || "{}") || {};
+ } catch (e) {
+  return {};
+ }
+}
+
+function ntFoldSet(o) {
+ try {
+  localStorage.setItem(NT_FOLD, JSON.stringify(o));
+ } catch (e) {}
+}
+
+function ntKind(x) {
+ return x.type === "廣播" ? "環安衛中心廣播" : x.type || "其他";
+}
+
+function ntListHtml(list, item) {
+ var isNew = function(x) {
+  return !x.read || !!(S.ntNew && S.ntNew[x.id]);
+ };
+ var un = list.filter(isNew), rd = list.filter((function(x) {
+  return !isNew(x);
+ })), h = "";
+ if (un.length) h += '<div class="sec">未讀<small>' + un.length + ' 則</small></div><div class="list">' + un.map(item).join("") + "</div>";
+ if (!rd.length) return h;
+ var g = {}, order = [], fold = ntFoldGet();
+ rd.forEach((function(x) {
+  var k = ntKind(x);
+  if (!g[k]) {
+   g[k] = [];
+   order.push(k);
+  }
+  g[k].push(x);
+ }));
+ var anyOpen = order.some((function(k) {
+  return !fold[k];
+ }));
+ h += '<div class="sec">' + (un.length ? "已讀" : "全部通知") + "<small><span>" + rd.length + ' 則</span> <button class="lnk" onclick="ntFoldAll(' + (anyOpen ? 1 : 0) + ')">' + (anyOpen ? "全部收合" : "全部展開") + "</button></small></div>";
+ S.ntKinds = order;
+ return h + '<div class="ovs">' + order.map((function(k) {
+  var open = !fold[k], last = g[k][0].time || "";
+  return '<div class="ov' + (open ? " open" : "") + '"><button class="ovh" onclick="ntFold(' + jsq(k) + ')" aria-expanded="' + open + '">' + '<span class="chv">' + ic("chev", 18, 2.6) + '</span><span class="mn"><span class="nm">' + esc(k) + '</span><span class="mt">' + esc(g[k].length + " 則") + (last ? " <span>" + esc(last.slice(5, 10).replace("-", "/")) + "</span>" : "") + "</span></span></button>" + (open ? '<div class="list">' + g[k].map(item).join("") + "</div>" : "") + "</div>";
+ })).join("") + "</div>";
+}
+
+function ntFold(k) {
+ var o = ntFoldGet();
+ o[k] = !o[k];
+ ntFoldSet(o);
+ render();
+}
+
+function ntFoldAll(close) {
+ var o = ntFoldGet();
+ (S.ntKinds || []).forEach((function(k) {
+  o[k] = !!close;
+ }));
+ ntFoldSet(o);
+ render();
+}
 
 function bcBody(b) {
  return String(b || "").replace(/（B\d+[0-9A-Z]{4}）$/, "");
@@ -3209,6 +3281,34 @@ function sheetHtml(f, r) {
 
 function submitMonth() {
  var v = S.view;
+ if (S.obErr) {
+  S.mErr = {
+   t: "還不能送審",
+   m: "這支手機的暫存資料暫時讀不到，填過的資料還在手機裡。請把 App 完全關掉再打開，確認首頁沒有「待上傳」後再送審。"
+  };
+  monthRender();
+  window.scrollTo(0, 0);
+  return;
+ }
+ var me0 = S.me && S.me.person ? S.me.person.name : "";
+ var stuck = (S.outbox || []).filter((function(j) {
+  return (j.status === "error" || j.status === "auth" && (!j.who || j.who === me0)) && obIsCheck(j) && j.body && j.body.deptId === v.dept && String(j.body.date).slice(0, 7) === v.period;
+ }));
+ if (stuck.length) {
+  var why0 = (stuck.filter((function(j) {
+   return j.message;
+  }))[0] || {}).message || "";
+  S.mErr = {
+   t: "還不能送審",
+   m: "手機裡有 " + stuck.length + " 筆這個月的檢點沒有進系統（" + stuck.slice(0, 3).map((function(j) {
+    return j.label || md(j.body.date);
+   })).join("、") + (stuck.length > 3 ? "…" : "") + "）" + (why0 ? "，原因：" + why0 : "") + "。請先回首頁處理那幾筆（照原因改好重送，或確定不要就刪除），再送審。",
+   btn: '<button class="btn navy" onclick="S.mErr=null;S.stack=[];go(\'home\',{},true)">' + ic("home", 20, 2.2) + "回首頁處理</button>"
+  };
+  monthRender();
+  window.scrollTo(0, 0);
+  return;
+ }
  var pend = (S.outbox || []).filter((function(j) {
   return j.status === "pending" && obIsCheck(j) && j.body.deptId === v.dept && String(j.body.date).slice(0, 7) === v.period;
  }));
@@ -3837,7 +3937,7 @@ PAGES.rvConfirm = function() {
    return '<div class="m">・' + esc(l) + "</div>";
   })).join("") + (tail ? '<div class="m">' + esc(tail) + "</div>" : "") + "</div></div></div>" : "";
  };
- var h = '<div class="h2">核准前請確認</div><div class="lead">' + esc((v.who ? v.who + "・" : "") + v.dept + "・" + ymLabel(v.period)) + "，" + esc(ehs ? (v.who ? "核准後全課到齊就整課歸檔，歸檔後不能再改。" : "核准後歸檔，歸檔後不能再改。") + (noEhsSum(v).n ? "其中 " + noEhsSum(v).n + " 份是 BU 自主保養表，主管已確認，不需您審核。" : "") : noEhsSum(v).all ? "核准後帶入您的簽名就完成，這些表不需環安衛審核。" : "核准後帶入您的簽名、送環安衛中心。" + (noEhsSum(v).n ? "（其中 " + noEhsSum(v).n + " 份自主保養表不需環安衛審核）" : "")) + "</div>" + box("warn", "warn", "平日沒有紀錄、也沒選「今日無作業」", s.blank, "請確認這幾天確實沒有運作；如果是漏填，請在下一頁寫原因退回補填。") + box("err", "warn", "有異常的日子", s.bad, "請確認異常說明與處置都寫了。") + box("info", "info", "補登的日子（事後才填）", s.late, "") + (!s.blank.length && !s.bad.length ? '<div class="box info"><div class="r">' + ic("info", 22) + '<div class="bt"><div class="m">上班日都有紀錄或已選「今日無作業」，也沒有異常。</div></div></div></div>' : "") + '<div class="card"><div class="muted">各表摘要</div>' + s.lines.map((function(l) {
+ var h = '<div class="h2">核准前請確認</div><div class="lead">' + esc((v.who ? v.who + "・" : "") + v.dept + "・" + ymLabel(v.period)) + "，" + esc(ehs ? (v.who ? "核准後全課到齊就整課歸檔，歸檔後不能再改。" : "核准後歸檔，歸檔後不能再改。") + (noEhsSum(v).n ? "其中 " + noEhsSum(v).n + " 份是 BU 自主保養表，主管已確認，不需您審核。" : "") : noEhsSum(v).all ? "核准後帶入您的簽名就完成，這些表不需環安衛審核。" : "核准後帶入您的簽名、送環安衛中心。" + (noEhsSum(v).n ? "（其中 " + noEhsSum(v).n + " 份自主保養表不需環安衛審核）" : "")) + "</div>" + (v.fp && v.fp.ok ? box("warn", "warn", "送審時就是空白的日子", s.blank, "送審人送出前已勾選這幾天「確實沒有運作」，系統也核對過內容與送審時一致，不是傳送遺漏。如果其實有運作，請在下一頁寫原因退回補填。") : box("warn", "warn", "平日沒有紀錄、也沒選「今日無作業」", s.blank, "請確認這幾天確實沒有運作；如果是漏填，請在下一頁寫原因退回補填。")) + fpHtml(v && v.fp && !v.fp.ok ? v : null) + box("err", "warn", "有異常的日子", s.bad, "請確認異常說明與處置都寫了。") + box("info", "info", "補登的日子（事後才填）", s.late, "") + (!s.blank.length && !s.bad.length ? '<div class="box info"><div class="r">' + ic("info", 22) + '<div class="bt"><div class="m">上班日都有紀錄或已選「今日無作業」，也沒有異常。</div></div></div></div>' : "") + '<div class="card"><div class="muted">各表摘要</div>' + s.lines.map((function(l) {
   return '<div class="sml">' + esc(l) + "</div>";
  })).join("") + "</div>" + '<label class="ck smck"><input type="checkbox" id="rvChk" onchange="$(\'rvGo\').disabled=!this.checked">' + esc(s.blank.length ? "上面空白的日子確實沒有運作，異常也看過了，確認核准 " + m0 + " 月的紀錄" : s.bad.length ? "異常都看過了，確認核准 " + m0 + " 月的紀錄" : "我已看過 " + m0 + " 月的紀錄，確認核准") + "</label>";
  $("app").innerHTML = h;
@@ -6258,7 +6358,15 @@ function revHead(v, rev, pa) {
   return i < cur ? t + " ✓" : i === cur ? '<b style="color:var(--info)">' + t + "（目前）</b>" : t;
  })).join(" → ") + "</div>";
  if (pa) return '<div class="card"><div class="fh"><b>' + esc(v.dept + "・" + ymLabel(v.period)) + "</b></div>" + steps + '<div class="box info"><div class="r"><span class="spin"></span><div class="bt"><b>上次按的「' + esc(pa.label) + '」還在送出</b><div class="m">已存在手機，系統會自動送出，<b>不用再按一次</b>。</div></div></div></div></div>';
- return '<div class="card" style="border:2px solid var(--info)"><div class="fh">' + ic("review", 22, 2.4) + "<b>審核中：" + esc((v.who ? v.who + "・" : "") + v.dept + "・" + ymLabel(v.period)) + "</b></div>" + steps + '<div class="muted">' + (rev === "mgr" ? "您是單位負責人。" : "您是環安衛。") + "看完下面的紀錄（異常日期會標紅），在最下面按<b>核准</b>或<b>退回</b>；還沒決定可以按<b>離開</b>，下次再審。</div></div>";
+ return '<div class="card" style="border:2px solid var(--info)"><div class="fh">' + ic("review", 22, 2.4) + "<b>審核中：" + esc((v.who ? v.who + "・" : "") + v.dept + "・" + ymLabel(v.period)) + "</b></div>" + steps + '<div class="muted">' + (rev === "mgr" ? "您是單位負責人。" : "您是環安衛。") + "看完下面的紀錄（異常日期會標紅），在最下面按<b>核准</b>或<b>退回</b>；還沒決定可以按<b>離開</b>，下次再審。</div>" + fpHtml(v) + "</div>";
+}
+
+function fpHtml(v) {
+ var f = v && v.fp;
+ if (!f) return "";
+ var when = f.at ? md(String(f.at).slice(0, 10)) + " " + String(f.at).slice(11, 16) : "";
+ if (f.ok) return '<div class="mt okt" style="margin-top:8px">' + ic("check", 16, 3) + " <span>" + esc("內容與送審時一致（系統已核對）") + "</span> <span>" + esc([ f.by, when ].filter(String).join("・")) + "</span></div>";
+ return '<div class="box err" style="margin-top:8px"><div class="r">' + ic("warn", 22) + '<div class="bt"><b>' + esc("內容和送審時不一樣") + '</b><div class="m">' + esc("送審之後這份紀錄被改過，不能核准。請按「退回」，讓送審人確認後重新送審。") + "</div></div></div></div>";
 }
 
 function revLeave() {
