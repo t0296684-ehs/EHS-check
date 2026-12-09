@@ -1,5 +1,5 @@
 {
- "version": "0.57.1",
+ "version": "0.57.2",
  "chapters": [
   {
    "no": 1,
@@ -202,7 +202,7 @@
     {
      "no": "2-2",
      "title": "Calendar · Fill in missed days",
-     "lead": "Tap a missed day on the calendar to fill it in.",
+     "lead": "A day with no record means the equipment was not used that day — nothing to fill. If you did the check but forgot to record it, tap that day on the calendar.",
      "shots": [
       [
        "10_月曆",
@@ -210,7 +210,7 @@
       ],
       [
        "b01_一次補填",
-       "Fill in all at once"
+       "Fill in at once"
       ],
       [
        "b02_補填中",
@@ -221,9 +221,9 @@
       "On Home tap <b>\"Calendar · Fill in missed days\"</b>.",
       "Green = checked, red = abnormal, grey dashed = weekday with no record.",
       "Use <b>\"‹ previous month\" / \"next month ›\"</b> at the top, or <b>swipe left or right</b> on the calendar to change month (swipe right for the previous month).",
-      "Tap a <b>missed day</b> to fill it in (months not yet submitted, back to the 1st of the month 3 months ago).",
+      "Tap a <b>day with no record</b> to fill it in (months not yet submitted, back to the 1st of the month 3 months ago). A day someone else already filled is greyed out and shows who filled it — one record per day.",
       "Switch forms at the top. \"Table (by item)\" shows every item for the whole month.",
-      "Missed several days: on the month page tap <b>\"Fill in all\"</b>. Forms open one by one and <b>jump to the next</b> after you send.",
+      "Forgot several days: on the month page tap <b>\"Fill in at once\"</b>. Forms open one by one and <b>jump to the next</b> after you send; if the equipment was not used that day, tap <b>\"Skip this one\"</b>.",
       "The orange box shows your progress. You can <b>skip</b> a form or <b>stop</b>; if you leave, Home shows <b>\"Continue\"</b>."
      ],
      "tip": "Please check and fill in on the same day. Late entries record the time and are visible to supervisors and EHS.",
@@ -329,8 +329,8 @@
      ],
      "steps": [
       "From the 1st of the next month, Home shows <b>\"Submit the records for month ○\"</b> (due by the 5th).",
-      "Check the calendar for missed days and tap a day to fill it in; then tap <b>\"Send my ○ forms to the supervisor\"</b>.",
-      "The check page lists how many days each form was done. Tick <b>\"I have checked nothing is missing\"</b> and tap <b>\"Confirm and submit\"</b>.",
+      "Check the calendar: if you did a check but forgot to record it, tap that day to fill it in. Days with no operation need nothing. Then tap <b>\"Send my ○ forms to the supervisor\"</b>.",
+      "The check page lists how many days each form was done and how many have no record (no record = not used that day). Tick <b>\"I have checked the records for month ○\"</b> and tap <b>\"Confirm and submit\"</b>.",
       "After sending it is locked and <b>cannot be changed</b>; to change it, the supervisor must <b>return</b> it. Before the supervisor reviews it, the sender can withdraw it."
      ],
      "tip": "",

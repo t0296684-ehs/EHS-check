@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.57.1";
+var APP_VERSION = "0.57.2";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
@@ -1030,7 +1030,7 @@ function warmAfterSend() {
  }));
 }
 
-var flushTimer = null;
+var flushTimer = null, LS_RV = "chk.rulesVer";
 
 var AUTH_RE = /失效|名單|選擇您的身分/;
 
@@ -1115,6 +1115,24 @@ function flush() {
    return jobs.filter((function(j) {
     return stale.indexOf(j) < 0;
    }));
+  }));
+ })).then((function(jobs) {
+  var rv = S.me && S.me.version;
+  if (!rv || lsGet(LS_RV, "") === rv) return jobs;
+  lsSet(LS_RV, rv);
+  var again = jobs.filter((function(j) {
+   return j.status === "error" && !obIsMonth(j);
+  }));
+  again.forEach((function(j) {
+   j.status = "pending";
+   j.body = Object.assign({}, j.body, {
+    recheck: String(j.message || "").slice(0, 300)
+   });
+  }));
+  return Promise.all(again.map((function(j) {
+   return obPut(j);
+  }))).then((function() {
+   return jobs;
   }));
  })).then((function(jobs) {
   var stop = false, pend = jobs.filter((function(j) {
@@ -3220,7 +3238,7 @@ PAGES.home = function() {
    }); else if (dDays(sd) <= 2) tasks.push({
     tag: dn(x.dept) + "送審・" + dueTxt(x.period) + " 前・" + leftTxt(sd),
     title: ttl,
-    meta: "先檢查有沒有漏填，再送出您負責的表",
+    meta: "月曆看過沒問題，就送出您負責的表",
     btn: "檢查並送出 " + mo + " 月",
     on: goMonth(x.dept, x.period)
    }); else subs.push(x);
@@ -3367,7 +3385,7 @@ PAGES.home = function() {
  var main = h;
  h = "";
  if (subs.length) h += '<div class="sec">月結送審<small>' + dueTxt(subs[0].period) + " 前送出・" + leftTxt(monthDue(subs[0].period, sDay)) + '</small></div><div class="list">' + subs.map((function(x) {
-  return '<button class="li" onclick="' + goMonth(x.dept, x.period) + '"><span class="mn"><span class="nm">' + esc(dn(x.dept) + ymLabel(x.period)) + "</span>" + '<span class="mt">' + (demoDept(x.dept) ? "每個人送自己負責的表" : "先檢查有沒有漏填，再送出您負責的表") + "</span></span>" + pill("na", "pen", "可以送審") + "</button>";
+  return '<button class="li" onclick="' + goMonth(x.dept, x.period) + '"><span class="mn"><span class="nm">' + esc(dn(x.dept) + ymLabel(x.period)) + "</span>" + '<span class="mt">' + (demoDept(x.dept) ? "每個人送自己負責的表" : "月曆看過沒問題，就送出您負責的表") + "</span></span>" + pill("na", "pen", "可以送審") + "</button>";
  })).join("") + "</div>";
  if (!ehs && !mgr && done.length && !isDesk()) {
   h += '<div class="sec">今天已完成</div><div class="list">' + done.map((function(a) {
@@ -3412,7 +3430,7 @@ PAGES.home = function() {
  tl += tile("warn", "異常追蹤", "S.tk=null;go('track')", m.tracksOpen ? pill("ng", "", m.tracksOpen + " 件待改善") : "", "異常改善與結案");
  if (!ehs) {
   var d1 = m.depts.length === 1 ? m.depts[0].id : "";
-  if (d1 && demoDept(d1)) tl += tile("cal", "月曆", goMonth(d1, t.slice(0, 7)), "", "本月每天的紀錄"); else tl += tile("cal", "月曆・補填", d1 ? goMonth(d1, t.slice(0, 7)) : "go('months')", "", d1 ? "本月每天的紀錄，漏填的點日期補" : "選部門看月曆、補填");
+  if (d1 && demoDept(d1)) tl += tile("cal", "月曆", goMonth(d1, t.slice(0, 7)), "", "本月每天的紀錄"); else tl += tile("cal", "月曆・補填", d1 ? goMonth(d1, t.slice(0, 7)) : "go('months')", "", d1 ? "本月每天的紀錄，點日期可以補填" : "選部門看月曆、補填");
  }
  if (window.sfTiles) tl += sfTiles(m);
  tl += tile("review", "月結紀錄", "go('months')");
@@ -3609,13 +3627,13 @@ function bfButton(v) {
  })).filter((function(d, i, a) {
   return a.indexOf(d) === i;
  }));
- return '<div class="card bfc"><div class="mr"><b>漏填 ' + list.length + ' 張</b><span class="muted">' + days.length + " 天：" + esc(days.slice(0, 6).map(md).join("、") + (days.length > 6 ? "…" : "")) + "</span></div>" + '<button class="btn" onclick="bfStart()">' + ic("pen", 20, 2.4) + "一次補填全部（" + list.length + " 張）</button>" + '<div class="muted sm2">一張一張帶出，送出後自動跳下一張；那天沒上班就按「今日無作業」。</div></div>';
+ return '<div class="card bfc"><div class="mr"><b>沒紀錄 ' + list.length + ' 張</b><span class="muted">' + days.length + " 天：" + esc(days.slice(0, 6).map(md).join("、") + (days.length > 6 ? "…" : "")) + "</span></div>" + '<button class="btn ghost" onclick="bfStart()">' + ic("pen", 20, 2.4) + "一次補填（" + list.length + " 張）</button>" + '<div class="muted sm2">沒運作的日子不用補。有做檢查、忘了記的才補：一張一張帶出，那天沒運作就按「跳過這張」。</div></div>';
 }
 
 function bfStart() {
  var v = S.view, list = bfCollect(v);
  if (!list.length) return;
- if (!confirm("要補填 " + list.length + " 張嗎？會一張一張帶出，送出後自動跳下一張。\n\n請確認這些天確實有做檢查；沒上班的那天按「今日無作業」。")) return;
+ if (!confirm("要補填 " + list.length + " 張嗎？會一張一張帶出，送出後自動跳下一張。\n\n只補有做檢查的日子；那天沒運作就按「跳過這張」。")) return;
  bfSet({
   dept: v.dept,
   period: v.period,
