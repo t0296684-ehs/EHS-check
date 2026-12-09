@@ -1685,6 +1685,36 @@ PLAT_PAGES.consCase = function() {
  }));
 };
 
+function cnDocStateBox(d) {
+ var s = d.docState;
+ if (!s) return "";
+ var box = function(st, icon, t, m) {
+  return '<div class="box ' + st + '" id="cnDocSt"><div class="r">' + ic(icon, 22) + '<div class="bt"><b>' + t + '</b><div class="m">' + m + "</div></div></div></div>";
+ };
+ if (s.state === "making") return box("info", "info", "文件產生中，請稍候", (s.left ? "許可證還有 " + s.left + " 張在產生（共 " + s.total + " 張）。" : "核准文件與許可證產生中。") + "產完會自動寄通知信給廠商、承辦和環安衛，不用重按核准。");
+ if (s.state === "sending") return box("info", "info", "文件通知信寄送中（已寄 " + s.sent + "／" + s.n + " 封）", "公司信箱每 2 分鐘寄一次，附件多時一封要 2～3 分鐘。");
+ if (s.state === "failed") return box("warn", "warn", "通知信有寄送失敗", "已寄 " + s.sent + "／" + s.n + " 封。請通知系統管理處理。");
+ return box("ok", "check", "文件通知信已寄出" + (s.at ? "（" + esc(s.at) + "）" : ""), "廠商、承辦和環安衛都已寄出核准通知與文件。");
+}
+
+function cnDocState(d) {
+ clearTimeout(S.cnDocT);
+ var s = d.docState;
+ if (s && (s.state === "making" || s.state === "sending")) S.cnDocT = setTimeout((function() {
+  if (S.page !== "consCase" || !S.cnD || S.cnD.id !== d.id) return;
+  api("consDetail", {
+   id: d.id
+  }).then((function(d2) {
+   if (S.page !== "consCase" || !S.cnD || S.cnD.id !== d.id) return;
+   var el = $("cnDocSt");
+   if (el) el.outerHTML = cnDocStateBox(d2) || "";
+   S.cnD.docState = d2.docState;
+   cnDocState(d2);
+  })).catch((function() {}));
+ }), 3e4);
+ return cnDocStateBox(d);
+}
+
 function cnCaseStaff(d) {
  var v = d.vendorInfo, tel = String(v.phone || "").replace(/[^\d+#]/g, ""), stel = String(d.supPhone || "").replace(/[^\d+#]/g, "");
  var row = function(k, x) {
@@ -1693,6 +1723,7 @@ function cnCaseStaff(d) {
  var h = '<div class="card">' + row("案件", d.id) + '<div class="kv"><span>狀態</span><b>' + pill(CN_ST_PILL[d.status] || "na", "", d.status) + "</b></div>" + row("廠商", d.vendor) + row("工程", d.work) + row("區域", d.area) + row("共同作業", d.joint === "是" ? "有（開工前召開協議組織會議）" : d.joint === "否" ? "無" : "") + row("期間", d.start + " ～ " + d.end) + row("特殊作業", d.spec + (d.hot ? "（" + d.hot + "）" : "")) + row("可能狀況", d.situ) + row("環境危害", d.env) + row("承辦", d.handler) + row("提交", d.submitted ? d.submitted.slice(5) + "　" + d.submittedBy : "") + row("備註", v.commit ? String(d.note || "").replace(/[；;，,]?\s*廠商表示建檔時已提交承諾書（環安衛尚未確認）/, "") : d.note) + (d.late ? cnStCard("warn", "", esc(d.late)) : "") + "</div>";
  if (d.canSign || d.canSubmit) h = '<div class="box info" id="cnMyTurn"><div class="r">' + ic("pen", 22) + '<div class="bt"><b>' + (d.canSign ? "輪到您：承辦人員簽名" : "輪到您：提交審核") + '</b><div class="m">' + "看過下面的資料，在最下面勾「我已確認上述資料無誤」，再按畫面底部的「" + (d.canSign ? "簽名並提交審核" : "提交審核") + "」。" + (d.canSign ? "會直接用您在 App 存好的簽名，不用再手寫。" : "") + (d.workers.length - d.wSigned ? "<br>施工人員還有 " + (d.workers.length - d.wSigned) + " 位沒簽：您先簽好，等他們全部簽完系統會自動送環安衛審核。" : "") + '</div><button class="btn sm" style="margin-top:8px" onclick="cnGoOk()">前往簽名</button></div></div></div>' + h;
  h += cnProgress(d);
+ h += cnDocState(d);
  h += cnSiteHtml(d);
  if (d.canReview || d.canPmReview && (d.permits || []).some((function(x) {
   return x.status === "待審核";
