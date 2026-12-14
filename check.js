@@ -723,12 +723,17 @@ function bcSend() {
  }));
 }
 
+function tkSet(r) {
+ S.tk = r;
+ S.me.tracksOpen = r.open.filter((function(x) {
+  return x.state === "待改善";
+ })).length;
+ S.me.tracksConfirm = (r.confirm || []).length;
+ return r;
+}
+
 function tkLoad() {
- return apiR("tracks", {}).then((function(r) {
-  S.tk = r;
-  S.me.tracksOpen = r.open.length;
-  return r;
- }));
+ return apiR("tracks", {}).then(tkSet);
 }
 
 function prevDefects(a) {
@@ -760,8 +765,7 @@ function tkPlan(id, v) {
   id,
   plan: v
  }).then((function(r) {
-  S.tk = r;
-  S.me.tracksOpen = r.open.length;
+  tkSet(r);
   toast("已排定預定完成日 " + md(v), "ok", 2500);
   keepY(render);
  })).catch((function(e) {
@@ -799,13 +803,26 @@ PAGES.track = function() {
  }
  var tab = S.arg.tab || "open", list = tab === "open" ? S.tk.open : S.tk.closed, multi = S.me.depts.length > 1 || isEhs();
  var h = '<div class="seg2" role="tablist"><button class="' + (tab === "open" ? "on" : "") + '" onclick="S.arg.tab=\'open\';render()">待改善 ' + S.tk.open.length + "</button>" + '<button class="' + (tab === "closed" ? "on" : "") + '" onclick="S.arg.tab=\'closed\';render()">已結案 ' + S.tk.closed.length + "</button></div>";
- if (tab === "open") h += '<div class="muted upnote">檢點時打了「異常」的項目會自動列在這裡。改善好了，點「填寫改善」寫處理方式就能結案。同一個項目還沒結案前再異常，會記在同一件。</div>';
+ if (tab === "open") h += '<div class="muted upnote">檢點時打了「異常」的項目會自動列在這裡。改善好了，點「填寫改善」寫處理方式、附改善後照片，送單位負責人確認後結案。同一個項目還沒結案前再異常，會記在同一件。</div>';
+ var cf = S.tk.confirm || [];
+ if (tab === "open" && cf.length) {
+  h += '<div class="box info"><div class="r">' + ic("review", 22) + '<div class="bt"><b>' + esc("有 " + cf.length + " 件異常改善等您確認") + '</b><div class="m">' + esc("看改善措施和照片：改好了按「確認結案」，還沒改好按「退回重改」並寫原因。") + "</div></div></div></div>";
+  list = list.filter((function(x) {
+   return cf.indexOf(x.id) >= 0;
+  })).concat(list.filter((function(x) {
+   return cf.indexOf(x.id) < 0;
+  })));
+ }
  h += list.length ? list.map((function(x) {
-  var head = '<div class="tkh"><span class="nm">' + esc(tkTitle(x)) + "</span>" + (x.state === "已結案" ? pill("ok", "check", "已結案") : pill("ng", "warn", x.mark || "異常")) + "</div>";
+  var head = '<div class="tkh"><span class="nm">' + esc(tkTitle(x)) + "</span>" + (x.state === "已結案" ? pill("ok", "check", "已結案") : x.state === "待主管確認" ? pill("info", "clock", "待主管確認") : pill("ng", "warn", x.mark || "異常")) + "</div>";
   var body = '<div class="tki">' + esc(x.item.replace(/^\d+\.\s*/, "")) + "</div>" + (x.note ? '<div class="tkn">' + esc(x.note) + "</div>" : "") + '<span class="mt">' + esc((multi ? x.dept + "・" : "") + "發現：" + tkDates(x) + "・" + x.finder) + "</span>" + tkPhotos(x.photos, "異常照片");
-  if (x.state === "已結案") body += '<div class="tkf"><b>改善：</b>' + esc(x.fix) + '<span class="mt">' + esc(md(x.fixDate) + " 完成・" + x.fixer) + "</span>" + tkPhotos(x.fixPhotos, "改善照片") + "</div>"; else {
+  if (x.state === "已結案") body += '<div class="tkf"><b>改善：</b>' + esc(x.fix) + '<span class="mt">' + esc(md(x.fixDate) + " 完成・" + x.fixer + (x.conf ? "・" + x.conf + " 確認" : "")) + "</span>" + tkPhotos(x.fixPhotos, "改善照片") + "</div>"; else if (x.state === "待主管確認") {
+   body += '<div class="tkf"><b>改善：</b>' + esc(x.fix) + '<span class="mt">' + esc(md(x.fixDate) + " 完成・" + x.fixer + " 回報") + "</span>" + tkPhotos(x.fixPhotos, "改善照片") + "</div>";
+   if (x.can && S.tkBack === x.id) body += '<label class="nl req" for="tkWhy">退回原因（哪裡還沒改好、要補什麼）</label><textarea id="tkWhy" class="note plain" oninput="S.tkWhy=this.value">' + esc(S.tkWhy || "") + "</textarea>" + '<div class="flact"><button class="btn sm redline" onclick="tkConfirm(' + jsq(x.id) + ',false)">' + ic("ret", 18, 2.4) + '確定退回</button><button class="btn ghost sm" onclick="S.tkBack=null;keepY(render)">取消</button></div>'; else if (x.can) body += '<div class="flact"><button class="btn sm" onclick="tkConfirm(' + jsq(x.id) + ',true)">' + ic("check", 18, 2.8) + "確認結案</button>" + '<button class="btn line sm" onclick="S.tkBack=' + jsq(x.id) + ";S.tkWhy='';keepY(render)\">" + ic("ret", 18, 2.4) + "退回重改</button></div>"; else body += '<span class="mt inf">' + esc("已回報改善，等單位負責人確認後結案") + "</span>";
+  } else {
+   if (x.back) body += '<div class="box err"><div class="r">' + ic("ret", 20) + '<div class="bt"><b>' + esc("主管退回") + '</b><div class="m">' + esc(x.back) + "</div></div></div></div>";
    if (isEhs() || mgrOf(x.dept)) body += '<div class="tkp"><label class="nl" for="pl_' + esc(x.id) + '">預定完成日（主管排定，印在檢點表上）</label>' + '<input type="date" id="pl_' + esc(x.id) + '" class="field" value="' + esc(x.plan || "") + '" min="' + esc(x.dates[0] || today()) + '" onchange="tkPlan(' + jsq(x.id) + ',this.value)"></div>'; else body += '<span class="mt">' + esc(x.plan ? "預定 " + md(x.plan) + " 前完成改善" : "預定完成日：等單位負責人排定") + "</span>";
-   body += '<button class="btn line sm" onclick="go(\'trackFix\',{id:' + jsq(x.id) + '})">' + ic("pen", 18) + "填寫改善</button>";
+   body += '<button class="btn line sm" onclick="go(\'trackFix\',{id:' + jsq(x.id) + '})">' + ic("pen", 18) + (x.back ? "重新填寫改善" : "填寫改善") + "</button>";
   }
   return '<div class="card tk">' + head + body + "</div>";
  })).join("") : '<div class="empty">' + (tab === "open" ? "目前沒有待改善的異常" : "最近 90 天沒有結案的紀錄") + "</div>";
@@ -814,19 +831,19 @@ PAGES.track = function() {
 
 PAGES.trackFix = function() {
  var x = S.tk && S.tk.open.filter((function(y) {
-  return y.id === S.arg.id;
+  return y.id === S.arg.id && y.state === "待改善";
  }))[0];
  if (!x) return back();
  setTitle("填寫改善");
  if (!S.tf || S.tf.id !== x.id) S.tf = {
   id: x.id,
-  fix: "",
+  fix: x.back ? x.fix || "" : "",
   date: today(),
   pics: []
  };
  var tf = S.tf, first = x.dates[0] || today();
  var h = '<div class="card tk"><div class="tkh"><span class="nm">' + esc(tkTitle(x)) + "</span>" + pill("ng", "warn", x.mark || "異常") + "</div>" + '<div class="tki">' + esc(x.item.replace(/^\d+\.\s*/, "")) + "</div>" + (x.note ? '<div class="tkn">' + esc(x.note) + "</div>" : "") + '<span class="mt">' + esc("發現：" + tkDates(x) + "・" + x.finder) + "</span>" + tkPhotos(x.photos, "異常照片") + "</div>";
- h += '<div class="card ev"><label class="nl req" for="tfFix">改善措施（做了什麼處理）</label>' + '<textarea id="tfFix" class="note plain" placeholder="例：已更換洗眼器加壓閥，試水壓正常" oninput="S.tf.fix=this.value;tfBar()">' + esc(tf.fix) + '</textarea><div class="hint nbad" id="tfWhy" hidden></div>' + '<label class="nl" for="tfDate">改善完成日期</label><input type="date" id="tfDate" class="field" value="' + esc(tf.date) + '" min="' + esc(first) + '" max="' + today() + '" onchange="S.tf.date=this.value">' + '<label class="nl' + (x.form === "PATROL" ? " req" : "") + '">改善後照片' + (x.form === "PATROL" ? "（現場巡視缺失要附，會放進查核紀錄附頁）" : "（選填）") + '</label><div class="pics">' + tf.pics.map((function(p, i) {
+ h += '<div class="card ev"><label class="nl req" for="tfFix">改善措施（做了什麼處理）</label>' + '<textarea id="tfFix" class="note plain" placeholder="例：已更換洗眼器加壓閥，試水壓正常" oninput="S.tf.fix=this.value;tfBar()">' + esc(tf.fix) + '</textarea><div class="hint nbad" id="tfWhy" hidden></div>' + '<label class="nl" for="tfDate">改善完成日期</label><input type="date" id="tfDate" class="field" value="' + esc(tf.date) + '" min="' + esc(first) + '" max="' + today() + '" onchange="S.tf.date=this.value">' + (x.back ? '<div class="box err"><div class="r">' + ic("ret", 20) + '<div class="bt"><b>' + esc("主管退回") + '</b><div class="m">' + esc(x.back) + "</div></div></div></div>" : "") + '<label class="nl req">改善後照片（修好的樣子；拍不到的，拍維修單或改善後的檢點紀錄）</label><div class="pics">' + tf.pics.map((function(p, i) {
   return '<div class="pic"><img src="' + esc(p.t) + '" alt="改善照片 ' + (i + 1) + '"><button class="px" aria-label="移除這張" onclick="S.tf.pics.splice(' + i + ',1);keepY(render)">' + ic("x", 16, 3) + "</button></div>";
  })).join("") + (tf.pics.length < 3 ? '<label class="pic add">' + ic("plus", 26, 2.6) + '<span>拍照／選照片</span><input type="file" accept="image/*" hidden onchange="tfPick(this)"></label>' : "") + "</div></div>";
  $("app").innerHTML = h;
@@ -838,7 +855,7 @@ function tfBar() {
  var n = String(S.tf.fix || "").replace(/\s/g, "").length, x = S.tk.open.filter((function(y) {
   return y.id === S.tf.id;
  }))[0];
- var pic = !(x && x.form === "PATROL") || S.tf.pics.length > 0, w = n ? txtWhy(S.tf.fix, {
+ var pic = S.tf.pics.length > 0, w = n ? txtWhy(S.tf.fix, {
   min: 5,
   want: "請寫做了什麼處理（例：更換了什麼、調整了什麼）"
  }) : "", go_ = n >= 5 && !w && pic;
@@ -847,7 +864,34 @@ function tfBar() {
   el.textContent = w;
   el.hidden = !w;
  }
- bar('<button class="btn"' + (go_ ? "" : " disabled") + ' onclick="tfSave()">' + ic("check", 22, 2.8) + (go_ ? "改善完成，結案" : n < 5 ? "寫好改善措施就能結案（至少 5 個字）" : w ? "改善措施要寫清楚才能結案" : "附上改善後照片就能結案") + "</button>");
+ var self = !!(x && x.can);
+ bar('<button class="btn"' + (go_ ? "" : " disabled") + ' onclick="tfSave()">' + ic("check", 22, 2.8) + (go_ ? self ? "改善完成，結案" : "送單位負責人確認" : n < 5 ? "先寫改善措施（至少 5 個字）" : w ? "改善措施要寫清楚" : "再附改善後照片") + "</button>");
+}
+
+function tkConfirm(id, ok) {
+ var why = String(S.tkWhy || "").trim();
+ if (!ok && why.replace(/\s/g, "").length < 2) return toast("請寫退回原因（哪裡還沒改好、要補什麼）", "err", 3500);
+ if (!navigator.onLine) return toast("沒有網路，確認要連上網路", "err", 3500);
+ busyOn(ok ? "確認結案中…" : "退回中…");
+ api("trackConfirm", {
+  id,
+  ok,
+  why
+ }).then((function(r) {
+  busyOff();
+  tkSet(r);
+  S.tkBack = null;
+  S.tkWhy = "";
+  toast(ok ? "系統已收到：已確認結案" : "系統已收到：已退回，填寫的人會收到通知", "ok", 3e3);
+  keepY(render);
+ })).catch((function(e) {
+  busyOff();
+  toast(esc(e.message), "err", 4500);
+  if (/^這件/.test(e.message)) {
+   S.tk = null;
+   render();
+  }
+ }));
 }
 
 function tfPick(inp) {
@@ -875,7 +919,7 @@ function tfSave() {
  var tf = S.tf;
  if (!navigator.onLine) return toast("沒有網路，結案要連上網路", "err", 3500);
  if (!tf.date || tf.date > today()) return toast("改善完成日期不能是未來", "err");
- busyOn("結案中…");
+ busyOn("送出中…");
  api("trackClose", {
   id: tf.id,
   fix: tf.fix,
@@ -885,10 +929,9 @@ function tfSave() {
   }))
  }).then((function(r) {
   busyOff();
-  S.tk = r;
-  S.me.tracksOpen = r.open.length;
+  tkSet(r);
   S.tf = null;
-  toast("已結案", "ok", 2500);
+  toast(r.last === "已結案" ? "系統已收到：已結案" : "系統已收到：已送單位負責人確認，確認後結案", "ok", 3500);
   back();
  })).catch((function(e) {
   busyOff();
@@ -3712,7 +3755,7 @@ function rvIssues(v) {
      if (nt && g.notes.indexOf(nt) < 0) g.notes.push(nt);
      var t = tOf(x.form, "", it.seq, v.period + "-" + pad(d));
      if (t) {
-      if (!g.t || t.st === "待改善") g.t = t;
+      if (!g.t || t.st !== "已結案") g.t = t;
       used[t.id] = 1;
      }
     }));
@@ -3767,12 +3810,12 @@ function rvIssues(v) {
   S.view = sv;
  }
  trk.forEach((function(t) {
-  if (!used[t.id] && t.st === "待改善" && !t.dates.split(",").some((function(d) {
+  if (!used[t.id] && (t.st === "待改善" || t.st === "待主管確認") && !t.dates.split(",").some((function(d) {
    return d.slice(0, 7) === v.period;
   }))) o.old.push(t);
  }));
  o.open = o.bad.filter((function(g) {
-  return g.t && g.t.st === "待改善";
+  return g.t && (g.t.st === "待改善" || g.t.st === "待主管確認");
  })).length + o.old.length;
  return o;
 }
@@ -3799,6 +3842,7 @@ function rvFix(t) {
  if (!t) return "";
  if (t.st === "已結案") return '<div class="rvfx ok">' + ic("check", 16, 3) + "<span><b>已改善</b>" + esc((t.fixDate ? " " + md(t.fixDate) : "") + (t.fixBy ? " " + t.fixBy : "") + (t.fix ? "：" + t.fix : "")) + "</span></div>";
  if (t.st === "待改善") return '<div class="rvfx ng">' + ic("warn", 16, 2.6) + "<span><b>還沒改善</b>" + esc(t.due ? "・預定 " + md(t.due) + " 完成" : "") + "</span></div>";
+ if (t.st === "待主管確認") return '<div class="rvfx">' + ic("clock", 16, 2.6) + "<span><b>已回報改善，待主管確認</b>" + esc((t.fixDate ? " " + md(t.fixDate) : "") + (t.fixBy ? " " + t.fixBy : "") + (t.fix ? "：" + t.fix : "")) + "</span></div>";
  return '<div class="rvfx">' + esc(t.st) + "</div>";
 }
 

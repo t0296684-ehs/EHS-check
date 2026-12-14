@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.57.8";
+var APP_VERSION = "0.57.9";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
@@ -3077,11 +3077,18 @@ PAGES.home = function() {
    eduTask = null;
   }
  }
+ if (m.tracksConfirm) tasks.unshift({
+  tag: "異常追蹤",
+  title: "有 " + m.tracksConfirm + " 件異常改善等您確認",
+  meta: "看改善措施和照片，確認結案或退回重改",
+  btn: "去確認",
+  on: "S.tk=null;go('track')"
+ });
  if (!ehs && m.tracksOpen) tasks.push({
   red: true,
   tag: "異常追蹤",
   title: "有 " + m.tracksOpen + " 件異常待改善",
-  meta: "改善好了填寫處理方式就能結案",
+  meta: "改善好了寫處理方式、附照片，送單位負責人確認",
   btn: "去處理",
   on: "S.tk=null;go('track')"
  });

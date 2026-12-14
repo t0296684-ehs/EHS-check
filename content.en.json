@@ -1,5 +1,5 @@
 {
- "version": "0.57.8",
+ "version": "0.57.9",
  "chapters": [
   {
    "no": 1,
@@ -362,7 +362,7 @@
     {
      "no": "2-9",
      "title": "Issue tracking (corrective actions)",
-     "lead": "Items marked \"Abnormal\" move to \"Issue tracking\" automatically. An issue closes only when you record how it was fixed.",
+     "lead": "Items marked \"abnormal\" go to \"Issue tracking\" automatically. When fixed, write what was done and attach a photo after the fix; it closes after the unit head confirms.",
      "shots": [
       [
        "30_異常附照片",
@@ -374,14 +374,15 @@
       ],
       [
        "32_填寫改善",
-       "Record the fix and close"
+       "Record the fix and attach a photo"
       ]
      ],
      "steps": [
       "When an item is marked <b>\"abnormal\"</b>, besides the note you can tap <b>\"Add photo (optional)\"</b> to take a photo or pick one already on your phone.",
       "After submitting, the item appears in <b>\"Issue tracking\"</b> (red box on Home; the supervisor is notified). If it happens again before being fixed, it is added to the same issue, not duplicated.",
-      "When fixed, tap <b>\"Record fix\"</b> in \"Issue tracking\": write the <b>corrective action</b>, choose the <b>date fixed</b>, and add a photo after the fix (required for site inspection findings).",
-      "Tap <b>\"Fixed — close\"</b>; the person who found it and the supervisor are notified."
+      "When fixed, tap <b>\"Fill in fix\"</b> in \"Issue tracking\": write <b>what was done</b>, pick the <b>date</b>, and attach a <b>photo after the fix</b> (how it looks now; if you cannot photograph it, take a photo of the repair slip or the check record after the fix).",
+      "Tap <b>\"Send to unit head to confirm\"</b>. It closes only when the unit head checks the photo and taps <b>\"Confirm close\"</b>; if it is not fixed yet, they tap <b>\"Return for rework\"</b> with a reason. Fix it and fill it in again.",
+      "<b>Unit heads</b>: the home page shows \"N fixes waiting for your confirmation\"; fixes you fill in yourself close directly. Who found, reported, returned and confirmed, and when, is all recorded. The monthly PDF prints who confirmed each fix, and cases with photos get a \"Check defect photos\" page."
      ],
      "tip": "If you marked \"Abnormal\" by mistake, change it back to OK the same day and resend; the issue is cancelled automatically.",
      "warn": false
@@ -1159,7 +1160,7 @@
   ],
   [
    "Must every issue be closed?",
-   "Yes. It stays in \"Issue tracking\" until a corrective action is recorded; supervisors and EHS see how many are open."
+   "Yes. An issue stays in \"Issue tracking\" until the fix is filled in with a photo and confirmed by the unit head; unit heads and EHS can see how many are still open."
   ],
   [
    "(EHS) Nobody can see the name list, or data suddenly will not load?",

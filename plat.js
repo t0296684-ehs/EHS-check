@@ -1,4 +1,4 @@
-var PLAT_VER = "0.57.8";
+var PLAT_VER = "0.57.9";
 
 function platHeal() {
  try {
@@ -5135,7 +5135,7 @@ function drawSide() {
   if (mgr && !ehs) h += sItem("vendor", "pdf", "登錄廠商檢查", "S.vd=null;go('vendor',{},true)");
   if (!ehs && !mgr && (m.claimable || []).length) h += sItem("claim", "plus", "申請表單", "go('claim',{},true)");
   if (!ehs && dd.length) h += sItem("share", "chat", "請人代填", "go('shareMake',{},true)");
-  h += sItem("track", "warn", "異常追蹤", "S.tk=null;go('track',{},true)", m.tracksOpen || 0);
+  h += sItem("track", "warn", "異常追蹤", "S.tk=null;go('track',{},true)", (m.tracksOpen || 0) + (m.tracksConfirm || 0));
   if (ehs) h += sItem("bc", "bell", "廣播", "S.bc=null;go('bc',{},true)");
   if (ehs) h += sItem("exportData", "pdf", "匯出與補發", "go('exportData',{},true)");
  }
