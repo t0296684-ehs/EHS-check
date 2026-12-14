@@ -1,5 +1,5 @@
 {
- "version": "0.57.7",
+ "version": "0.57.8",
  "chapters": [
   {
    "no": 1,
@@ -551,7 +551,8 @@
      "steps": [
       "On Home under \"To do\" tap <b>\"View PDF and archive\"</b>.",
       "Tap <b>\"Open PDF\"</b> to check; if fine tap <b>\"Approve and archive\"</b>, otherwise return it.",
-      "PDFs are saved to Drive and the NAS automatically."
+      "PDFs are saved to Drive and the NAS automatically.",
+      "Menu <b>\"Inspection flow\"</b>: one line per section with 6 fixed steps (submit → supervisor review → EHS approval → make PDF → archive mail → save to NAS). See where each line stops and who it is waiting for; grouped by unit, and you get one summary mail when the whole unit is archived."
      ],
      "tip": "",
      "warn": false

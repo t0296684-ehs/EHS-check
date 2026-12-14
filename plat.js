@@ -1,4 +1,4 @@
-var PLAT_VER = "0.57.7";
+var PLAT_VER = "0.57.8";
 
 function platHeal() {
  try {
@@ -4697,7 +4697,7 @@ function meetJoinDone() {
  }));
 }
 
-var DEV_READ = [ "me", "rxCheck", "chemList", "overview", "notices", "dayView", "monthView", "packages", "tracks", "photoGet", "getPdf", "team", "nextList", "eduList", "eduGet", "eduFile", "eduHours", "consCases", "consHome", "consDetail", "consVendors", "envMe", "envMonth", "ping", "meetHome", "meetState", "meetList", "meetDeck", "meetChecks", "supportMine", "supportPic", "supportAll", "xeMine", "xeAll" ];
+var DEV_READ = [ "me", "rxCheck", "ehsFlow", "chemList", "overview", "notices", "dayView", "monthView", "packages", "tracks", "photoGet", "getPdf", "team", "nextList", "eduList", "eduGet", "eduFile", "eduHours", "consCases", "consHome", "consDetail", "consVendors", "envMe", "envMonth", "ping", "meetHome", "meetState", "meetList", "meetDeck", "meetChecks", "supportMine", "supportPic", "supportAll", "xeMine", "xeAll" ];
 
 var DEV_SELF = [ "bootstrap", "devLogs" ];
 
@@ -5126,7 +5126,10 @@ function drawSide() {
   if (!ehs) {
    var d1 = m.depts.length === 1 ? m.depts[0].id : "";
    h += sItem("month", "cal", demoDept(d1) ? "月曆" : "月曆・補填", d1 ? "go('month',{dept:" + JSON.stringify(d1) + ",period:" + JSON.stringify(t.slice(0, 7)) + "},true)" : "go('months',{},true)");
-  } else h += sItem("month", "cal", "月結紀錄", "go('months',{},true)");
+  } else {
+   h += sItem("flow", "swap", "檢點流程", "S.flowPer=null;go('flow',{},true)");
+   h += sItem("month", "cal", "月結紀錄", "go('months',{},true)");
+  }
   if (mgr || ehs) h += sItem("review", "review", "審核", "go('packages',{},true)", m.pendingReview || 0);
   if (mgr || ehs) h += sItem("team", "swap", "部門管理", "S.team=null;go('team',{},true)");
   if (mgr && !ehs) h += sItem("vendor", "pdf", "登錄廠商檢查", "S.vd=null;go('vendor',{},true)");

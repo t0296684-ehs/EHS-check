@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.57.7";
+var APP_VERSION = "0.57.8";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
@@ -3444,6 +3444,7 @@ PAGES.home = function() {
    return '<button class="li" onclick="openFill(' + jsq(a.key) + ')">' + dot + '<span class="mn"><span class="nm">' + esc(dn(a.dept) + F(a.form).name) + "</span>" + st + "</span></button>";
   })).join("") + "</div>";
  }
+ if (ehs && window.flowHomeHtml) h += flowHomeHtml();
  if (mgr || ehs) h += overviewHtml();
  var tl = "";
  if (!ehs) m.depts.forEach((function(d) {
@@ -3471,6 +3472,7 @@ PAGES.home = function() {
   }));
  }))) tl += tile("chat", "請人代填", "go('shareMake')", "", "休假時分享給同事代填");
  if (!ehs && !mgr && m.claimable.length) tl += tile("plus", "申請表單", "go('claim')", "", "想多負責本課其他表或設備");
+ if (ehs) tl += tile("swap", "檢點流程", "S.flowPer=null;go('flow')", "", "每一課送審、歸檔、寄信、存檔走到哪");
  if (mgr || ehs) tl += tile("review", "審核紀錄", "go('packages')");
  if (mgr || ehs) tl += tile("swap", "部門管理", "S.team=null;go('team')", "", "人員、表單、設備與負責人");
  if (mgr && !ehs) tl += tile("pdf", "登錄廠商檢查", "S.vd=null;go('vendor')", "", "廠商報告交給您時，一次登錄多台設備");
