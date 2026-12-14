@@ -1,5 +1,5 @@
 {
- "version": "0.57.6",
+ "version": "0.57.7",
  "chapters": [
   {
    "no": 1,
@@ -1126,7 +1126,7 @@
   ],
   [
    "Can I fill in without a network?",
-   "Yes. It is saved on the phone and shows \"waiting to upload\"; it uploads automatically when online and will not be lost."
+   "Yes. After you send, it is saved on the phone and uploaded automatically when online, so it will not be lost. It is uploaded only when you see <b>\"Received by the system… You can close the App now\"</b>; if not, the screen says <b>\"Upload not finished\"</b> with the reason (for example, no internet), the home screen shows \"Waiting to upload\", and it uploads by itself once online. No need to fill it in again."
   ],
   [
    "Made a mistake?",

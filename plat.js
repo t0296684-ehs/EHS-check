@@ -1,4 +1,4 @@
-var PLAT_VER = "0.57.6";
+var PLAT_VER = "0.57.7";
 
 function platHeal() {
  try {
@@ -4697,7 +4697,7 @@ function meetJoinDone() {
  }));
 }
 
-var DEV_READ = [ "me", "chemList", "overview", "notices", "dayView", "monthView", "packages", "tracks", "photoGet", "getPdf", "team", "nextList", "eduList", "eduGet", "eduFile", "eduHours", "consCases", "consHome", "consDetail", "consVendors", "envMe", "envMonth", "ping", "meetHome", "meetState", "meetList", "meetDeck", "meetChecks", "supportMine", "supportPic", "supportAll", "xeMine", "xeAll" ];
+var DEV_READ = [ "me", "rxCheck", "chemList", "overview", "notices", "dayView", "monthView", "packages", "tracks", "photoGet", "getPdf", "team", "nextList", "eduList", "eduGet", "eduFile", "eduHours", "consCases", "consHome", "consDetail", "consVendors", "envMe", "envMonth", "ping", "meetHome", "meetState", "meetList", "meetDeck", "meetChecks", "supportMine", "supportPic", "supportAll", "xeMine", "xeAll" ];
 
 var DEV_SELF = [ "bootstrap", "devLogs" ];
 

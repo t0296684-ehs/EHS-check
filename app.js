@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.57.6";
+var APP_VERSION = "0.57.7";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
@@ -382,7 +382,7 @@ function api(action, body, opt) {
   })).catch((function(e) {
    if (e.biz || i >= waits.length + (e.server ? 2 : 0)) throw e;
    if (i >= waits.length) waits.push(15e3);
-   if (i === 0 && !opt.quiet) toast(e.server ? "系統忙碌，自動重試中，請不要關閉畫面…" : "連線不穩，自動重試中…", "", e.server ? 4e3 : 2e3);
+   if (i === 0 && !opt.quiet) toast(e.server ? "系統處理中，自動再送一次，請不要關閉畫面…" : "連線不穩，自動重試中…", "", e.server ? 4e3 : 2e3);
    var w = waits[i++];
    return new Promise((function(res) {
     setTimeout(res, w);
@@ -818,7 +818,17 @@ function obIsMonth(j) {
  return !!(j && OB_MONTH[j.action]);
 }
 
+function upWhy(e) {
+ var m = String(e && e.message || "");
+ if (!navigator.onLine) return "手機沒有連上網路";
+ if (e && e.update) return "App 要先更新到新版";
+ if (/HTTP 5\d\d|Google 暫時無法開啟/.test(m)) return "Google 伺服器暫時沒有回應";
+ if (/HTTP 4\d\d/.test(m)) return "連不到系統（" + m + "）";
+ return "網路訊號不好，連不上系統";
+}
+
 function obSend(action, body, meta) {
+ S.obLast = null;
  if (S.dev) return api(action, body);
  var job = Object.assign({
   id: newId(),
@@ -829,6 +839,10 @@ function obSend(action, body, meta) {
   created: Date.now(),
   status: "pending"
  }, meta || {});
+ S.obLast = {
+  id: job.id,
+  action
+ };
  return obPut(job).then((function() {
   (S.outbox = S.outbox || []).push(job);
   if (!navigator.onLine || !gasUrl()) return {
@@ -1100,7 +1114,7 @@ function flush() {
  }
  S.flushing = true;
  if (S.page === "home") render();
- var sent = 0, failed = 0, relogin = "", revised = 0, taken = [], queued = 0, mdone = 0, run = [];
+ var sent = 0, failed = 0, relogin = "", revised = 0, taken = [], queued = 0, mdone = 0, run = [], netFail = [], okIds = [];
  return obAll().then((function(jobs) {
   var stale = jobs.filter((function(j) {
    return j.status === "error" && TAKEN_RE.test(j.message || "");
@@ -1152,6 +1166,7 @@ function flush() {
     return obDel(j.id);
    }
    sent++;
+   okIds.push(j.id);
    if (r && r.queued) queued++;
    if (j.action === "envSubmit" && window.envSentOk) envSentOk(j);
    if (!j.action || j.action === "submitCheck") sentAdd(j);
@@ -1281,8 +1296,12 @@ function flush() {
    stop = true;
    clearTimeout(flushTimer);
    flushTimer = setTimeout(flush, 6e4);
+   j.why = upWhy(e);
+   S.upErr = j.why;
+   netFail.push(j.id);
    obSettle(j.id, true, {
-    queued: true
+    queued: true,
+    why: j.why
    }, true);
    return obPut(j);
   }
@@ -1290,11 +1309,18 @@ function flush() {
   S.flushing = false;
   obWaitQueued(run);
   if (relogin) return kickToLogin(relogin);
-  if (queued) {
-   S.ibAt = 0;
-   toast("系統已收到 " + queued + " 張，整理好會通知你。可以先去工作", "ok", 4e3);
-  } else if (sent) toast(sent === 1 && S.sentMsg ? S.sentMsg : "已上傳 " + sent + " 筆檢點", "ok", S.sentMsg ? 3500 : undefined);
-  S.sentMsg = null;
+  var mine = S.upWatch || {}, ids = Object.keys(mine).filter((function(id) {
+   return run.indexOf(id) >= 0;
+  }));
+  var bad1 = netFail.length ? ids.filter((function(id) {
+   return okIds.indexOf(id) < 0;
+  })) : [];
+  if (queued) S.ibAt = 0;
+  if (bad1.length) toast("上傳沒完成：" + (S.upErr || "網路訊號不好") + "。剛填的已存在這支手機，不會不見；" + (navigator.onLine ? "一分鐘後自動再送" : "連上網路打開 App 會自動上傳") + "，不用重填" + (sent ? "（另外 " + sent + " 張系統已收到）" : ""), "err", 8e3); else if (sent) toast((sent === 1 && S.sentMsg && ids.length === 1 ? "系統已收到：" + S.sentMsg : "系統已收到 " + sent + " 張" + (queued ? "，整理好會通知你" : "")) + "。可以關掉 App 了", "ok", 5e3);
+  ids.forEach((function(id) {
+   delete mine[id];
+  }));
+  if (!Object.keys(mine).length) S.sentMsg = null;
   if (revised) toast("表單改版了：原本的勾選已幫你帶入，請到首頁黃色提示補勾新增的項目", "", 6e3);
   if (sent || failed || revised || taken.length || mdone) refreshMe();
   if (sent) warmAfterSend();
@@ -1487,7 +1513,10 @@ function outboxBlock() {
   var msg = (pend.filter((function(j) {
    return j.message;
   }))[0] || {}).message;
-  var why = !navigator.onLine ? "等網路恢復" : S.flushing ? "上傳中…" : msg ? /新版本/.test(msg) ? "App 更新到新版後自動上傳" : /忙碌/.test(msg) ? "系統忙碌，會自動再試" : "沒連上，會自動再試" : "背景上傳中";
+  var jw = (pend.filter((function(j) {
+   return j.why;
+  }))[0] || {}).why;
+  var why = !navigator.onLine ? "上傳沒完成：手機沒有連上網路" : S.flushing ? "上傳中，請先不要關 App…" : msg ? /新版本/.test(msg) ? "App 更新到新版後自動上傳" : "上傳沒完成：" + (jw || "網路訊號不好") + "，會自動再送" : "上傳中，請先不要關 App…";
   var old = pend.filter((function(j) {
    return j.created && Date.now() - j.created > 2 * 864e5;
   })).length;

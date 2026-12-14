@@ -2728,12 +2728,10 @@ function submitFill() {
    return x.daily && x.due && !x.due.todayDone && !pendingFor(x, today());
   })).length;
   var msg = f.name + " " + md(body.date) + (body.date === today() && left ? "・今天還有 " + left + " 張" : "") + "（今天要改：再打開這張，改好重送）";
-  S.sentMsg = "已送出 " + msg;
-  if (nBad) {
-   msg += "；" + nBad + " 項異常已轉到「異常追蹤」";
-   S.sentMsg = "已送出 " + msg;
-  }
-  toast((navigator.onLine ? "已送出 " : "已存在手機，有網路自動上傳：") + msg, "ok", nBad ? 5e3 : 3500);
+  if (nBad) msg += "；" + nBad + " 項異常已轉到「異常追蹤」";
+  S.sentMsg = msg;
+  (S.upWatch = S.upWatch || {})[job.id] = 1;
+  if (navigator.onLine) toast("上傳中，請先不要關 App…（" + f.name + " " + md(body.date) + "）", "", 6e3); else toast("上傳沒完成：手機沒有連上網路。" + f.name + " " + md(body.date) + " 已存在這支手機，不會不見；連上網路打開 App 會自動上傳，不用重填", "err", 8e3);
   flush();
   todayAsk([ a.key ], body.date);
  })).catch((function(e) {
@@ -3384,7 +3382,7 @@ function submitMonth() {
   r = r || {
    monthId: v.monthId
   };
-  if (r.queued) return obQueuedBack("送審", S.page === "month");
+  if (r.queued) return obQueuedBack("送審", S.page === "month", r);
   S.mErr = null;
   toast("已鎖定送審", "ok");
   if (S.page !== "month") {
@@ -3531,7 +3529,7 @@ function doReview(action) {
   comment: cm
  }, obMon(v0, action === "approve" ? "核准" : "退回"))).then((function(r) {
   busyOff();
-  if (r && r.queued) return obQueuedBack(action === "approve" ? "核准" : "退回", revStill(v0));
+  if (r && r.queued) return obQueuedBack(action === "approve" ? "核准" : "退回", revStill(v0), r);
   toast(action === "approve" ? r && r.direct ? "已核准完成（不需環安衛審核）" : legacy ? "已核准，PDF 已產生" : "已核准 " + v0.who : "已退回", "ok", 3e3);
   if (revStill(v0)) {
    S.stack = [];
@@ -3558,16 +3556,49 @@ function doReview(action) {
 var BG_WAIT = 5e3;
 
 function bgWait(pr, away) {
- var t = setTimeout((function() {
+ var jb = S.obLast, t = 0, n = 0;
+ S.obLast = null;
+ var leave = function(msg) {
   if (!$("busy")) return;
   busyOff();
-  toast("已送出，系統在背景處理，好了會通知您", "ok", 4e3);
+  toast(msg, "ok", 6e3);
   if (away) away(); else {
    S.stack = [];
    S.cm = "";
    go("home", {}, true);
   }
- }), BG_WAIT);
+ };
+ var still = function() {
+  var b = $("busy"), p = b && b.querySelector(".bsub");
+  if (p) p.textContent = navigator.onLine ? "還在上傳，網路比較慢，請先不要關 App…" : "手機沒有連上網路：資料已存在手機，連上網路會自動送出";
+ };
+ var tick = function() {
+  t = setTimeout((function() {
+   if (!$("busy")) return;
+   if (!jb || !navigator.onLine) {
+    still();
+    n++;
+    return tick();
+   }
+   api("rxCheck", {
+    act: jb.action,
+    id: jb.id
+   }, {
+    quiet: true,
+    noRetry: true
+   }).then((function(r) {
+    if (r && r.got && !r.error) return leave(r.later ? "系統已收到，排隊處理中，好了會通知您。可以關掉 App 了" : "系統已收到，正在處理，好了會通知您。可以關掉 App 了");
+    still();
+    n++;
+    tick();
+   })).catch((function() {
+    still();
+    n++;
+    tick();
+   }));
+  }), n ? 4e3 : BG_WAIT);
+ };
+ tick();
  return pr.then((function(r) {
   clearTimeout(t);
   return r;
@@ -3629,6 +3660,7 @@ function rvIssues(v) {
   blank: [],
   late: [],
   old: [],
+  sus: [],
   nForm: 0,
   nDay: 0,
   nPer: 0
@@ -3650,6 +3682,14 @@ function rvIssues(v) {
    ks.forEach((function(d) {
     var r = x.days[d];
     if (!r.noWork) o.nDay++;
+    susNotes(f, r.results || {}, r.notes || {}).forEach((function(q) {
+     o.sus.push({
+      form: nm,
+      day: m0 + "/" + d,
+      item: "第 " + q.seq + " 項 " + q.text,
+      note: q.note
+     });
+    }));
     if (!dayBad(f, r)) return;
     f.items.forEach((function(it) {
      var k = r.results[it.seq];
@@ -3689,6 +3729,20 @@ function rvIssues(v) {
    var f = F(x.form, v.period);
    o.nPer++;
    var nm = x.name + (x.object ? "・" + x.object : "") + (x.kind ? "・" + x.kind : "");
+   if (f) {
+    var pn = {};
+    (x.items || []).forEach((function(it) {
+     if (it.note) pn[it.seq] = it.note;
+    }));
+    susNotes(f, x.results || {}, pn).forEach((function(q) {
+     o.sus.push({
+      form: nm,
+      day: md(x.date),
+      item: "第 " + q.seq + " 項 " + q.text,
+      note: q.note
+     });
+    }));
+   }
    (x.items || []).forEach((function(it) {
     var k = (x.results || {})[it.seq];
     if (!(k === "?" || f && k && f.noteFor.indexOf(k) >= 0)) return;
@@ -3718,6 +3772,24 @@ function rvIssues(v) {
  return o;
 }
 
+var SUS_RE = /(破損|破裂|裂痕|裂開|漏油|漏水|漏氣|洩漏|滲漏|故障|損壞|壞掉|斷裂|鬆動|脫落|生鏽|鏽蝕|腐蝕|異音|異味|過熱|待修|不良|失效|不亮|卡住|堵塞|阻塞|磨損|異常)/, SUS_NEG = /(無|沒|未|不見|正常|良好|ok|OK)/;
+
+function susNotes(f, res, notes) {
+ var out = [];
+ (f.items || []).forEach((function(it) {
+  var k = res[it.seq], nt = String(notes[it.seq] || "").trim();
+  if (!nt || !k || k === "?" || (f.noteFor || []).indexOf(k) >= 0) return;
+  if (nt.split(/[，,。；;、\s]+/).some((function(c) {
+   return SUS_RE.test(c) && !SUS_NEG.test(c);
+  }))) out.push({
+   seq: it.seq,
+   text: it.text,
+   note: nt
+  });
+ }));
+ return out;
+}
+
 function rvFix(t) {
  if (!t) return "";
  if (t.st === "已結案") return '<div class="rvfx ok">' + ic("check", 16, 3) + "<span><b>已改善</b>" + esc((t.fixDate ? " " + md(t.fixDate) : "") + (t.fixBy ? " " + t.fixBy : "") + (t.fix ? "：" + t.fix : "")) + "</span></div>";
@@ -3726,8 +3798,9 @@ function rvFix(t) {
 }
 
 function rvSumPills(o) {
- if (!o.bad.length && !o.old.length) return pill("ok", "check", "沒有異常");
- return (o.bad.length ? pill(o.open ? "ng" : "warn", "warn", "異常 " + o.bad.length + " 項" + (o.open ? "（" + o.open + " 項還沒改善）" : "（都已改善）")) : "") + (!o.bad.length && o.old.length ? pill("ng", "warn", "之前的異常還沒改善 " + o.old.length + " 項") : "");
+ var su = (o.sus || []).length ? pill("warn", "warn", "請確認 " + o.sus.length + " 項") : "";
+ if (!o.bad.length && !o.old.length) return pill("ok", "check", "沒有異常") + su;
+ return su + (o.bad.length ? pill(o.open ? "ng" : "warn", "warn", "異常 " + o.bad.length + " 項" + (o.open ? "（" + o.open + " 項還沒改善）" : "（都已改善）")) : "") + (!o.bad.length && o.old.length ? pill("ng", "warn", "之前的異常還沒改善 " + o.old.length + " 項") : "");
 }
 
 function rvFocusHtml(v, o) {
@@ -3739,6 +3812,9 @@ function rvFocusHtml(v, o) {
  if (o.old.length) h += '<div class="sec2h">之前的異常，還沒改善</div>' + o.old.map((function(t) {
   return '<div class="rvbad"><div class="rvt"><b>' + esc(t.form + (t.obj ? "・" + t.obj : "")) + "</b><span>" + esc(t.dates.split(",").map(md).join("、")) + "</span></div><div>" + esc("第 " + t.seq + " 項 " + t.item + "：" + t.res) + "</div>" + (t.note ? '<div class="muted">說明：' + esc(t.note) + "</div>" : "") + rvFix(t) + "</div>";
  })).join("");
+ if ((o.sus || []).length) h += '<div class="sec2h">請確認：判正常，說明卻像異常</div><div class="muted">真的有異常請退回，請檢點人員改成異常，才會立案追蹤改善、印進缺失追蹤表。</div>' + o.sus.slice(0, 30).map((function(q) {
+  return '<div class="rvbad"><div class="rvt"><b>' + esc(q.form) + "</b><span>" + esc(q.day) + "</span></div><div>" + esc(q.item) + '</div><div class="muted">說明：' + esc(q.note) + "</div></div>";
+ })).join("") + (o.sus.length > 30 ? '<div class="sml">' + esc("另有 " + (o.sus.length - 30) + " 項") + "</div>" : "");
  if (o.late.length) h += '<div class="sec2h">補登（事後才填）</div>' + o.late.map((function(l) {
   return '<div class="sml">・' + esc(l) + "</div>";
  })).join("");
@@ -3845,7 +3921,7 @@ function rvbGo() {
   }
  })).then((function(r) {
   busyOff();
-  if (r && r.queued) return obQueuedBack("核准", S.page === "rvBatch");
+  if (r && r.queued) return obQueuedBack("核准", S.page === "rvBatch", r);
   (r.arch || []).forEach(archBg);
   var bad = (r.fail || []).map((function(x) {
    return (who[x.id] || "") + "：" + x.msg;
@@ -3970,7 +4046,7 @@ function doEhs(action) {
   comment: why
  }, obMon(v0, lb))).then((function(r) {
   busyOff();
-  if (r && r.queued) return obQueuedBack(lb, revStill(v0));
+  if (r && r.queued) return obQueuedBack(lb, revStill(v0), r);
   if (action === "approve") {
    var aid = r && r.archiveId;
    if (aid) archBg(aid); else if (!v0.who) archBg(mid);
@@ -6381,8 +6457,8 @@ function obMon(v, label) {
  };
 }
 
-function obQueuedBack(label, here) {
- toast("網路不穩：「" + label + "」已存在手機，連上網路會自動送出，不用再按一次", "", 6e3);
+function obQueuedBack(label, here, r) {
+ if (r && (r.later || r.running)) toast("系統已收到「" + label + "」，排隊處理中，好了會通知您。可以關掉 App 了", "ok", 6e3); else toast("「" + label + "」上傳沒完成：" + (r && r.why || upWhy()) + "。已存在這支手機，連上網路打開 App 會自動送出，不用再按一次", "err", 8e3);
  if (here) {
   S.stack = [];
   S.cm = "";
