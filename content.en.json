@@ -1,5 +1,5 @@
 {
- "version": "0.57.2",
+ "version": "0.57.3",
  "chapters": [
   {
    "no": 1,
@@ -894,6 +894,7 @@
       "People without a phone: tap <b>\"Sign for someone without a phone\"</b> below the QR and have them sign on your phone in person, one after another. People on the application list who have not signed are listed below: tap <b>\"Sign in person\"</b> to fill in the name; people who signed on the work application can also use <b>\"Use application signature\"</b>, and the system asks again to confirm they are on site today. Remove a wrong entry with the trash icon.",
       "You also need to tap <b>\"View slides\"</b> and scroll to the last page. If you tap <b>\"Finish meeting\"</b> at the bottom without finishing the slides, the system asks whether you explained it on site, and the record notes this.",
       "Tap <b>\"Finish meeting\"</b>: the record form (EF-45-011-A) is pre-ticked based on special work; adjust for the site and tap <b>\"Finish, create record and send\"</b>. The PDF is emailed right away to you, your section supervisor and EHS, saved to the NAS within 2 minutes, and recorded under the case's <b>\"Work records\"</b>.",
+      "Every meeting is listed under <b>\"Work records\"</b> on the case page: who signed and who on the application list has not; tap <b>\"Details\"</b> to open it any time. A meeting that was started but not finished is marked <b>\"Not finished\"</b> from the next day and appears in <b>\"Waiting for you\"</b>: open it, tap <b>\"Create today's late sign-in QR\"</b> and send it to the contractor. Late signers still read the slides before signing, the record shows the date they signed, and then you tap <b>\"Finish meeting\"</b>. If the meeting did not happen that day or was done on paper, tap <b>\"Cancel this meeting\"</b>.",
       "Already held it on <b>paper</b> today: tap <b>\"Paper sign-in done\"</b> to keep a record, and hand the paper to EHS.",
       "When all work is done: tap <b>\"Work completed, close case\"</b> at the bottom of the case page; the system records the actual completion date and the number of toolbox meeting days. If the work period has passed and the case is not closed, it shows <b>\"Awaiting close-out\"</b> to remind the case owner and EHS."
      ],

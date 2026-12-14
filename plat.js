@@ -1,4 +1,4 @@
-var PLAT_VER = "0.57.2";
+var PLAT_VER = "0.57.3";
 
 function platHeal() {
  try {
@@ -3795,13 +3795,24 @@ var MEET_KIND_NAME = {
  class: "實體教育訓練"
 };
 
-function meetTok(id, t) {
+function meetTok(id, t, day) {
  var k = "meet_qr:" + id;
  try {
-  if (t) localStorage.setItem(k, t);
+  if (t) {
+   localStorage.setItem(k, t);
+   if (day) localStorage.setItem("meet_qrd:" + id, day);
+  }
   return t || localStorage.getItem(k) || sessionStorage.getItem(k) || "";
  } catch (e) {
   return t || "";
+ }
+}
+
+function meetTokDay(id) {
+ try {
+  return localStorage.getItem("meet_qrd:" + id) || "";
+ } catch (e) {
+  return "";
  }
 }
 
@@ -3860,7 +3871,7 @@ PLAT_PAGES.meet = function() {
   return x.status === "進行中";
  }));
  if (live.length) h += '<div class="sec">進行中的會議</div><div class="list">' + live.map((function(x) {
-  return '<button class="li" onclick="go(\'meetRoom\',{id:' + jsq(x.id) + '})"><span class="mn"><span class="nm">' + esc(x.kind === "newhire" ? x.topic : x.vendor) + '</span><span class="mt">' + esc((x.kind === "newhire" ? "新進人員教育訓練" : x.work) + "・已簽 " + x.signed + " 人、完成 " + x.finished + " 人") + "</span></span>" + pill("warn", "clock", "回到會議") + "</button>";
+  return '<button class="li" onclick="go(\'meetRoom\',{id:' + jsq(x.id) + '})"><span class="mn"><span class="nm">' + esc(x.kind === "newhire" ? x.topic : x.vendor) + '</span><span class="mt">' + esc((x.kind === "newhire" ? "新進人員教育訓練" : x.work) + "・已簽 " + x.signed + " 人、完成 " + x.finished + " 人") + "</span>" + (x.stale ? '<span class="mt" style="color:var(--ng);font-weight:700">' + esc(md(x.date) + " 的會議沒有完成，請補簽或取消") + "</span>" : "") + "</span>" + (x.stale ? pill("ng", "warn", "沒有完成") : pill("warn", "clock", "回到會議")) + "</button>";
  })).join("") + "</div>";
  h += '<div class="sec">今天施工的案件<small>承攬商系統裡，今天在施工期間的案件</small></div>';
  if (h0.casesErr) h += errBox("讀不到承攬商案件", h0.casesErr); else if (!h0.cases.length) h += '<div class="empty">今天沒有施工中的案件。臨時進場的廠商請用下方「臨時工具箱會議」。</div>'; else h += h0.cases.map((function(c) {
@@ -4016,45 +4027,54 @@ PLAT_PAGES.meetRoom = function() {
   meetPoll(true);
   return;
  }
- var m = st.meet, tok = meetTok(id), read = meetRead(id);
+ var m = st.meet, tok = meetTok(id), read = meetRead(id), host = st.host !== false;
+ if (m.stale && (!st.qrToday || meetTokDay(id) !== st.today)) tok = "";
  setTitle(MEET_KIND_NAME[m.kind]);
  if (m.kind === "class") {
   $("app").innerHTML = classRoomHtml(st, id);
   meetPoll(false);
   return;
  }
- var h = '<div class="card"><div class="fh"><b>' + esc(m.kind === "newhire" ? m.topic : m.vendor) + '</b></div><div class="muted">' + esc(m.kind === "newhire" ? md(m.date) + " " + m.start + "～" + m.end + "・" + (m.place || "") : (m.caseId || "臨時") + "・" + m.work + "・" + m.area) + (m.spec.length ? "<br>特殊作業：" + esc(m.spec.join("、")) : "") + "</div></div>";
+ var h = '<div class="card"><div class="fh"><b>' + esc(m.kind === "newhire" ? m.topic : m.vendor) + '</b></div><div class="muted">' + esc(m.kind === "newhire" ? md(m.date) + " " + m.start + "～" + m.end + "・" + (m.place || "") : md(m.date) + " " + (m.start || "") + "・" + (m.caseId || "臨時") + "・" + m.work + "・" + m.area) + (m.spec.length ? "<br>特殊作業：" + esc(m.spec.join("、")) : "") + "</div></div>";
+ if (m.stale) h += '<div class="box warn"><div class="r">' + ic("warn", 22) + '<div class="bt"><b>' + esc(md(m.date) + " 的工具箱會議還沒完成") + '</b><div class="m">' + (host ? "請廠商補簽：按下方「產生今天的補簽 QR」，把連結傳給施工負責人。補簽的人一樣要先看完簡報再簽名，紀錄上會註明補簽日期。補完後按「完成會議」；當天沒開成或改用紙本，按最下面「取消這場會議」。" : "主持人還沒按完成，沒有產生紀錄。補簽、完成或取消由主持人操作。") + "</div></div></div></div>";
+ if (!host && m.status === "進行中") h += '<div class="muted" style="margin:0 2px 8px">' + esc("主持人：" + m.host + "。您可以看簽到狀況，簽到與完成會議由主持人操作。") + "</div>";
  if (m.status !== "進行中") {
-  h += '<div class="box ok"><div class="r">' + ic("check", 22) + '<div class="bt"><b>這場會議' + esc(m.status) + "</b>" + (m.sent ? '<div class="m">PDF 已寄給：' + esc(m.sent) + "</div>" : "") + "</div></div></div>";
- } else if (tok) {
+  h += '<div class="box ok"><div class="r">' + ic("check", 22) + '<div class="bt"><b>這場會議' + esc(m.status) + "</b>" + (m.sent ? '<div class="m">PDF 已寄給：' + esc(m.sent) + "</div>" : "") + "</div></div></div>" + (m.pdf ? '<button class="btn ghost" style="width:100%;margin-bottom:8px" onclick="meetPdfOpen(' + jsq(id) + ')">' + ic("pdf", 18, 2.2) + "看 PDF 紀錄</button>" : "");
+ } else if (!host) {} else if (tok) {
   var url = meetLink(tok);
-  h += '<div class="sec">①　' + (m.kind === "newhire" ? "新進同仁" : "施工人員") + "掃 QR 簽到</div>";
-  h += '<div class="card qrcard"><div class="qr">' + meetQrSvg(url, 260) + '</div><div class="muted" style="text-align:center">請' + (m.kind === "newhire" ? "新進同仁" : "施工人員") + "用手機相機掃描</div>" + '<div class="btns r3"><button class="btn ghost" onclick="shareLink(' + jsq("員和工業" + MEET_KIND_NAME[m.kind] + "簽到（打開後先看完簡報，再簽名完成）") + "," + jsq(url) + ')">' + ic("share", 18, 2.4) + "傳連結</button>" + '<button class="btn ghost" onclick="copyText(' + jsq(url) + ",'連結已複製')\">" + ic("copy", 18, 2.2) + "複製</button>" + '<button class="btn ghost" onclick="meetNewQr()">' + ic("refresh", 18, 2.2) + "換新 QR</button></div></div>";
+  h += '<div class="sec">' + (m.stale ? "①　施工人員掃 QR 補簽" : "①　" + (m.kind === "newhire" ? "新進同仁" : "施工人員") + "掃 QR 簽到") + "</div>";
+  h += '<div class="card qrcard"><div class="qr">' + meetQrSvg(url, 260) + '</div><div class="muted" style="text-align:center">請' + (m.kind === "newhire" ? "新進同仁" : "施工人員") + "用手機相機掃描</div>" + '<div class="btns r3"><button class="btn ghost" onclick="shareLink(' + jsq(m.stale ? "員和工業工具箱會議補簽（" + md(m.date) + " 的會議；打開後先看完簡報，再簽名完成，今天有效）" : "員和工業" + MEET_KIND_NAME[m.kind] + "簽到（打開後先看完簡報，再簽名完成）") + "," + jsq(url) + ')">' + ic("share", 18, 2.4) + "傳連結</button>" + '<button class="btn ghost" onclick="copyText(' + jsq(url) + ",'連結已複製')\">" + ic("copy", 18, 2.2) + "複製</button>" + '<button class="btn ghost" onclick="meetNewQr()">' + ic("refresh", 18, 2.2) + "換新 QR</button></div></div>";
+ } else if (m.stale) {
+  h += '<div class="sec">①　施工人員掃 QR 補簽</div><div class="card"><div class="muted">' + esc("開會當天的 QR Code 只在 " + md(m.date) + " 有效。產生今天的補簽 QR，現場掃描或傳連結給施工負責人。") + '</div><button class="btn" onclick="meetNewQr(1)">' + ic("refresh", 18, 2.4) + "產生今天的補簽 QR</button></div>";
  } else {
   h += '<div class="sec">①　' + (m.kind === "newhire" ? "新進同仁" : "施工人員") + '掃 QR 簽到</div><div class="card"><div class="muted">這支手機找不到這場會議的 QR Code。按「顯示 QR Code」產生新的（舊的會失效，已掃過還沒完成的人要重掃）。</div><button class="btn" onclick="meetNewQr()">' + ic("refresh", 18, 2.4) + "顯示 QR Code</button></div>";
  }
  var done = st.atts.filter((function(a) {
   return a.done;
  })).length;
- if (m.status === "進行中") {
-  var rsl = (st.roster || []).filter((function(w) {
-   return !w.inMeet;
-  }));
+ var rsl = (st.roster || []).filter((function(w) {
+  return !w.inMeet;
+ }));
+ if (m.status === "進行中" && !host && rsl.length) h += '<div class="sec">申請名單上還沒簽到 ' + rsl.length + ' 人</div><div class="list">' + rsl.map((function(w) {
+  return '<div class="li"><span class="mn"><span class="nm">' + esc(w.name) + "</span></span></div>";
+ })).join("") + "</div>";
+ if (m.status === "進行中" && host) {
   h += '<div class="card" style="border:2px solid var(--info)"><div class="fh">' + ic("pen", 22, 2.4) + "<b>②　沒帶手機的人：用這支手機簽</b></div>" + '<div class="muted">先讓他看簡報或聽您說明，再請本人簽名。可以一位接一位簽。</div>' + '<button class="btn" style="margin-top:10px" onclick="go(\'meetSign\',{id:' + jsq(id) + '})">' + ic("plus", 20, 2.6) + "幫沒帶手機的人簽名</button>" + (rsl.length ? '<div class="sec" style="margin-top:12px">申請名單上還沒簽到 ' + rsl.length + " 人</div>" + rsl.map((function(w) {
-   return '<div class="li"><span class="mn"><span class="nm">' + esc(w.name) + '</span><span class="mt">' + (w.signed ? "施工申請時已簽名" : "施工申請時沒簽名，請當面簽或掃 QR") + "</span></span>" + '<button class="btn ghost sm" onclick="go(\'meetSign\',{id:' + jsq(id) + ",name:" + jsq(w.name) + '})">' + ic("pen", 16, 2.2) + "當面簽</button>" + (w.signed ? '<button class="btn ghost sm" onclick="meetRosterAsk(' + w.seq + "," + jsq(w.name) + ')">' + ic("check", 16, 2.2) + "用申請簽名</button>" : "") + "</div>";
+   return '<div class="li"><span class="mn"><span class="nm">' + esc(w.name) + '</span><span class="mt">' + (w.signed ? "施工申請時已簽名" : "施工申請時沒簽名，請當面簽或掃 QR") + "</span></span>" + '<button class="btn ghost sm" onclick="go(\'meetSign\',{id:' + jsq(id) + ",name:" + jsq(w.name) + '})">' + ic("pen", 16, 2.2) + "當面簽</button>" + (w.signed && !m.stale ? '<button class="btn ghost sm" onclick="meetRosterAsk(' + w.seq + "," + jsq(w.name) + ')">' + ic("check", 16, 2.2) + "用申請簽名</button>" : "") + "</div>";
   })).join("") : st.roster && st.roster.length ? '<div class="box ok" style="margin-top:10px"><div class="r">' + ic("check", 20) + '<div class="bt"><b>申請名單上的人都簽到了</b></div></div></div>' : "") + "</div>";
   h += '<div class="sec">③　主持人看簡報<small>' + (read ? "已看完" : "看完會回到這一頁") + "</small></div>" + '<div style="margin:0 0 6px"><button class="btn ghost" style="width:100%" onclick="go(\'meetView\',{id:' + jsq(id) + '})">' + ic("book", 18, 2.4) + (read ? "再看一次簡報" : "看簡報") + "</button></div>";
  }
  if (m.status === "進行中" && st.demo) h += '<div class="muted sm" style="margin:4px 2px">示範區：施工人員掃 QR、看完簡報後重新簽名。</div>';
- h += '<div class="sec">' + (m.status === "進行中" ? "④　確認簽到名單" : "簽到名單") + "<small>已簽 " + st.atts.length + " 人，完成 " + done + " 人（每 5 秒更新）</small></div>";
+ h += '<div class="sec">' + (m.status === "進行中" && host ? "④　確認簽到名單" : "簽到名單") + "<small>已簽 " + st.atts.length + " 人，完成 " + done + " 人（每 5 秒更新）</small></div>";
  h += st.atts.length ? '<div class="list">' + st.atts.map((function(a) {
   var stp = a.done ? /主持人/.test(a.how) ? pill("ok", "check", "當面簽") : pill("ok", "check", "已完成") : pill("warn", "clock", "看簡報中");
-  return '<div class="li"><span class="mn"><span class="nm">' + esc(a.name) + '</span><span class="mt">' + esc(a.unit + "・" + a.signedAt + " 簽名" + (a.readAt ? "・" + a.readAt + " 完成" : "")) + "</span></span>" + stp + (m.status === "進行中" ? '<button class="btn ghost sm" aria-label="移除 ' + esc(a.name) + '" onclick="meetDel(' + a.seq + "," + jsq(a.name) + ')">' + ic("trash", 16, 2.2) + "</button>" : "") + "</div>";
+  if (m.kind === "toolbox" && a.signedDay && a.signedDay > m.date) stp = pill("info", "", "補簽 " + md(a.signedDay)) + stp;
+  return '<div class="li"><span class="mn"><span class="nm">' + esc(a.name) + '</span><span class="mt">' + esc(a.unit + "・" + a.signedAt + " 簽名" + (a.readAt ? "・" + a.readAt + " 完成" : "")) + "</span></span>" + stp + (m.status === "進行中" && host ? '<button class="btn ghost sm" aria-label="移除 ' + esc(a.name) + '" onclick="meetDel(' + a.seq + "," + jsq(a.name) + ')">' + ic("trash", 16, 2.2) + "</button>" : "") + "</div>";
  })).join("") + "</div>" : '<div class="empty">還沒有人簽到</div>';
- if (m.status === "進行中") {
+ if (m.status === "進行中" && host) {
   h += '<button class="btn ghost sm" style="margin-top:14px" onclick="meetCancel()">取消這場會議</button>';
   bar('<button class="btn" onclick="meetFinishAsk(' + jsq(id) + ')">' + ic("check", 22, 2.8) + "完成會議，產生紀錄（" + done + " 人）</button>");
- } else bar(m.kind === "newhire" ? '<button class="btn" onclick="S.mh=null;S.stack=[];go(\'edu\',{},true)">回教育訓練</button>' : '<button class="btn" onclick="S.mh=null;go(\'meet\',{},true)">回工具箱會議</button>');
+ } else if (!host) bar('<button class="btn" onclick="back()">返回</button>'); else bar(m.kind === "newhire" ? '<button class="btn" onclick="S.mh=null;S.stack=[];go(\'edu\',{},true)">回教育訓練</button>' : '<button class="btn" onclick="S.mh=null;go(\'meet\',{},true)">回工具箱會議</button>');
  $("app").innerHTML = h;
  meetPoll(false);
 };
@@ -4124,13 +4144,14 @@ function meetPoll(now) {
  if (now) go1(); else S.mpT = setTimeout(go1, 5e3);
 }
 
-function meetNewQr() {
+function meetNewQr(fresh) {
  var id = S.arg.id;
- if (meetTok(id) && !confirm("換新的 QR Code？已經掃過、還沒完成的人要重掃。")) return;
+ if (!fresh && meetTok(id) && !confirm("換新的 QR Code？已經掃過、還沒完成的人要重掃。")) return;
  api("meetQr", {
   id
  }).then((function(r) {
-  meetTok(id, r.token);
+  meetTok(id, r.token, S.ms && S.ms.today || today());
+  if (S.ms && S.ms.meet.id === id) S.ms.qrToday = true;
   render();
  })).catch((function(e) {
   toast(esc(e.message), "err", 4e3);
@@ -4440,7 +4461,7 @@ PLAT_PAGES.meetHist = function() {
  }));
  if (S.arg.kind === "newhire") setTitle("新進人員簽到紀錄");
  var h = L.length ? '<div class="list">' + L.map((function(x) {
-  return '<div class="li"><span class="mn"><span class="mt">' + esc(md(x.date) + "・" + MEET_KIND_NAME[x.kind] + "・主持 " + x.host) + '</span><span class="nm">' + esc(x.kind === "newhire" ? x.topic : x.vendor + " " + (x.caseId || "臨時")) + "</span>" + '<span class="mt">' + esc(x.finished ? x.finished + " 人完成" : "") + "</span></span>" + meetStatusPill(x.status) + (x.pdf ? '<button class="btn ghost sm" onclick="meetPdfOpen(' + jsq(x.id) + ')">' + ic("pdf", 16, 2.2) + "PDF</button>" : x.status === "進行中" ? '<button class="btn ghost sm" onclick="go(\'meetRoom\',{id:' + jsq(x.id) + '})">回到會議</button>' : "") + "</div>";
+  return '<div class="li"><span class="mn"><span class="mt">' + esc(md(x.date) + "・" + MEET_KIND_NAME[x.kind] + "・主持 " + x.host) + '</span><span class="nm">' + esc(x.kind === "newhire" ? x.topic : x.vendor + " " + (x.caseId || "臨時")) + "</span>" + '<span class="mt">' + esc(x.finished ? x.finished + " 人完成" : "") + "</span></span>" + (x.stale ? pill("ng", "warn", "沒有完成") : meetStatusPill(x.status)) + (x.status === "已完成" || x.status === "進行中" ? '<button class="btn ghost sm" onclick="go(\'meetRoom\',{id:' + jsq(x.id) + '})">' + (x.status === "進行中" && !x.stale ? "回到會議" : "明細") + "</button>" : "") + (x.pdf ? '<button class="btn ghost sm" onclick="meetPdfOpen(' + jsq(x.id) + ')">' + ic("pdf", 16, 2.2) + "PDF</button>" : "") + "</div>";
  })).join("") + "</div>" : '<div class="empty">最近 90 天沒有會議紀錄</div>';
  $("app").innerHTML = h + '<div class="muted upnote">PDF 也會存到 NAS 職安資料夾（工具箱會議：承攬管理\\備查資料\\工具箱會議；新進人員：歷年教育訓練資料）。</div>';
 };
@@ -4509,8 +4530,9 @@ PLAT_PAGES.meetJoin = function() {
   bar("");
   return;
  }
+ var lateBox = d.late ? '<div class="box warn"><div class="r">' + ic("warn", 22) + '<div class="bt"><b>' + esc("補簽：這是 " + md(d.date) + " 的工具箱會議") + '</b><div class="m">請先看完簡報再簽名，紀錄上會註明補簽日期。</div></div></div></div>' : "";
  if (!d.me && !meetJRead()) {
-  var head0 = '<div class="steps"><div class="cur"><i></i><span>1 看簡報</span></div><div><i></i><span>2 簽名・完成</span></div></div>';
+  var head0 = lateBox + '<div class="steps"><div class="cur"><i></i><span>1 看簡報</span></div><div><i></i><span>2 簽名・完成</span></div></div>';
   mrStart({
    total: d.total,
    head: head0,
@@ -4528,7 +4550,7 @@ PLAT_PAGES.meetJoin = function() {
   return;
  }
  if (!d.me) {
-  var h = '<div class="steps"><div class="done"><i></i><span>' + ic("check", 14, 3.2) + '1 已看完簡報</span></div><div class="cur"><i></i><span>2 簽名・完成</span></div></div>' + (mt.next ? '<div class="box info"><div class="r">' + ic("team", 22) + '<div class="bt"><b>下一位同事簽到</b><div class="m">剛才一起看過簡報的直接簽名；還沒看過的請先<a href="javascript:void 0" onclick="meetJReadReset()">看簡報</a>。</div></div></div></div>' : "") + '<label class="nl req" for="mjN">您的姓名</label><input class="field" id="mjN" maxlength="20" autocomplete="name" placeholder="請寫全名" value="' + esc(mt.name || "") + '" oninput="S.meet.name=this.value">' + '<label class="nl req" for="mjU">' + (d.kind === "newhire" ? "單位（部門）" : "公司") + '</label><input class="field" id="mjU" maxlength="30" value="' + esc(mt.unit != null ? mt.unit : d.kind === "newhire" ? "" : d.vendor) + '" oninput="S.meet.unit=this.value">' + '<div class="h2" style="margin-top:14px">請用手指簽全名</div><div class="sigwrap"><canvas id="cv" class="sigbox" aria-label="簽名區"></canvas>' + '<div class="right"><button class="btn ghost sm" onclick="sigClear()">' + ic("refresh", 18) + '清除重簽</button></div></div><div id="mjErr"></div>';
+  var h = lateBox + '<div class="steps"><div class="done"><i></i><span>' + ic("check", 14, 3.2) + '1 已看完簡報</span></div><div class="cur"><i></i><span>2 簽名・完成</span></div></div>' + (mt.next ? '<div class="box info"><div class="r">' + ic("team", 22) + '<div class="bt"><b>下一位同事簽到</b><div class="m">剛才一起看過簡報的直接簽名；還沒看過的請先<a href="javascript:void 0" onclick="meetJReadReset()">看簡報</a>。</div></div></div></div>' : "") + '<label class="nl req" for="mjN">您的姓名</label><input class="field" id="mjN" maxlength="20" autocomplete="name" placeholder="請寫全名" value="' + esc(mt.name || "") + '" oninput="S.meet.name=this.value">' + '<label class="nl req" for="mjU">' + (d.kind === "newhire" ? "單位（部門）" : "公司") + '</label><input class="field" id="mjU" maxlength="30" value="' + esc(mt.unit != null ? mt.unit : d.kind === "newhire" ? "" : d.vendor) + '" oninput="S.meet.unit=this.value">' + '<div class="h2" style="margin-top:14px">請用手指簽全名</div><div class="sigwrap"><canvas id="cv" class="sigbox" aria-label="簽名區"></canvas>' + '<div class="right"><button class="btn ghost sm" onclick="sigClear()">' + ic("refresh", 18) + '清除重簽</button></div></div><div id="mjErr"></div>';
   $("app").innerHTML = h;
   bar('<button class="btn" id="mjBtn" onclick="meetJoinSign()">' + ic("check", 22, 2.8) + "簽名，完成簽到</button>");
   sigInit();

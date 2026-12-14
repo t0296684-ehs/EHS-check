@@ -1762,7 +1762,13 @@ function cnSiteHtml(d) {
   if (mt && mt.status === "進行中") h += '<button class="btn" onclick="go(\'meetRoom\',{id:' + jsq(mt.id) + '})">' + ic("helmet", 20, 2.4) + "回到今天的工具箱會議</button>"; else if (mt) h += '<div class="muted" style="margin-bottom:6px">' + ic("check", 16, 2.6) + " 今天的工具箱會議：" + esc(mt.status) + "</div>"; else h += '<button class="btn" onclick="meetStart(' + jsq(d.id) + ',this)">' + ic("helmet", 20, 2.4) + '開始今天的工具箱會議</button><div class="muted sm" style="margin:4px 0 8px">施工當天、開工前在現場開。施工人員掃 QR、看完簡報後簽名。</div>';
  }
  h += ms.length ? ms.map((function(m) {
-  return '<div class="cnwk"><span><b>' + esc(m.date.slice(5).replace("-", "/")) + ' 工具箱會議</b><br><small class="muted">' + esc("主持 " + m.host + (m.n ? "・出席 " + m.n + " 人" : "")) + "</small></span>" + (m.pdf ? '<button class="btn ghost sm" onclick="meetPdfOpen(' + jsq(m.id) + ')">' + ic("pdf", 16, 2.2) + "PDF</button>" : pill(m.status === "進行中" ? "warn" : "ok", "", m.status)) + "</div>";
+  var live = m.status === "進行中", line = function(t, st) {
+   return "<br><small" + (st ? ' style="' + st + '"' : ' class="muted"') + ">" + esc(t) + "</small>";
+  };
+  var meta = live && m.expect ? "主持 " + m.host + "・已簽 " + m.n + "／申請 " + m.expect + " 人" : "主持 " + m.host + (m.n ? "・出席 " + m.n + " 人" : "");
+  var who = (m.names && m.names.length ? line("已簽：" + m.names.join("、")) : "") + (m.late && m.late.length ? line("補簽：" + m.late.join("、")) : "") + (m.reading && m.reading.length ? line("看簡報中：" + m.reading.join("、")) : "") + (live && m.missing && m.missing.length ? line("還沒簽：" + m.missing.join("、"), "color:var(--orange);font-weight:700") : "");
+  var st = m.stale ? " " + pill("ng", "warn", "沒有完成") : m.pdf ? "" : " " + pill(live ? "warn" : "ok", "", m.status);
+  return '<div class="cnwk"><span><b>' + esc(m.date.slice(5).replace("-", "/") + " 工具箱會議") + "</b>" + st + line(meta) + who + "</span>" + '<span style="display:flex;gap:6px;flex-shrink:0;align-self:flex-start">' + (m.status === "紙本完成" ? "" : '<button class="btn ghost sm" onclick="go(\'meetRoom\',{id:' + jsq(m.id) + '})">' + ic("review", 16, 2.2) + "明細</button>") + (m.pdf ? '<button class="btn ghost sm" onclick="meetPdfOpen(' + jsq(m.id) + ')">' + ic("pdf", 16, 2.2) + "PDF</button>" : "") + "</span></div>";
  })).join("") : '<div class="muted">還沒有工具箱會議紀錄</div>';
  return h + "</div>";
 }
@@ -1773,7 +1779,10 @@ function cnCloseAsk() {
  })), live = (d.meets || []).some((function(m) {
   return m.status === "進行中";
  }));
- if (live) return toast("今天的工具箱會議還沒完成，請先完成或取消會議", "err", 4500);
+ var open = (d.meets || []).filter((function(m) {
+  return m.status === "進行中";
+ }))[0];
+ if (live) return toast(open && open.date < d.today ? md(open.date) + " 的工具箱會議還沒完成，請先完成或取消會議" : "今天的工具箱會議還沒完成，請先完成或取消會議", "err", 4500);
  var early = d.end && d.today < d.end;
  dlg('<b>施工完成，結案？</b><div class="kv"><span>施工期間</span><b>' + esc(d.start + " ～ " + d.end) + '</b></div><div class="kv"><span>工具箱會議</span><b>' + ms.length + " 天</b></div>" + (early ? '<p class="sm">比預定完工日（' + esc(d.end) + "）提早結束，實際完工日記為今天。</p>" : "") + (!ms.length ? '<p class="sm" style="color:var(--orange)">這個案件沒有任何工具箱會議紀錄，請確認是否有施工、是否用紙本簽署。</p>' : "") + '<label class="nl" for="clNote">完工備註（選填）</label><input class="field" id="clNote" maxlength="200" placeholder="例：現場已清理復原，無異常">' + '<p class="sm">結案後廠商不能再用這個案件進場，工具箱會議也不會再列出這個案件。</p>', [ [ "確認結案", function() {
   cnCloseGo($("clNote") ? $("clNote").value : "");
