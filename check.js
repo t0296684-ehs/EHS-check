@@ -7634,7 +7634,9 @@ function flowDeptHtml(d, per, open) {
   })).join("");
   h += '<div class="flr"><b>NAS</b><span><small class="sel">' + esc(d.nas) + "</small></span></div>";
  }
- h += '<div class="flact">' + (d.at >= 0 || d.trial ? '<button class="btn ghost sm" onclick="' + goMonth(d.id, per).replace(/"/g, "&quot;") + '">' + ic("cal", 18, 2.2) + esc("看月曆") + "</button>" : "") + (d.mid ? '<button class="btn ghost sm" onclick="openPdf(' + jsq(d.mid) + ')">' + ic("pdf", 18, 2.2) + esc("看整課 PDF") + "</button>" : "") + "</div>";
+ var sent = d.early ? d.early.sent : [], more = (d.okN || 0) - sent.length;
+ if (d.early && sent.length) h += '<div class="flr"><b>' + esc("先寄") + '</b><span class="flw ok">' + esc("已先寄 " + sent.join("、") + "（" + mdT(d.early.at) + "）；之後有人核准會自動補寄") + "</span></div>";
+ h += '<div class="flact">' + (d.at >= 0 || d.trial ? '<button class="btn ghost sm" onclick="' + goMonth(d.id, per).replace(/"/g, "&quot;") + '">' + ic("cal", 18, 2.2) + esc("看月曆") + "</button>" : "") + (d.mid ? '<button class="btn ghost sm" onclick="openPdf(' + jsq(d.mid) + ')">' + ic("pdf", 18, 2.2) + esc("看整課 PDF") + "</button>" : "") + (!d.mid && d.at >= 0 && d.at < 3 && more > 0 ? '<button class="btn line sm" onclick="flowSendNow(' + jsq(per) + "," + jsq(d.id) + ",null," + more + ')">' + ic("mail", 18, 2.2) + esc("不等了，先寄已核准的 " + more + " 人") + "</button>" : "") + "</div>";
  return h + "</div></div>";
 }
 
@@ -7647,8 +7649,30 @@ function flowUnitHtml(x, per) {
   return flowDeptHtml(d, per, !!o["d:" + per + ":" + d.id]);
  })).join("");
  var ml = x.mail ? (x.mail.st === "已寄" ? "已寄 " : x.mail.st + " ") + mdT(x.mail.at) + " " + x.mail.at.slice(11, 16) + (x.mail.depts ? "（" + x.mail.depts.join("、") + "）" : "") + (x.mail.to.length ? "・" + x.mail.to.join("、") : "") + (x.wait.length ? "；還差 " + x.wait.join("、") + "，歸檔後補寄一封" : "") : !x.need ? "這個月沒有要歸檔的紀錄" : x.wait.length ? "全部歸檔後寄一封，還差：" + x.wait.join("、") : x.oldMail ? "12/14 前是一課一封，已收：" + x.oldMail.join("、") : "寄送中";
- h += '<div class="flfoot">' + ic("mail", 18, 2.2) + "<span><b>" + esc("環安衛彙整信") + "</b>" + esc(ml) + "</span></div>";
+ h += '<div class="flfoot">' + ic("mail", 18, 2.2) + "<span><b>" + esc("環安衛彙整信") + "</b>" + esc(ml) + "</span>" + (!x.mail && x.wait.length && x.archived ? '<button class="btn line sm" onclick="flowSendNow(' + jsq(per) + ",null," + jsq(x.g) + "," + x.archived + ')">' + esc("不等了，先寄已歸檔的 " + x.archived + " 課") + "</button>" : "") + "</div>";
  return h + "</div></div>";
+}
+
+function flowSendNow(per, dept, group, n) {
+ var what = dept ? dept + " 已核准的 " + n + " 人" : group + " 已歸檔的 " + n + " 課";
+ if (!confirm("不等了，先寄 " + what + "？\n" + (dept ? "PDF 存 NAS，寄給您和單位負責人；之後這課有人核准，會自動補寄他的那份。" : "彙整信先寄給環安衛；還沒歸檔的課，歸檔後自動補寄。"))) return;
+ if (!navigator.onLine) return toast("沒有網路，先寄要連上網路", "err", 3500);
+ busyOn("寄送中…（產 PDF 約 1 分鐘）");
+ api("ehsSendNow", dept ? {
+  period: per,
+  dept
+ } : {
+  period: per,
+  group
+ }).then((function(r) {
+  busyOff();
+  var t = dept ? r.sent && r.sent.length ? "系統已收到：已先寄 " + r.sent.join("、") : (r.done || []).join("；") : (r.msg || []).join("；") || "系統已收到";
+  toast(t, "ok", 6e3);
+  flowLoad(per, true);
+ })).catch((function(e) {
+  busyOff();
+  toast(esc(e.message), "err", 5e3);
+ }));
 }
 
 function flowStepsHtml(r) {

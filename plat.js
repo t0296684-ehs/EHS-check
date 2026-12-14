@@ -1,4 +1,4 @@
-var PLAT_VER = "0.57.9";
+var PLAT_VER = "0.58.0";
 
 function platHeal() {
  try {
@@ -312,7 +312,7 @@ PLAT_PAGES.menu = function() {
   patrol: p.patrolN ? "本月已巡視 " + p.patrolN + " 次" : "本月還沒巡視（EF-00-012-B）"
  };
  var badge = {
-  check: (m.tracksOpen && !isEhs() ? m.tracksOpen : 0) || (mgrDue() && mgrDue().n <= 3 ? "!" : 0),
+  check: (m.tracksOpen && !isEhs() ? m.tracksOpen : 0) + (m.tracksConfirm || 0) || (mgrDue() && mgrDue().n <= 3 ? "!" : 0),
   cons: p.consTodo || 0,
   edu: p.eduReady ? "!" : p.eduUnread,
   patrol: p.mods && p.mods.patrol && !p.patrolN && Number(today().slice(8)) >= 15 ? "!" : 0
@@ -5133,6 +5133,9 @@ function drawSide() {
   if (mgr || ehs) h += sItem("review", "review", "審核", "go('packages',{},true)", m.pendingReview || 0);
   if (mgr || ehs) h += sItem("team", "swap", "部門管理", "S.team=null;go('team',{},true)");
   if (mgr && !ehs) h += sItem("vendor", "pdf", "登錄廠商檢查", "S.vd=null;go('vendor',{},true)");
+  if (mgr && !ehs) h += sItem("claimReview", "plus", "表單申請", "S.cr=null;go('claimReview',{},true)", (m.depts || []).reduce((function(n, d) {
+   return n + (d.claimReq || 0);
+  }), 0));
   if (!ehs && !mgr && (m.claimable || []).length) h += sItem("claim", "plus", "申請表單", "go('claim',{},true)");
   if (!ehs && dd.length) h += sItem("share", "chat", "請人代填", "go('shareMake',{},true)");
   h += sItem("track", "warn", "異常追蹤", "S.tk=null;go('track',{},true)", (m.tracksOpen || 0) + (m.tracksConfirm || 0));

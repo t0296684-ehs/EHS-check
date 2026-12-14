@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.57.9";
+var APP_VERSION = "0.58.0";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
@@ -2987,8 +2987,8 @@ function deskKpis(m, o) {
  k.push({
   n: m.tracksOpen || 0,
   l: "異常待改善",
-  s: "異常追蹤",
-  tone: m.tracksOpen ? "ng" : "ok",
+  s: m.tracksConfirm ? m.tracksConfirm + " 件等您確認" : "異常追蹤",
+  tone: m.tracksOpen ? "ng" : m.tracksConfirm ? "warn" : "ok",
   on: "S.tk=null;go('track')"
  });
  k.push({
@@ -3480,11 +3480,11 @@ PAGES.home = function() {
  }))) tl += tile("chat", "請人代填", "go('shareMake')", "", "休假時分享給同事代填");
  if (!ehs && !mgr && m.claimable.length) tl += tile("plus", "申請表單", "go('claim')", "", "想多負責本課其他表或設備");
  if (ehs) tl += tile("swap", "檢點流程", "S.flowPer=null;go('flow')", "", "每一課送審、歸檔、寄信、存檔走到哪");
- if (mgr || ehs) tl += tile("review", "審核紀錄", "go('packages')");
+ if (mgr || ehs) tl += tile("review", "審核", "go('packages')", m.pendingReview ? pill("warn", "", m.pendingReview + " 份等您" + (ehs ? "核准" : "審核")) : "", ehs ? "單位負責人核准後，環安衛核准歸檔" : "同仁送審的紀錄");
  if (mgr || ehs) tl += tile("swap", "部門管理", "S.team=null;go('team')", "", "人員、表單、設備與負責人");
  if (mgr && !ehs) tl += tile("pdf", "登錄廠商檢查", "S.vd=null;go('vendor')", "", "廠商報告交給您時，一次登錄多台設備");
  if (ehs) tl += tile("bell", "廣播", "S.bc=null;go('bc')", "", "發通知給指定的人");
- tl += tile("warn", "異常追蹤", "S.tk=null;go('track')", m.tracksOpen ? pill("ng", "", m.tracksOpen + " 件待改善") : "", "異常改善與結案");
+ tl += tile("warn", "異常追蹤", "S.tk=null;go('track')", m.tracksConfirm ? pill("warn", "", m.tracksConfirm + " 件等您確認") : m.tracksOpen ? pill("ng", "", m.tracksOpen + " 件待改善") : "", "異常改善與結案");
  if (!ehs) {
   var d1 = m.depts.length === 1 ? m.depts[0].id : "";
   if (d1 && demoDept(d1)) tl += tile("cal", "月曆", goMonth(d1, t.slice(0, 7)), "", "本月每天的紀錄"); else tl += tile("cal", "月曆・補填", d1 ? goMonth(d1, t.slice(0, 7)) : "go('months')", "", d1 ? "本月每天的紀錄，點日期可以補填" : "選部門看月曆、補填");
