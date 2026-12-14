@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.57.5";
+var APP_VERSION = "0.57.6";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
@@ -3025,14 +3025,29 @@ PAGES.home = function() {
   btn: "繼續補填",
   on: "bfOpen()"
  });
- var eu = (plat() || {}).eduUnread || 0;
- if (!ehs && eu) tasks.push({
-  tag: "環安衛教育訓練",
-  title: "有 " + eu + " 則教育訓練、衛教文宣待完成",
-  meta: "課程看完要按「我已完成」，要確認的按「我已閱讀」",
-  btn: "去看看",
-  on: "go('edu')"
- });
+ var eu = (plat() || {}).eduUnread || 0, et = ((plat() || {}).eduTodo || [])[0], eduTask = null;
+ if (!ehs && eu) {
+  var eNear = et && et.due && dDays(et.due) <= 3;
+  eduTask = et ? {
+   red: eNear,
+   urgent: eNear,
+   tag: "環安衛" + et.cat + (et.due ? "・期限 " + mdTxt(et.due) + "・" + leftTxt(et.due) : ""),
+   title: et.title,
+   meta: "約 " + et.mins + " 分鐘" + (eu > 1 ? "・另外還有 " + (eu - 1) + " 則" : ""),
+   btn: et.opened ? "接著看" : "現在看",
+   on: "go('eduItem',{id:" + jsq(et.id) + "})"
+  } : {
+   tag: "環安衛教育訓練",
+   title: "有 " + eu + " 則教育訓練、衛教文宣待完成",
+   meta: "課程看完要按「我已完成」，要確認的按「我已閱讀」",
+   btn: "去看看",
+   on: "go('edu')"
+  };
+  if (eNear) {
+   tasks.push(eduTask);
+   eduTask = null;
+  }
+ }
  if (!ehs && m.tracksOpen) tasks.push({
   red: true,
   tag: "異常追蹤",
@@ -3161,6 +3176,10 @@ PAGES.home = function() {
    on: "openFill(" + jsq(a.key) + ")"
   });
  }));
+ if (eduTask) {
+  if (daily.length && !todo.length) eduTask.meta = "今天的檢點都送出了，花 " + et.mins + " 分鐘看一下" + (eu > 1 ? "・另外還有 " + (eu - 1) + " 則" : "");
+  tasks.push(eduTask);
+ }
  if (!ehs && !mgr) m.depts.forEach((function(d) {
   var byDue = function(a, b) {
    return String(a.due.due || "") < String(b.due.due || "") ? -1 : 1;

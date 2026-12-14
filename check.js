@@ -1273,14 +1273,17 @@ PAGES.team = function() {
   return;
  }
  if (tab === "people") {
-  h += '<div class="muted upnote">點一位同仁，勾選他負責的表單和設備。人員、表單、設備的新增或停用請洽環安衛中心。</div>';
+  var eduLeft = tm.people.filter((function(p) {
+   return p.edu && p.edu.length;
+  })).length;
+  h += '<div class="muted upnote">點一位同仁，勾選他負責的表單和設備。人員、表單、設備的新增或停用請洽環安衛中心。</div>' + (eduLeft ? '<div class="muted upnote wn">' + esc("本課有 " + eduLeft + " 位同仁的教育訓練還沒完成，請提醒他們打開 App「環安衛教育訓練」看完") + "</div>" : "");
   h += '<div class="list">' + tm.people.map((function(p) {
    var mine = p.forms.concat(p.equips).map((function(k) {
     return nameOf[k];
    }));
    var st = [ p.loggedIn ? "已登入" : "還沒登入", p.signed ? "已簽名" : "還沒簽名" ].join("・");
    var warn = p.role === "檢點人員" && (!p.loggedIn || !p.signed);
-   var inner = '<span class="mn"><span class="nm">' + esc(p.name) + (p.role !== "檢點人員" ? '　<small class="muted">' + esc(p.role) + "</small>" : "") + "</span>" + '<span class="mt' + (warn ? " wn" : "") + '">' + esc(st) + "</span>" + (p.role === "檢點人員" ? '<span class="mt">' + esc(mine.length ? "負責 " + mine.length + " 項：" + mine.join("、") : "目前沒有負責的表或設備") + "</span>" : '<span class="mt">審核本課紀錄，可代填</span>') + "</span>";
+   var inner = '<span class="mn"><span class="nm">' + esc(p.name) + (p.role !== "檢點人員" ? '　<small class="muted">' + esc(p.role) + "</small>" : "") + "</span>" + '<span class="mt' + (warn ? " wn" : "") + '">' + esc(st) + "</span>" + (p.role === "檢點人員" ? '<span class="mt">' + esc(mine.length ? "負責 " + mine.length + " 項：" + mine.join("、") : "目前沒有負責的表或設備") + "</span>" : '<span class="mt">審核本課紀錄，可代填</span>') + (p.edu ? '<span class="mt' + (p.edu.length ? " wn" : "") + '">' + esc(p.edu.length ? "教育訓練還沒完成 " + p.edu.length + " 則：" + p.edu.join("、") : "教育訓練都完成了") + "</span>" : "") + "</span>";
    return p.role === "檢點人員" ? '<button class="li" onclick="go(\'teamPerson\',{dept:' + jsq(tm.dept) + ",name:" + jsq(p.name) + '})">' + inner + "</button>" : '<div class="li">' + inner + "</div>";
   })).join("") + "</div>";
  } else if (tab === "equip") {

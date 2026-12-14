@@ -1,4 +1,4 @@
-var PLAT_VER = "0.57.5";
+var PLAT_VER = "0.57.6";
 
 function platHeal() {
  try {
@@ -307,7 +307,7 @@ PLAT_PAGES.menu = function() {
   check: checkSub(),
   env: "空污・水污",
   cons: p.consTodo ? p.consTodo + " 件等您處理" : "給廠商的申請連結・我承辦的案件",
-  edu: p.eduReady ? p.eduReady + " 堂全員完成・待您確認匯入 NAS" : p.eduUnread ? p.eduUnread + " 則待完成" : "教育訓練與衛教文宣",
+  edu: p.eduReady ? p.eduReady + " 堂全員完成・待您確認匯入 NAS" : p.eduUnread ? (p.eduTodo || [])[0] && (!window.I18N || I18N.lang() === "zh") ? p.eduTodo[0].title + (p.eduUnread > 1 ? "・共 " + p.eduUnread + " 則" : "") : p.eduUnread + " 則待完成" : "教育訓練與衛教文宣",
   chem: "查作業現場的化學品與危害",
   patrol: p.patrolN ? "本月已巡視 " + p.patrolN + " 次" : "本月還沒巡視（EF-00-012-B）"
  };
@@ -2681,6 +2681,7 @@ PLAT_PAGES.eduItem = function() {
     }
    }));
    if (r.firstOpen && !r.course && !r.needAck) eduDec();
+   if (r.noticeRead) eduNoticeLocal(r.title);
    if (S.page === "eduItem") render();
   })).catch((function(e) {
    $("app").innerHTML = errBox("讀不到這則文宣", e.message);
@@ -2852,7 +2853,7 @@ function rdCheck() {
   if (x) {
    x.readDone = o.at || now16();
    if (!x.course) {
-    if (!x.acked && !o.ehs && !o.dev) eduDec();
+    if (!x.acked && x.needAck && !o.ehs && !o.dev) eduDec();
     x.acked = true;
     x.ackAt = o.ackAt || x.ackAt;
    }
@@ -2875,14 +2876,44 @@ function now16() {
 }
 
 function eduDec() {
- var p = plat();
- if (p && p.eduUnread) {
-  p.eduUnread = Math.max(0, p.eduUnread - 1);
-  var raw = lsGet(LS.ME, null);
-  if (raw && raw.plat) {
-   raw.plat.eduUnread = p.eduUnread;
-   lsSet(LS.ME, raw);
+ var p = plat(), id = S.eduItem && S.eduItem.id;
+ if (!p || !p.eduUnread) return;
+ p.eduUnread = Math.max(0, p.eduUnread - 1);
+ if (p.eduTodo && id) p.eduTodo = p.eduTodo.filter((function(x) {
+  return x.id !== id;
+ }));
+ var raw = lsGet(LS.ME, null);
+ if (raw && raw.plat) {
+  raw.plat.eduUnread = p.eduUnread;
+  raw.plat.eduTodo = p.eduTodo;
+  lsSet(LS.ME, raw);
+ }
+}
+
+function eduNoticeLocal(title) {
+ if (!title || !S.me) return;
+ var hit = function(x) {
+  return !x.read && /^(教育訓練|衛教文宣|教育訓練提醒)$/.test(x.type || "") && (String(x.title || "").indexOf(title) >= 0 || String(x.body || "").indexOf(title) >= 0);
+ };
+ var n = 0;
+ (S.me.notices || []).forEach((function(x) {
+  if (hit(x)) {
+   x.read = true;
+   n++;
   }
+ }));
+ if (n) S.me.unread = Math.max(0, (S.me.unread || 0) - n);
+ var raw = lsGet(LS.ME, null);
+ if (raw) {
+  var k = 0;
+  (raw.notices || []).forEach((function(x) {
+   if (hit(x)) {
+    x.read = true;
+    k++;
+   }
+  }));
+  raw.unread = Math.max(0, (raw.unread || 0) - k);
+  lsSet(LS.ME, raw);
  }
 }
 
@@ -3308,10 +3339,19 @@ PLAT_PAGES.eduStats = function() {
   return;
  }
  $("app").innerHTML = '<div class="list">' + s.list.map((function(x) {
-  var done = x.course ? x.done : x.needAck ? x.acked : x.opened, op = s.open[x.id], off = x.status === "下架";
+  var a = x.act || {
+   n: x.n,
+   opened: x.opened,
+   done: x.course ? x.done : x.needAck ? x.acked : x.opened,
+   notDone: x.notDone,
+   notOpen: [],
+   idle: 0,
+   idleDepts: []
+  };
+  var done = a.done, op = s.open[x.id], off = x.status === "下架";
   var lab = x.course ? "完成 " : x.needAck ? "已確認 " : "已讀 ", nd = x.course ? "還沒完成：" : x.needAck ? "還沒確認：" : "還沒打開：";
-  return '<div class="li cs' + (off ? " off" : "") + '"><button class="mn" onclick="S.es.open[' + jsq(x.id) + "]=!S.es.open[" + jsq(x.id) + '];render()"><span class="mt">' + esc(x.cat + "・" + x.time.slice(5).replace("-", "/") + "・" + x.to + (off ? "・已下架" : "")) + "</span>" + '<span class="nm">' + esc(x.title) + '</span><span class="mt">打開 ' + x.opened + "/" + x.n + (x.course ? "・完成 " + x.done + "/" + x.n + (x.quiz ? "・測驗 " + x.quiz + " 題" : "") + (x.due ? "・期限 " + md(x.due) : "") : x.needAck ? "・確認 " + x.acked + "/" + x.n : "") + "</span>" + (op ? '<span class="mt' + (x.notDone.length ? " wn" : "") + '">' + esc(x.notDone.length ? nd + x.notDone.join("、") : "全部都完成了") + "</span>" : "") + "</button>" + '<span class="cs2">' + pill(done === x.n ? "ok" : "warn", done === x.n ? "check" : "", lab + done + "/" + x.n) + (x.course ? /^待匯出/.test(x.exported) ? pill("info", "", "待匯入 NAS") : /^已匯出/.test(x.exported) ? pill("ok", "check", "已匯入 NAS") : "" : "") + (x.course && x.done && !/^待匯出/.test(x.exported) ? '<button class="lnk" onclick="eduArch(' + jsq(x.id) + "," + x.done + "," + x.n + ')">' + (/^已匯出/.test(x.exported) ? "再匯入一次" : "確認簽到完成・匯入 NAS") + "</button>" : "") + '<button class="lnk" onclick="eduHide(' + jsq(x.id) + "," + (off ? "true" : "false") + ')">' + (off ? "重新上架" : "下架") + "</button></span></div>";
- })).join("") + '</div><div class="muted upnote">完成紀錄存在後台「教育訓練簽到」分頁（含簽名），電腦每天匯出成 NAS 的教育訓練簽到表。</div>';
+  return '<div class="li cs' + (off ? " off" : "") + '"><button class="mn" onclick="S.es.open[' + jsq(x.id) + "]=!S.es.open[" + jsq(x.id) + '];render()"><span class="mt">' + esc(x.cat + "・" + x.time.slice(5).replace("-", "/") + "・" + x.to + (off ? "・已下架" : "")) + "</span>" + '<span class="nm">' + esc(x.title) + '</span><span class="mt">打開 ' + a.opened + "/" + a.n + (x.course ? "・完成 " + a.done + "/" + a.n + (x.quiz ? "・測驗 " + x.quiz + " 題" : "") + (x.due ? "・期限 " + md(x.due) : "") : x.needAck ? "・確認 " + a.done + "/" + a.n : "") + "</span>" + (a.idle ? '<span class="mt">' + esc("另有 " + a.idle + " 人還沒開始用 App（不算進人數）") + "</span>" : "") + (op ? '<span class="mt' + (a.notDone.length ? " wn" : "") + '">' + esc(a.notDone.length ? nd + a.notDone.join("、") : "全部都完成了") + "</span>" + (a.idleDepts.length ? '<span class="mt">' + esc("還沒開始用 App：" + a.idleDepts.join("、")) + "</span>" : "") + (x.remind ? '<span class="mt">' + esc("已提醒：" + x.remind) + "</span>" : "") : "") + "</button>" + '<span class="cs2">' + pill(done === a.n ? "ok" : "warn", done === a.n ? "check" : "", lab + done + "/" + a.n) + (x.course ? /^待匯出/.test(x.exported) ? pill("info", "", "待匯入 NAS") : /^已匯出/.test(x.exported) ? pill("ok", "check", "已匯入 NAS") : "" : "") + (x.course && x.done && !/^待匯出/.test(x.exported) ? '<button class="lnk" onclick="eduArch(' + jsq(x.id) + "," + x.done + "," + x.n + ')">' + (/^已匯出/.test(x.exported) ? "再匯入一次" : "確認簽到完成・匯入 NAS") + "</button>" : "") + '<button class="lnk" onclick="eduHide(' + jsq(x.id) + "," + (off ? "true" : "false") + ')">' + (off ? "重新上架" : "下架") + "</button></span></div>";
+ })).join("") + '</div><div class="muted upnote">人數只算最近 14 天有打開 App 的人和已經做完的人；還沒開始用 App 的另外列。發布 3 天還沒打開、期限前一天還沒完成的，系統會各提醒一次（App 通知＋手機推播）。完成紀錄存在後台「教育訓練簽到」分頁（含簽名），電腦每天匯出成 NAS 的教育訓練簽到表。</div>';
 };
 
 function eduArch(id, done, n) {
