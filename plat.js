@@ -1,4 +1,4 @@
-var PLAT_VER = "0.57.3";
+var PLAT_VER = "0.57.4";
 
 function platHeal() {
  try {
@@ -4043,9 +4043,9 @@ PLAT_PAGES.meetRoom = function() {
  } else if (!host) {} else if (tok) {
   var url = meetLink(tok);
   h += '<div class="sec">' + (m.stale ? "①　施工人員掃 QR 補簽" : "①　" + (m.kind === "newhire" ? "新進同仁" : "施工人員") + "掃 QR 簽到") + "</div>";
-  h += '<div class="card qrcard"><div class="qr">' + meetQrSvg(url, 260) + '</div><div class="muted" style="text-align:center">請' + (m.kind === "newhire" ? "新進同仁" : "施工人員") + "用手機相機掃描</div>" + '<div class="btns r3"><button class="btn ghost" onclick="shareLink(' + jsq(m.stale ? "員和工業工具箱會議補簽（" + md(m.date) + " 的會議；打開後先看完簡報，再簽名完成，今天有效）" : "員和工業" + MEET_KIND_NAME[m.kind] + "簽到（打開後先看完簡報，再簽名完成）") + "," + jsq(url) + ')">' + ic("share", 18, 2.4) + "傳連結</button>" + '<button class="btn ghost" onclick="copyText(' + jsq(url) + ",'連結已複製')\">" + ic("copy", 18, 2.2) + "複製</button>" + '<button class="btn ghost" onclick="meetNewQr()">' + ic("refresh", 18, 2.2) + "換新 QR</button></div></div>";
+  h += '<div class="card qrcard"><div class="muted" style="text-align:center;color:var(--orange);font-weight:700;margin-bottom:6px">' + esc(m.stale ? "這個補簽 QR 和連結只在今天（" + md(st.today || today()) + "）有效；明天還要補簽，再產生新的" : "這個 QR Code 和連結只在今天（" + md(st.today || today()) + "）有效") + "</div>" + '<div class="qr">' + meetQrSvg(url, 260) + '</div><div class="muted" style="text-align:center">請' + (m.kind === "newhire" ? "新進同仁" : "施工人員") + "用手機相機掃描</div>" + '<div class="btns r3"><button class="btn ghost" onclick="shareLink(' + jsq(m.stale ? "員和工業工具箱會議補簽（" + md(m.date) + " 的會議；只限 " + md(st.today || today()) + " 當天有效，打開後先看完簡報，再簽名完成）" : "員和工業" + MEET_KIND_NAME[m.kind] + "簽到（只限 " + md(st.today || today()) + " 當天有效，打開後先看完簡報，再簽名完成）") + "," + jsq(url) + ')">' + ic("share", 18, 2.4) + "傳連結</button>" + '<button class="btn ghost" onclick="copyText(' + jsq(url) + ",'連結已複製')\">" + ic("copy", 18, 2.2) + "複製</button>" + '<button class="btn ghost" onclick="meetNewQr()">' + ic("refresh", 18, 2.2) + "換新 QR</button></div></div>";
  } else if (m.stale) {
-  h += '<div class="sec">①　施工人員掃 QR 補簽</div><div class="card"><div class="muted">' + esc("開會當天的 QR Code 只在 " + md(m.date) + " 有效。產生今天的補簽 QR，現場掃描或傳連結給施工負責人。") + '</div><button class="btn" onclick="meetNewQr(1)">' + ic("refresh", 18, 2.4) + "產生今天的補簽 QR</button></div>";
+  h += '<div class="sec">①　施工人員掃 QR 補簽</div><div class="card"><div class="muted">' + esc(st.qrToday ? "今天已經在別的手機或電腦產生過補簽 QR。已經傳給廠商，就請廠商用那個連結；在這裡產生新的，之前傳出去的會失效。" : "開會當天的 QR Code 只在 " + md(m.date) + " 有效。產生今天的補簽 QR，現場掃描或傳連結給施工負責人；連結只在今天有效，每天都不一樣。") + '</div><button class="btn" onclick="meetNewQr(1)">' + ic("refresh", 18, 2.4) + "產生今天的補簽 QR</button></div>";
  } else {
   h += '<div class="sec">①　' + (m.kind === "newhire" ? "新進同仁" : "施工人員") + '掃 QR 簽到</div><div class="card"><div class="muted">這支手機找不到這場會議的 QR Code。按「顯示 QR Code」產生新的（舊的會失效，已掃過還沒完成的人要重掃）。</div><button class="btn" onclick="meetNewQr()">' + ic("refresh", 18, 2.4) + "顯示 QR Code</button></div>";
  }
@@ -4147,6 +4147,7 @@ function meetPoll(now) {
 function meetNewQr(fresh) {
  var id = S.arg.id;
  if (!fresh && meetTok(id) && !confirm("換新的 QR Code？已經掃過、還沒完成的人要重掃。")) return;
+ if (fresh && S.ms && S.ms.qrToday && !confirm("今天已經產生過補簽 QR，之前傳出去的連結會失效，廠商要改用新的連結。確定產生新的？")) return;
  api("meetQr", {
   id
  }).then((function(r) {
@@ -4530,7 +4531,7 @@ PLAT_PAGES.meetJoin = function() {
   bar("");
   return;
  }
- var lateBox = d.late ? '<div class="box warn"><div class="r">' + ic("warn", 22) + '<div class="bt"><b>' + esc("補簽：這是 " + md(d.date) + " 的工具箱會議") + '</b><div class="m">請先看完簡報再簽名，紀錄上會註明補簽日期。</div></div></div></div>' : "";
+ var lateBox = d.late ? '<div class="box warn"><div class="r">' + ic("warn", 22) + '<div class="bt"><b>' + esc("補簽：這是 " + md(d.date) + " 的工具箱會議") + '</b><div class="m">' + esc("請先看完簡報再簽名，紀錄上會註明補簽日期。這個連結只在今天（" + md(d.qrDay || today()) + "）有效。") + "</div></div></div></div>" : "";
  if (!d.me && !meetJRead()) {
   var head0 = lateBox + '<div class="steps"><div class="cur"><i></i><span>1 看簡報</span></div><div><i></i><span>2 簽名・完成</span></div></div>';
   mrStart({
