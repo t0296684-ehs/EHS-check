@@ -7732,16 +7732,44 @@ function flowHomeHtml() {
 
 var HUB_AT = 0;
 
+function hubKeep(r) {
+ try {
+  localStorage.setItem("chk_hub_last", JSON.stringify({
+   who: S.me.person.name,
+   r
+  }));
+ } catch (e) {}
+}
+
+function hubStale() {
+ try {
+  var o = JSON.parse(localStorage.getItem("chk_hub_last") || "null");
+  if (o && o.r && o.who === S.me.person.name && o.r.today === today()) return o.r;
+ } catch (e) {}
+ return null;
+}
+
 function hubLoad(force) {
- if (S.hubBusy || !force && Date.now() - HUB_AT < 9e4) return;
+ if (!S.hub) {
+  var st = hubStale();
+  if (st) {
+   S.hub = st;
+   S.hubOld = true;
+  }
+ }
+ if (S.hubBusy || !force && !S.hubOld && Date.now() - HUB_AT < 9e4) return;
  S.hubBusy = true;
- api("ehsHub", {}, {
+ api("ehsHub", {
+  force: !!force
+ }, {
   quiet: true
  }).then((function(r) {
   S.hub = r;
+  S.hubOld = false;
   S.hubErr = "";
   HUB_AT = Date.now();
   S.hubBusy = false;
+  hubKeep(r);
   if (S.page === "hub" || S.page === "home") render();
  })).catch((function(e) {
   S.hubBusy = false;
@@ -7821,9 +7849,10 @@ function hubCards(h) {
  var v = h.env;
  if (v.err) out.push(hubErrCard("環保抄表", "wind", v)); else if (v.list.length) {
   var miss = v.list.reduce((function(n, x) {
-   return n + (x.need - x.got);
+   return n + (x.idle ? 0 : x.need - x.got);
   }), 0);
   out.push(hubCard(miss ? "warn" : "ok", "wind", "環保抄表", miss ? String(miss) : "0", "天沒抄（本月上班日）", v.list.map((function(x) {
+   if (x.idle) return hubLine(x.name + "　本月還沒有紀錄", "m");
    return hubLine(x.name + "　本月 " + x.got + "/" + x.need + " 天・今天" + (x.today ? "已抄" : "還沒抄") + (x.prevSt ? "・" + Number(x.prev.slice(5)) + " 月 " + x.prevSt : "") + (x.miss.length ? "・沒抄 " + x.miss.map(mdTxt).join("、") : ""), x.need - x.got ? "warn" : "");
   })), "看環保抄表", "go('env')"));
  }
@@ -7850,12 +7879,16 @@ PAGES.hub = function() {
  setTitle("全廠總覽");
  var h = S.hub;
  if (!h) {
-  $("app").innerHTML = S.hubErr ? errBox("讀不到全廠總覽", S.hubErr) : loading("整理全廠資料…");
-  if (!S.hubErr) hubLoad(true); else S.hubErr = "";
+  hubLoad(false);
+  h = S.hub;
+ }
+ if (!h) {
+  $("app").innerHTML = S.hubErr ? errBox("讀不到全廠總覽", S.hubErr) : loading("整理全廠資料…（第一次約 15 秒）");
+  if (S.hubErr) S.hubErr = "";
   return;
  }
  hubLoad(false);
- $("app").innerHTML = '<div class="muted sm2">' + esc("資料時間 " + h.at.slice(5).replace("-", "/") + (S.hubBusy ? "・更新中" : "")) + ' <button class="lnk" onclick="hubLoad(true);ovLoad(true);render()">' + esc("重新整理") + '</button></div><div class="hubg">' + hubCards(h).join("") + "</div>";
+ $("app").innerHTML = '<div class="muted sm2">' + (S.hubBusy ? '<span class="spin sm"></span>' : "") + esc("資料時間 " + h.at.slice(5).replace("-", "/") + (S.hubBusy ? "・更新中" : "")) + ' <button class="lnk" onclick="hubLoad(true);ovLoad(true);render()">' + esc("重新整理") + '</button></div><div class="hubg">' + hubCards(h).join("") + "</div>";
 };
 
 function hubHomeHtml() {
