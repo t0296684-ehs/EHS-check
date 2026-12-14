@@ -1,4 +1,4 @@
-var PLAT_VER = "0.58.0";
+var PLAT_VER = "0.58.1";
 
 function platHeal() {
  try {
@@ -4772,6 +4772,7 @@ var PAGE_NAME = {
  login: "登入",
  mine: "我的表單",
  claim: "申請表單",
+ hub: "全廠總覽",
  track: "異常追蹤",
  trackFix: "填寫改善",
  notice: "通知",
@@ -5112,6 +5113,7 @@ function drawSide() {
  }, ehs = isEhs(), mgr = isMgr(), t = today();
  var h = '<div class="sbrand"><span class="slogo">' + ic("logo", 22, 2.2) + "</span><b>員和環安衛系統</b></div>";
  h += sItem("home", "grid", modOn("check") ? "工作台" : "主選單", modOn("check") ? "go('home',{},true)" : "go('menu',{},true)");
+ if (modOn("check") && isEhs()) h += sItem("hub", "chart", "全廠總覽", "go('hub',{},true)");
  if (modOn("check")) {
   h += '<div class="ssec">日常檢點</div>';
   var dd = m.depts.filter((function(d) {

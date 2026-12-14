@@ -7729,3 +7729,172 @@ function flowHomeHtml() {
   return '<button class="li" onclick="S.flowPer=' + jsq(per).replace(/"/g, "&quot;") + ';go(\'flow\')"><span class="mn"><span class="nm">' + esc(x.g) + '</span><span class="mt">' + esc(x.depts.length + " 課・已歸檔 " + x.archived + "/" + x.need + (wt.length ? "・" + wt.slice(0, 3).join("；") : "")) + "</span></span>" + flowUnitPill(x) + "</button>";
  })).join("") + "</div>";
 }
+
+var HUB_AT = 0;
+
+function hubLoad(force) {
+ if (S.hubBusy || !force && Date.now() - HUB_AT < 9e4) return;
+ S.hubBusy = true;
+ api("ehsHub", {}, {
+  quiet: true
+ }).then((function(r) {
+  S.hub = r;
+  S.hubErr = "";
+  HUB_AT = Date.now();
+  S.hubBusy = false;
+  if (S.page === "hub" || S.page === "home") render();
+ })).catch((function(e) {
+  S.hubBusy = false;
+  S.hubErr = e.message;
+  HUB_AT = Date.now();
+  if (S.page === "hub" || S.page === "home") render();
+ }));
+}
+
+function hubNames(l, n) {
+ n = n || 6;
+ return l.slice(0, n).join("、") + (l.length > n ? " 等 " + l.length + " 人" : "");
+}
+
+function hubLine(t, cls) {
+ return '<div class="hubl' + (cls ? " " + cls : "") + '">' + esc(t) + "</div>";
+}
+
+function hubCard(tone, icon, title, big, sub, lines, btn, on) {
+ return '<div class="hubc ' + tone + '"><div class="hubh">' + ic(icon, 20, 2.3) + "<span>" + esc(title) + "</span></div>" + '<div class="hubn">' + esc(big) + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</div>" + lines.join("") + (btn ? '<button class="btn line sm" onclick="' + on + '">' + esc(btn) + ic("chev", 16, 2.6) + "</button>" : "") + "</div>";
+}
+
+function hubErrCard(title, icon, x) {
+ return hubCard("warn", icon, title, "讀不到", "", [ hubLine("原因：" + x.err, "m") ], "", "");
+}
+
+function hubToday() {
+ if (!S.ov) {
+  ovLoad();
+  return null;
+ }
+ var s = {
+  n: 0,
+  done: 0,
+  todo: [],
+  ng: []
+ };
+ (S.ov.depts || []).forEach((function(d) {
+  var c = ovSum(d);
+  s.n += c.n;
+  s.done += c.done;
+  if (c.todo) s.todo.push(d.id);
+  if (c.ng) s.ng.push(d.id);
+ }));
+ return s;
+}
+
+function hubCards(h) {
+ var out = [], c = h.check, per = c && c.period;
+ if (c.err) out.push(hubErrCard("檢點紀錄", "review", c)); else {
+  var pend = c.notSent.length + c.mgr.length + c.ehs.length + c.back.length;
+  var L = c.units.map((function(u) {
+   return hubLine(u.g + "　已歸檔 " + u.archived + "/" + u.need + (u.wait.length ? "・還差 " + u.wait.join("、") : "・全部歸檔") + (u.mailed ? "・彙整信已寄" : ""));
+  }));
+  if (c.back.length) L.push(hubLine("退回修正中 " + c.back.length + " 人：" + hubNames(c.back), "ng"));
+  if (c.ehs.length) L.push(hubLine("等您核准 " + c.ehs.length + " 人：" + hubNames(c.ehs), "warn"));
+  if (c.mgr.length) L.push(hubLine("等主管審核 " + c.mgr.length + " 人：" + hubNames(c.mgr)));
+  if (c.notSent.length) L.push(hubLine("還沒送審 " + c.notSent.length + " 人：" + hubNames(c.notSent)));
+  if (c.nas) L.push(hubLine("已歸檔、等公司電腦存進 NAS：" + c.nas + " 課", "m"));
+  out.push(hubCard(c.back.length ? "ng" : pend || c.nas ? "warn" : "ok", "review", Number(per.slice(5)) + " 月檢點紀錄", c.done + "／" + c.need, "課全部完成", L.length ? L : [ hubLine("這個月沒有要送審的紀錄", "m") ], "看檢點流程", "S.flowPer=" + jsq(per).replace(/"/g, "&quot;") + ";go('flow')"));
+ }
+ var td = hubToday();
+ out.push(td ? hubCard(td.ng.length ? "ng" : td.todo.length ? "warn" : "ok", "check", "今天每日檢點", td.done + "／" + td.n, "張已檢點", [ td.todo.length ? hubLine("還沒做完：" + td.todo.join("、")) : hubLine("各課都做完了", "m"), td.ng.length ? hubLine("今天有異常：" + td.ng.join("、"), "ng") : "" ], "看各課執行狀況", "go('home')") : hubCard("", "check", "今天每日檢點", "…", "讀取中", [], "", ""));
+ var t = h.tracks;
+ if (t.err) out.push(hubErrCard("異常追蹤", "warn", t)); else out.push(hubCard(t.oldest > 14 ? "ng" : t.open ? "warn" : "ok", "warn", "異常追蹤", String(t.open), "件還沒結案", [ hubLine("待改善 " + (t.open - t.conf) + "・待主管確認 " + t.conf + (t.open ? "・最久 " + t.oldest + " 天" : "") + "・近 30 天結案 " + t.closed30, "m") ].concat(t.list.map((function(x) {
+  return hubLine(x.days + " 天｜" + x.dept + "｜" + x.title + "：" + (x.note || x.item) + (x.wait ? "（待主管確認）" : ""), x.days > 14 ? "ng" : "");
+ }))), "看異常追蹤", "S.tk=null;go('track')"));
+ var e = h.edu;
+ if (e.err) out.push(hubErrCard("教育訓練", "book", e)); else {
+  var hot = e.list.filter((function(x) {
+   return x.left > 0 && x.due && dDays(x.due) != null && dDays(x.due) <= 3;
+  }));
+  out.push(hubCard(hot.length ? "warn" : "ok", "book", "教育訓練與衛教文宣", String(e.list.length), "則進行中", e.list.length ? e.list.slice(0, 6).map((function(x) {
+   return hubLine(x.title + "　" + x.done + "/" + x.n + " 人完成（" + x.pct + "%）" + (x.due ? "・期限 " + mdTxt(x.due) + "・" + leftTxt(x.due) : "") + (x.idle ? "・還沒用 App " + x.idle + " 人" : ""), x.left && x.due && dDays(x.due) <= 3 ? "warn" : "");
+  })) : [ hubLine("最近 45 天沒有發布", "m") ], "看完成名單", "go('eduStats')"));
+ }
+ var v = h.env;
+ if (v.err) out.push(hubErrCard("環保抄表", "wind", v)); else if (v.list.length) {
+  var miss = v.list.reduce((function(n, x) {
+   return n + (x.need - x.got);
+  }), 0);
+  out.push(hubCard(miss ? "warn" : "ok", "wind", "環保抄表", miss ? String(miss) : "0", "天沒抄（本月上班日）", v.list.map((function(x) {
+   return hubLine(x.name + "　本月 " + x.got + "/" + x.need + " 天・今天" + (x.today ? "已抄" : "還沒抄") + (x.prevSt ? "・" + Number(x.prev.slice(5)) + " 月 " + x.prevSt : "") + (x.miss.length ? "・沒抄 " + x.miss.map(mdTxt).join("、") : ""), x.need - x.got ? "warn" : "");
+  })), "看環保抄表", "go('env')"));
+ }
+ if (h.cons.err) out.push(hubErrCard("施工申請", "helmet", h.cons)); else out.push(hubCard(h.cons.todo ? "warn" : "ok", "helmet", "施工申請", String(h.cons.todo), "件等您處理", [ hubLine(h.cons.todo ? "審核、承諾書確認或補件" : "沒有等您處理的案件", "m") ], "看施工申請", "go('cons')"));
+ var s = h.sys;
+ if (s.err) out.push(hubErrCard("寄信與存檔", "mail", s)); else {
+  var SL = [ hubLine("近 7 天已寄 " + s.sent + " 封" + (s.queued ? "・寄送中 " + s.queued + " 封" : ""), "m") ];
+  s.fail.forEach((function(x) {
+   SL.push(hubLine("寄送失敗 " + x.at + "｜" + x.subj + (x.why ? "（" + x.why + "）" : ""), "ng"));
+  }));
+  s.hold.forEach((function(x) {
+   SL.push(hubLine("PDF 檢查沒過、暫停寄出 " + x.at + "｜" + x.subj + (x.why ? "（" + x.why + "）" : ""), "ng"));
+  }));
+  if (s.nasQ) SL.push(hubLine("匯出檔等存 NAS：" + s.nasQ + " 份（公司電腦開機時 2 分鐘內存入）", "warn"));
+  if (s.arch.length) SL.push(hubLine("歸檔 PDF 產生中：" + s.arch.join("、"), "warn"));
+  SL.push(hubLine("程式錯誤（近 7 天、還沒處理）：" + s.errors + " 筆" + (s.errSample.length ? "・" + s.errSample.join("；") : ""), s.errors ? "warn" : "m"));
+  var bad = s.fail.length + s.hold.length;
+  out.push(hubCard(bad ? "ng" : s.nasQ || s.arch.length || s.errors ? "warn" : "ok", "mail", "寄信、存檔與系統", String(bad), "封沒寄出", SL, "", ""));
+ }
+ return out;
+}
+
+PAGES.hub = function() {
+ setTitle("全廠總覽");
+ var h = S.hub;
+ if (!h) {
+  $("app").innerHTML = S.hubErr ? errBox("讀不到全廠總覽", S.hubErr) : loading("整理全廠資料…");
+  if (!S.hubErr) hubLoad(true); else S.hubErr = "";
+  return;
+ }
+ hubLoad(false);
+ $("app").innerHTML = '<div class="muted sm2">' + esc("資料時間 " + h.at.slice(5).replace("-", "/") + (S.hubBusy ? "・更新中" : "")) + ' <button class="lnk" onclick="hubLoad(true);ovLoad(true);render()">' + esc("重新整理") + '</button></div><div class="hubg">' + hubCards(h).join("") + "</div>";
+};
+
+function hubHomeHtml() {
+ if (!isEhs()) return "";
+ hubLoad(false);
+ var head = '<div class="sec">' + esc("全廠總覽") + '<small><button class="lnk" onclick="go(\'hub\')">' + esc("看全部") + "</button></small></div>";
+ var h = S.hub;
+ if (!h) return head + loading("整理全廠資料…");
+ var k = [], c = h.check, t = h.tracks, e = h.edu, s = h.sys, go1 = "go('hub')";
+ if (!c.err) k.push({
+  n: c.done + "／" + c.need,
+  l: Number(c.period.slice(5)) + " 月紀錄完成",
+  s: c.back.length ? "退回 " + c.back.length + " 人" : c.ehs.length ? "等您核准 " + c.ehs.length + " 人" : c.notSent.length ? "還沒送審 " + c.notSent.length + " 人" : "課",
+  tone: c.back.length ? "ng" : c.done < c.need ? "warn" : "ok"
+ });
+ if (!t.err) k.push({
+  n: t.open,
+  l: "異常未結",
+  s: t.open ? "最久 " + t.oldest + " 天" : "都結案了",
+  tone: t.oldest > 14 ? "ng" : t.open ? "warn" : "ok"
+ });
+ if (!e.err && e.list.length) {
+  var lo = e.list.slice().sort((function(a, b) {
+   return a.pct - b.pct;
+  }))[0];
+  k.push({
+   n: lo.pct + "%",
+   l: "教育訓練最低",
+   s: lo.title,
+   tone: lo.pct < 100 && lo.due && dDays(lo.due) <= 3 ? "warn" : "ok"
+  });
+ }
+ if (!s.err) k.push({
+  n: s.fail.length + s.hold.length,
+  l: "寄信失敗",
+  s: "近 7 天已寄 " + s.sent + " 封",
+  tone: s.fail.length + s.hold.length ? "ng" : "ok"
+ });
+ return head + '<div class="kpis">' + k.map((function(x) {
+  return '<button class="kpi ' + x.tone + '" onclick="' + go1 + '"><span class="kl">' + esc(x.l) + '</span><span class="kn" data-raw>' + esc(String(x.n)) + '</span><span class="ks">' + esc(x.s) + "</span></button>";
+ })).join("") + "</div>";
+}
