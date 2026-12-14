@@ -4026,7 +4026,7 @@ function archBg(mid) {
  round().then((function() {
   st.on = false;
   st.done = true;
-  toast("整課歸檔完成：每張表的 PDF 與通知信都好了", "ok", 4e3);
+  toast("整課歸檔完成：每張表的 PDF 都好了；通知信已排入寄送，公司信箱約 2 分鐘內寄出", "ok", 5e3);
   refreshMe();
  }), (function(e) {
   st.on = false;

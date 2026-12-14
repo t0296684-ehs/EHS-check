@@ -1,4 +1,4 @@
-var PLAT_VER = "0.57.4";
+var PLAT_VER = "0.57.5";
 
 function platHeal() {
  try {
@@ -4039,7 +4039,7 @@ PLAT_PAGES.meetRoom = function() {
  if (m.stale) h += '<div class="box warn"><div class="r">' + ic("warn", 22) + '<div class="bt"><b>' + esc(md(m.date) + " 的工具箱會議還沒完成") + '</b><div class="m">' + (host ? "請廠商補簽：按下方「產生今天的補簽 QR」，把連結傳給施工負責人。補簽的人一樣要先看完簡報再簽名，紀錄上會註明補簽日期。補完後按「完成會議」；當天沒開成或改用紙本，按最下面「取消這場會議」。" : "主持人還沒按完成，沒有產生紀錄。補簽、完成或取消由主持人操作。") + "</div></div></div></div>";
  if (!host && m.status === "進行中") h += '<div class="muted" style="margin:0 2px 8px">' + esc("主持人：" + m.host + "。您可以看簽到狀況，簽到與完成會議由主持人操作。") + "</div>";
  if (m.status !== "進行中") {
-  h += '<div class="box ok"><div class="r">' + ic("check", 22) + '<div class="bt"><b>這場會議' + esc(m.status) + "</b>" + (m.sent ? '<div class="m">PDF 已寄給：' + esc(m.sent) + "</div>" : "") + "</div></div></div>" + (m.pdf ? '<button class="btn ghost" style="width:100%;margin-bottom:8px" onclick="meetPdfOpen(' + jsq(id) + ')">' + ic("pdf", 18, 2.2) + "看 PDF 紀錄</button>" : "");
+  h += '<div class="box ok"><div class="r">' + ic("check", 22) + '<div class="bt"><b>這場會議' + esc(m.status) + "</b>" + (m.sent ? '<div class="m">PDF 寄給：' + esc(m.sent) + "</div>" : "") + "</div></div></div>" + (m.pdf ? '<button class="btn ghost" style="width:100%;margin-bottom:8px" onclick="meetPdfOpen(' + jsq(id) + ')">' + ic("pdf", 18, 2.2) + "看 PDF 紀錄</button>" : "");
  } else if (!host) {} else if (tok) {
   var url = meetLink(tok);
   h += '<div class="sec">' + (m.stale ? "①　施工人員掃 QR 補簽" : "①　" + (m.kind === "newhire" ? "新進同仁" : "施工人員") + "掃 QR 簽到") + "</div>";
