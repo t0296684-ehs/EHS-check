@@ -3856,9 +3856,67 @@ function rvSumPills(o) {
  return su + (o.bad.length ? pill(o.open ? "ng" : "warn", "warn", "異常 " + o.bad.length + " 項" + (o.open ? "（" + o.open + " 項還沒改善）" : "（都已改善）")) : "") + (!o.bad.length && o.old.length ? pill("ng", "warn", "之前的異常還沒改善 " + o.old.length + " 項") : "");
 }
 
+var RV_LB = {
+ ok: "正常",
+ ng: "異常",
+ nw: "無作業",
+ nr: "沒紀錄",
+ off: "休息日"
+};
+
+function rvWhoHtml(v) {
+ var L = [];
+ if (v.fp) L.push([ "送審", v.fp.by + " " + mdT(v.fp.at) + " " + v.fp.at.slice(11, 16) + (v.fp.ok ? "・內容與送審時一致" : "・送審後內容被改過") ]);
+ if (v.mgrOk) L.push([ "主管", v.mgrOk.by + " " + mdT(v.mgrOk.at) + " " + v.mgrOk.at.slice(11, 16) + " 核准" + (v.mgrOk.note ? "：" + v.mgrOk.note : "") ]);
+ var mp = v.mailPlan;
+ if (mp) L.push([ "歸檔信", mp.old ? "這個月照舊方式：" + v.dept + " 歸檔時寄本人與單位負責人，環安衛另收 " + mp.g + " 彙整信" : mp.g + " 每一課都歸檔後寄一封：收件 " + mp.to.map((function(n, i) {
+  return n + (i ? "（單位負責人）" : "（本人）");
+ })).join("、") + "；副本 " + (mp.cc.join("、") || "—") + (mp.none.length ? "；沒有 Email、收不到：" + mp.none.join("、") : "") ]);
+ return L.length ? '<div class="rvwho">' + L.map((function(x) {
+  return '<div class="flr"><b>' + esc(x[0]) + "</b><span" + (/被改過|收不到/.test(x[1]) ? ' class="flw warn"' : "") + ">" + esc(x[1]) + "</span></div>";
+ })).join("") + "</div>" : "";
+}
+
+function rvStripHtml(v) {
+ var mm = v.model || {
+  daily: [],
+  periodic: []
+ }, per = v.period, y = Number(per.slice(0, 4)), mo = Number(per.slice(5)), n = new Date(y, mo, 0).getDate(), late = mm.late || {}, td = today();
+ var rows = (mm.daily || []).filter((function(x) {
+  return Object.keys(x.days || {}).length;
+ })).map((function(x) {
+  var f = F(x.form, per);
+  if (!f) return "";
+  var c = {
+   ok: 0,
+   ng: 0,
+   nw: 0,
+   nr: 0
+  }, cells = "";
+  for (var d = 1; d <= n; d++) {
+   var date = per + "-" + pad(d), r = x.days[d], k = r ? r.noWork ? "nw" : dayBad(f, r) ? "ng" : "ok" : date > td ? "fu" : !workDay(date) ? "off" : "nr";
+   if (k in c) c[k]++;
+   var lt = !!(r && late[x.form] && late[x.form][d]);
+   cells += '<i class="' + k + (lt ? " lt" : "") + '"' + (k === "fu" ? "" : ' title="' + esc(mo + "/" + d + "：" + RV_LB[k] + (lt ? "（補登）" : "")) + '"') + "></i>";
+  }
+  return '<div class="rvst"><div class="rvsn"><b>' + esc(x.name || f.name) + "</b><small>" + esc("填了 " + (c.ok + c.ng + c.nw) + " 天（無作業 " + c.nw + "、異常 " + c.ng + "）") + "</small></div>" + '<div class="rvsd" style="grid-template-columns:repeat(' + n + ',minmax(0,1fr))">' + cells + "</div></div>";
+ })).join("");
+ var per2 = (mm.periodic || []).map((function(x) {
+  var f = F(x.form, per), bad = (x.items || []).filter((function(it) {
+   var k = (x.results || {})[it.seq];
+   return k === "?" || f && k && f.noteFor.indexOf(k) >= 0;
+  })).length;
+  return '<div class="flr"><b>' + esc(md(x.date)) + "</b><span" + (bad ? ' class="flw ng"' : "") + ">" + esc(x.name + (x.object ? "・" + x.object : "") + (x.kind ? "・" + x.kind : "") + "：" + (bad ? "異常 " + bad + " 項" : "正常")) + "</span></div>";
+ })).join("");
+ if (!rows && !per2) return "";
+ return '<div class="sec2h">每張表的填寫狀況</div>' + (rows ? '<div class="rvlg">' + [ "ok", "ng", "nw", "nr", "off" ].map((function(k) {
+  return '<span><i class="' + k + '"></i>' + esc(RV_LB[k]) + "</span>";
+ })).join("") + '<span><i class="ok lt"></i>' + esc("補登") + "</span></div>" + rows + '<div class="rvsx"><span>1</span><span>' + Math.ceil(n / 2) + "</span><span>" + n + "</span></div>" : "") + (per2 ? '<div class="sec2h">定期檢查</div>' + per2 : "");
+}
+
 function rvFocusHtml(v, o) {
  o = o || rvIssues(v);
- var h = '<div class="card rvfocus"><div class="mr"><b>審核重點</b><span class="pills">' + rvSumPills(o) + "</span></div>" + '<div class="muted">每日表 ' + o.nForm + " 張・檢點 " + o.nDay + " 天" + (o.nPer ? "・定期檢查 " + o.nPer + " 份" : "") + "；設備正常的不列出來。</div>";
+ var h = '<div class="card rvfocus"><div class="mr"><b>審核重點</b><span class="pills">' + rvSumPills(o) + "</span></div>" + '<div class="muted">每日表 ' + o.nForm + " 張・檢點 " + o.nDay + " 天" + (o.nPer ? "・定期檢查 " + o.nPer + " 份" : "") + "；異常、補登列在下面，每張表整月的狀況在最後。</div>" + rvWhoHtml(v);
  if (o.bad.length) h += '<div class="sec2h">異常與改善</div>' + o.bad.map((function(g) {
   return '<div class="rvbad"><div class="rvt"><b>' + esc(g.form) + "</b><span>" + esc(g.days.join("、")) + "</span></div><div>" + esc(g.item + "：" + g.res) + "</div>" + (g.notes.length ? '<div class="muted">說明：' + esc(g.notes.join("；")) + "</div>" : "") + rvFix(g.t) + "</div>";
  })).join("");
@@ -3871,7 +3929,7 @@ function rvFocusHtml(v, o) {
  if (o.late.length) h += '<div class="sec2h">補登（事後才填）</div>' + o.late.map((function(l) {
   return '<div class="sml">・' + esc(l) + "</div>";
  })).join("");
- return h + "</div>";
+ return h + rvStripHtml(v) + "</div>";
 }
 
 PAGES.rvBatch = function() {
@@ -3944,7 +4002,7 @@ PAGES.rvBatch = function() {
   var x = it.x, head = '<label class="ck rvbck"><input type="checkbox"' + (it.on ? " checked" : "") + (it.err || it.v && it.v.status !== "待環安衛審核" ? " disabled" : "") + ' onchange="S.rvb.items[' + i + '].on=this.checked;render()"><b>' + esc(x.who + "・" + x.dept + "・" + ymLabel(x.period)) + '</b><span class="muted">（' + x.n + " 份）</span></label>";
   if (it.err) return '<div class="card">' + head + errBox("讀不到這份", it.err) + "</div>";
   if (it.v.status !== "待環安衛審核") return '<div class="card">' + head + '<div class="muted">這份已經是「' + esc(it.v.status) + "」，不用再核准。</div></div>";
-  return '<div class="card rvbcard">' + head + rvFocusHtml(it.v, it.o).replace('<div class="card rvfocus">', '<div class="rvfocus">') + '<button class="btn ghost sm" onclick="' + goMonth(x.dept, x.period, x.who).replace(/\}\)$/, ",all:1})") + '">' + ic("cal", 18, 2.2) + "看 " + esc(x.who) + " 的完整紀錄（也可以在那裡退回）</button></div>";
+  return '<div class="card rvbcard">' + head + rvFocusHtml(it.v, it.o).replace('<div class="card rvfocus">', '<div class="rvfocus">') + '<button class="btn line" onclick="' + goMonth(x.dept, x.period, x.who).replace(/\}\)$/, ",all:1})") + '">' + ic("cal", 20, 2.2) + "看 " + esc(x.who) + " 每一天的紀錄（月曆；要退回也在這裡）</button></div>";
  })).join("");
  $("app").innerHTML = h;
  bar(sel.length ? '<label class="ck smck"><input type="checkbox" id="rvbChk" onchange="$(\'rvbGo\').disabled=!this.checked">' + esc(probs.length ? "上面的異常與改善狀態都看過了，確認核准勾選的 " + sel.length + " 份" : "我已看過，確認核准勾選的 " + sel.length + " 份") + "</label>" + '<div class="btns"><button class="btn ghost" onclick="revLeave()">先離開</button><button class="btn" id="rvbGo" disabled onclick="rvbGo()">' + ic("check", 22, 2.8) + "核准 " + sel.length + " 份</button></div>" : '<div class="btns"><button class="btn ghost" onclick="revLeave()">先離開</button><button class="btn" disabled>還沒勾選要核准的</button></div>');
@@ -7517,6 +7575,14 @@ function flowLoad(per, force) {
  }));
 }
 
+function segs(a) {
+ return a.filter((function(x) {
+  return x !== "" && x != null;
+ })).map((function(x) {
+  return x.raw != null ? "<span data-raw>" + esc(x.raw) + "</span>" : "<span>" + esc(x) + "</span>";
+ })).join("");
+}
+
 function flowLeft(cr) {
  return {
   bk: cr.filter((function(c) {
@@ -7580,6 +7646,20 @@ function flowWhere(d) {
   t: "主管、環安衛都核准了，整課 PDF 產生中",
   k: "info"
  };
+ if (d.at === 4 && d.unitWait) return {
+  t: "已歸檔" + (d.nasAt ? "、NAS 已存" : "") + "；單位歸檔信等 " + d.unitWait.join("、") + " 歸檔後一起寄",
+  k: "info"
+ };
+ if (d.at === 4 && d.unitSt) return d.unitSt === "檢查未過" ? {
+  t: "PDF 寄出前檢查沒過，單位歸檔信暫停寄出（系統修好後重做 PDF 再寄）",
+  k: "ng"
+ } : d.unitSt === "失敗" ? {
+  t: "單位歸檔信寄送失敗",
+  k: "ng"
+ } : {
+  t: "單位歸檔信寄送中",
+  k: "info"
+ };
  if (d.at === 4) return d.hold ? {
   t: "PDF 寄出前檢查沒過，歸檔信暫停寄出（系統修好後重做 PDF 再寄）",
   k: "ng"
@@ -7613,8 +7693,8 @@ function flowTrack(d) {
 function flowUnitPill(x) {
  var ds = x.depts;
  if (!x.need) return pill("na", "minus", "這個月沒有紀錄");
- if (x.mail && !x.wait.length) return x.mail.st === "已寄" ? pill("ok", "mail", "彙整信已寄 " + mdT(x.mail.at)) : x.mail.st === "檢查未過" ? pill("ng", "warn", "PDF 檢查沒過") : x.mail.st === "失敗" ? pill("ng", "warn", "彙整信寄送失敗") : pill("info", "mail", "彙整信寄送中");
- if (x.archived === x.need) return x.oldMail ? pill("ok", "mail", "已收各課歸檔信") : pill("info", "mail", "彙整信寄送中");
+ if (x.mail && !x.wait.length) return x.mail.st === "已寄" ? pill("ok", "mail", "歸檔信已寄 " + mdT(x.mail.at)) : x.mail.st === "檢查未過" ? pill("ng", "warn", "PDF 檢查沒過") : x.mail.st === "失敗" ? pill("ng", "warn", "歸檔信寄送失敗") : pill("info", "mail", "歸檔信寄送中");
+ if (x.archived === x.need) return x.oldMail ? pill("ok", "mail", "已收各課歸檔信") : pill("info", "mail", "歸檔信寄送中");
  if (ds.some((function(d) {
   return d.at === 2;
  }))) return pill("warn", "review", "輪到您核准");
@@ -7637,16 +7717,16 @@ function flowDeptHtml(d, per, open) {
  if (!open) return h + "</div>";
  h += '<div class="flb">';
  if (d.mid) {
-  h += '<div class="flr"><b>' + esc("歸檔") + "</b><span>" + esc(d.archAt.slice(5).replace("-", "/") + "・檢點 " + (d.signers.join("、") || "—") + "・每張表 PDF " + d.pdf + " 份" + (d.self ? "（其中自主保養表 " + d.self + " 份，不用環安衛審核）" : "")) + "</span></div>";
+  h += '<div class="flr"><b>' + esc("歸檔") + "</b><span>" + segs([ d.archAt.slice(5).replace("-", "/"), "・檢點 " + (d.signers.join("、") || "—"), "・每張表 PDF " + d.pdf + " 份", d.self ? "（其中自主保養表 " + d.self + " 份，不用環安衛審核）" : "" ]) + "</span></div>";
   var ml = (d.mails || []).filter((function(m) {
    return !m.ehs;
   }));
-  h += '<div class="flr"><b>' + esc("歸檔信") + "</b><span>" + (ml.length ? ml.map((function(m) {
-   return esc(m.to + "：" + (m.st === "檢查未過" ? "PDF 檢查沒過，暫停寄出" : m.st) + " " + mdT(m.at) + " " + m.at.slice(11, 16) + (m.st === "檢查未過" && m.why ? "（" + m.why + "）" : ""));
+  if (d.unitWait || d.unitSt || d.unitG) h += '<div class="flr"><b>' + esc("歸檔信") + "</b><span>" + esc(d.unitWait ? "等 " + d.unitWait.join("、") + " 歸檔後，整個單位一起寄一封（收件：各課有填表的同仁、單位負責人；副本：環安衛）" : "跟同單位其他課一起寄，收件人看下面「單位歸檔信」") + "</span></div>"; else h += '<div class="flr"><b>' + esc("歸檔信") + "</b><span>" + (ml.length ? ml.map((function(m) {
+   return segs([ m.to + "：", (m.st === "檢查未過" ? "PDF 檢查沒過，暫停寄出" : m.st) + " " + mdT(m.at) + " " + m.at.slice(11, 16), m.st === "檢查未過" && m.why ? "（" + m.why + "）" : "" ]);
   })).join("<br>") : esc(d.log ? d.log.split("\n").filter((function(s) {
    return !/（環安衛）/.test(s);
   })).join("；") : "—")) + "</span></div>";
-  h += '<div class="flr"><b>NAS</b><span>' + esc(d.nasAt ? "已存 " + mdT(d.nasAt) + " " + d.nasAt.slice(11, 16) + "・" + d.nasAt.split("｜")[1] : "還沒存（公司電腦開機時 2 分鐘內存入）") + '<br><small class="sel">' + esc(d.nas) + "</small></span></div>";
+  h += '<div class="flr"><b>NAS</b><span>' + (d.nasAt ? segs([ "已存 " + mdT(d.nasAt) + " " + d.nasAt.slice(11, 16), "・" + (d.nasAt.split("｜")[1] || "") ]) : esc("還沒存（公司電腦開機時 2 分鐘內存入）")) + '<br><small class="sel">' + esc(d.nas) + "</small></span></div>";
  } else if ((d.crew || []).length) {
   var ORD = function(c) {
    return c.st === "退回" ? 0 : !c.mid ? 1 : c.st === "待主管審核" ? 2 : c.st === "待環安衛審核" ? 3 : 4;
@@ -7654,14 +7734,14 @@ function flowDeptHtml(d, per, open) {
   h += (d.crew || []).slice().sort((function(a, b) {
    return ORD(a) - ORD(b) || (b.days || 0) - (a.days || 0);
   })).map((function(c) {
-   var s = c.st === "待主管審核" ? "待主管審核（" + mdT(c.at) + " 送審・" + c.n + " 份）" : c.st === "待環安衛審核" ? "待環安衛核准（主管 " + c.by + " " + mdT(c.byAt) + " 核准）" : c.st === "退回" ? "被退回，本人要改好重送（" + (c.by || "主管") + " " + (c.byAt ? mdT(c.byAt) : "") + "：" + (c.reason || "未寫原因") + "）" : !c.mid ? "本人還沒送審（這個月填了 " + c.days + " 天）" : c.st;
+   var s = c.st === "待主管審核" ? "待主管審核（" + mdT(c.at) + " 送審・" + c.n + " 份）" : c.st === "待環安衛審核" ? "待環安衛核准（主管 " + c.by + " " + mdT(c.byAt) + " 核准）" : c.st === "退回" ? "被退回，本人要改好重送（" + (c.by || "主管") + (c.byAt ? " " + mdT(c.byAt) : "") + "：" + (c.reason || "未寫原因") + "）" : !c.mid ? "本人還沒送審（這個月填了 " + c.days + " 天）" : c.st;
    var kk = c.st === "退回" ? "ng" : c.st === "待環安衛審核" ? "me" : /核准/.test(c.st) ? "ok" : c.mid ? "info" : "warn";
    return '<div class="flr"><b>' + esc(c.name) + '</b><span class="flw ' + kk + '">' + esc(s) + "</span>" + (c.mid ? '<button class="lnk" onclick="' + goMonth(d.id, per, c.name).replace(/"/g, "&quot;") + '">' + esc(c.st === "待環安衛審核" ? "審核" : "看送審") + "</button>" : "") + "</div>";
   })).join("");
   h += '<div class="flr"><b>NAS</b><span><small class="sel">' + esc(d.nas) + "</small></span></div>";
  }
  var sent = d.early ? d.early.sent : [];
- if (d.early && !d.mid) h += '<div class="flr"><b>' + esc("先寄") + '</b><span class="flw ok">' + esc((sent.length ? "已寄 " + sent.join("、") + "；" : "") + "之後每核准一人，自動寄他的 PDF 給本人、單位負責人、環安衛") + "</span></div>";
+ if (d.early && !d.mid) h += '<div class="flr"><b>' + esc("先寄") + '</b><span class="flw ok">' + segs([ sent.length ? "已寄 " + sent.join("、") + "；" : "", "之後每核准一人，自動寄他的 PDF 一封信（收件：本人、單位負責人；副本：環安衛）" ]) + "</span></div>";
  h += '<div class="flact">' + (d.at >= 0 || d.trial ? '<button class="btn ghost sm" onclick="' + goMonth(d.id, per).replace(/"/g, "&quot;") + '">' + ic("cal", 18, 2.2) + esc("看月曆") + "</button>" : "") + (d.mid ? '<button class="btn ghost sm" onclick="openPdf(' + jsq(d.mid) + ')">' + ic("pdf", 18, 2.2) + esc("看整課 PDF") + "</button>" : "") + "</div>";
  return h + "</div></div>";
 }
@@ -7674,8 +7754,9 @@ function flowUnitHtml(x, per) {
  h += '<div class="ovb">' + x.depts.map((function(d) {
   return flowDeptHtml(d, per, !!o["d:" + per + ":" + d.id]);
  })).join("");
- var ml = x.mail && x.mail.depts && !x.mail.depts.length ? "已按先寄 " + mdT(x.mail.at) + " " + x.mail.at.slice(11, 16) + "；還沒有整課歸檔的課" + (x.wait.length ? "，" + x.wait.join("、") + " 歸檔當下自動寄" : "") : x.mail ? (x.mail.st === "已寄" ? "已寄 " : x.mail.st + " ") + mdT(x.mail.at) + " " + x.mail.at.slice(11, 16) + (x.mail.depts ? "（" + x.mail.depts.join("、") + "）" : "") + (x.mail.to.length ? "・" + x.mail.to.join("、") : "") + (x.wait.length ? "；還差 " + x.wait.join("、") + "，歸檔後補寄一封" : "") : !x.need ? "這個月沒有要歸檔的紀錄" : x.wait.length ? "全部歸檔後寄一封，還差：" + x.wait.join("、") : x.oldMail ? "12/14 前是一課一封，已收：" + x.oldMail.join("、") : "寄送中";
- h += '<div class="flfoot">' + ic("mail", 18, 2.2) + "<span><b>" + esc("環安衛彙整信") + "</b>" + esc(ml) + "</span>" + (flowEarlyOk(x) ? '<button class="btn line sm" onclick="flowSendNow(' + jsq(per) + "," + jsq(x.g) + ')">' + ic("mail", 18, 2.2) + esc(flowEarlyLabel(x)) + "</button>" : "") + "</div>";
+ var nw = !x.old && !x.oldMail;
+ var ml = x.mail && x.mail.depts && !x.mail.depts.length ? [ "已按先寄 " + mdT(x.mail.at) + " " + x.mail.at.slice(11, 16) + "；還沒有整課歸檔的課", x.wait.length ? "，" + x.wait.join("、") + " 歸檔當下自動寄" : "" ] : x.mail ? [ (x.mail.st === "已寄" ? "已寄" : x.mail.st) + " " + mdT(x.mail.at) + " " + x.mail.at.slice(11, 16), x.mail.depts ? "（" + x.mail.depts.join("、") + "）" : "", x.mail.toN ? "・收件 " + (x.mail.toN.join("、") || "—") : x.mail.to.length ? "・" + x.mail.to.join("、") : "", x.mail.toN && x.mail.cc && x.mail.cc.length ? "；副本 " + x.mail.cc.join("、") : "", x.mail.toN && x.mail.miss && x.mail.miss.length ? "；沒寄到 " + x.mail.miss.join("、") : "", x.wait.length ? "；還差 " + x.wait.join("、") + "，歸檔後補寄一封" : "" ] : !x.need ? [ "這個月沒有要歸檔的紀錄" ] : x.wait.length ? [ (nw ? "全部歸檔後寄一封（收件：各課有填表的同仁、單位負責人；副本：環安衛），還差：" : "全部歸檔後寄一封，還差：") + x.wait.join("、") ] : x.oldMail ? [ "12/14 前是一課一封，已收：" + x.oldMail.join("、") ] : [ "寄送中" ];
+ h += '<div class="flfoot">' + ic("mail", 18, 2.2) + "<span><b>" + esc(nw ? "單位歸檔信" : "環安衛彙整信") + "</b>" + segs(ml) + "</span>" + (flowEarlyOk(x) ? '<button class="btn line sm" onclick="flowSendNow(' + jsq(per) + "," + jsq(x.g) + ')">' + ic("mail", 18, 2.2) + esc(flowEarlyLabel(x)) + "</button>" : "") + "</div>";
  return h + "</div></div>";
 }
 
@@ -7725,12 +7806,16 @@ function flowSendNow(per, g) {
  }))[0];
  if (!x) return toast("看板資料還沒讀好，請稍等再按", "err", 3e3);
  var c = flowEarlyCount(x), lines = [];
- if (c.arch.length) lines.push("・已歸檔的 " + c.arch.length + " 課（" + c.arch.join("、") + "）：環安衛彙整信現在寄");
- if (c.ok) lines.push("・還沒歸檔的課已核准 " + c.ok + " 人：每課合成一份，寄單位負責人、環安衛");
- var left = c.names.length ? "\n\n還沒完成 " + c.names.length + " 人：" + c.left.map((function(y) {
+ if (c.arch.length) lines.push("・已歸檔的 " + c.arch.length + " 課（" + c.arch.join("、") + "）：" + (x.old || x.oldMail ? "環安衛彙整信現在寄" : "單位歸檔信現在寄（收件：有填表的同仁、單位負責人；副本：環安衛）"));
+ if (c.ok) lines.push("・還沒歸檔的課已核准 " + c.ok + " 人：每課合成一份（收件：這幾位本人、單位負責人；副本：環安衛）");
+ var msg = [ "先寄 " + g + " " + Number(per.slice(5)) + " 月已完成的？", "" ].concat(lines);
+ if (c.names.length) msg = msg.concat([ "", "還沒完成 " + c.names.length + " 人：" + c.left.map((function(y) {
   return y.n.join("、") + "（" + y.d + "）";
- })).join("、") + "。\n他們之後核准時，每人自動寄一封（本人、單位負責人、環安衛）；整課完成時照常歸檔寄信。" : "";
- if (!confirm("先寄 " + g + " " + Number(per.slice(5)) + " 月已完成的？\n\n" + lines.join("\n") + left + "\n\n已完成的會全部一起寄，不能只挑一課。原則上還是等全部送出、系統自動寄；只剩一兩人卡住時再用。")) return;
+ })).join("、") + "。", "他們之後核准時，每人自動寄一封（收件：本人、單位負責人；副本：環安衛）；整課完成時照常歸檔寄信。" ]);
+ msg = msg.concat([ "", "已完成的會全部一起寄，不能只挑一課。原則上還是等全部送出、系統自動寄；只剩一兩人卡住時再用。" ]);
+ if (!confirm(msg.map((function(y) {
+  return y ? sfT(y) : y;
+ })).join("\n"))) return;
  if (!navigator.onLine) return toast("沒有網路，先寄要連上網路", "err", 3500);
  busyOn("寄送中…（產 PDF 約 1 分鐘）");
  api("ehsSendNow", {
@@ -7770,13 +7855,13 @@ PAGES.flow = function() {
  var per = flowPer(), st = S.flow && S.flow[per];
  flowLoad(per, false);
  var cur = today().slice(0, 7), min = st && st.r && st.r.start || "2026-10";
- var nav = '<div class="card"><div class="mr"><button class="btn ghost sm" ' + (per <= min ? "disabled" : "") + ' onclick="S.flowPer=ymAdd(flowPer(),-1);render()">' + ic("back", 18, 2.4) + "</button>" + '<b style="flex:1;text-align:center">' + esc(ymLabel(per) + " 檢點紀錄") + "</b>" + '<button class="btn ghost sm" ' + (per >= cur ? "disabled" : "") + ' onclick="S.flowPer=ymAdd(flowPer(),1);render()">' + ic("right", 18, 2.4) + "</button></div>" + '<div class="muted">' + esc("送審 " + mdTxt(monthDue(per, S.me.submitDay || 5)) + " 前・主管核准 " + mdTxt(monthDue(per, S.me.reviewDay || 15)) + " 前（" + leftTxt(monthDue(per, S.me.reviewDay || 15)) + "）") + "</div></div>";
+ var nav = '<div class="card"><div class="mr"><button class="btn ghost sm" ' + (per <= min ? "disabled" : "") + ' onclick="S.flowPer=ymAdd(flowPer(),-1);render()">' + ic("back", 18, 2.4) + "</button>" + '<b style="flex:1;text-align:center">' + esc(ymLabel(per) + " 檢點紀錄") + "</b>" + '<button class="btn ghost sm" ' + (per >= cur ? "disabled" : "") + ' onclick="S.flowPer=ymAdd(flowPer(),1);render()">' + ic("right", 18, 2.4) + "</button></div>" + '<div class="muted">' + segs([ "送審 " + mdTxt(monthDue(per, S.me.submitDay || 5)) + " 前・主管核准 " + mdTxt(monthDue(per, S.me.reviewDay || 15)) + " 前", "（", leftTxt(monthDue(per, S.me.reviewDay || 15)), "）" ]) + "</div></div>";
  if (!st || !st.r) {
   $("app").innerHTML = nav + (st && st.err ? errBox("讀不到檢點流程", st.err, '<button class="btn sm" onclick="flowLoad(flowPer(),true)">再試一次</button>') : loading("讀取各課的送審、歸檔、寄信狀況…（第一次約 20 秒）"));
   return;
  }
  var r = st.r, h = nav + flowStepsHtml(r);
- h += '<div class="muted sm2">' + esc((st.stale ? "顯示 " + Math.max(1, Math.round((Date.now() - st.stale) / 6e4)) + " 分鐘前的資料，更新中・" : st.busy ? "更新中・" : "") + "資料時間 " + r.at.slice(5).replace("-", "/")) + ' <button class="lnk" onclick="flowLoad(flowPer(),true);render()">' + esc("重新整理") + "</button></div>";
+ h += '<div class="muted sm2">' + segs([ st.stale ? "顯示 " + Math.max(1, Math.round((Date.now() - st.stale) / 6e4)) + " 分鐘前的資料，更新中・" : st.busy ? "更新中・" : "", "資料時間 " + r.at.slice(5).replace("-", "/") ]) + ' <button class="lnk" onclick="flowLoad(flowPer(),true);render()">' + esc("重新整理") + "</button></div>";
  h += '<div class="ovs">' + r.groups.map((function(x) {
   return flowUnitHtml(x, per);
  })).join("") + "</div>";
@@ -7796,9 +7881,13 @@ function flowHomeHtml() {
    return d.at >= 0 && d.at < 6;
   })).map((function(d) {
    var w = flowWhere(d);
-   return d.label + "：" + (w.short || w.t.split("：")[0]);
+   return [ d.label, w.short || w.t.split("：")[0] ];
   }));
-  return '<button class="li" onclick="S.flowPer=' + jsq(per).replace(/"/g, "&quot;") + ';go(\'flow\')"><span class="mn"><span class="nm">' + esc(x.g) + '</span><span class="mt">' + esc(x.depts.length + " 課・已歸檔 " + x.archived + "/" + x.need + (wt.length ? "・" + wt.slice(0, 3).join("；") : "")) + "</span></span>" + flowUnitPill(x) + "</button>";
+  return '<button class="li" onclick="S.flowPer=' + jsq(per).replace(/"/g, "&quot;") + ';go(\'flow\')"><span class="mn"><span class="nm">' + esc(x.g) + '</span><span class="mt">' + segs([ x.depts.length + " 課・已歸檔 " + x.archived + "/" + x.need ].concat([].concat.apply([], wt.slice(0, 3).map((function(w, i) {
+   return [ {
+    raw: (i ? "；" : "・") + w[0] + "："
+   }, w[1] ];
+  }))))) + "</span></span>" + flowUnitPill(x) + "</button>";
  })).join("") + "</div>";
 }
 
@@ -7857,7 +7946,7 @@ function hubNames(l, n) {
 }
 
 function hubLine(t, cls) {
- return '<div class="hubl' + (cls ? " " + cls : "") + '">' + esc(t) + "</div>";
+ return '<div class="hubl' + (cls ? " " + cls : "") + '">' + (Array.isArray(t) ? segs(t) : esc(t)) + "</div>";
 }
 
 function hubCard(tone, icon, title, big, sub, lines, btn, on) {
@@ -7894,7 +7983,7 @@ function hubCards(h) {
  if (c.err) out.push(hubErrCard("檢點紀錄", "review", c)); else {
   var pend = c.notSent.length + c.mgr.length + c.ehs.length + c.back.length;
   var L = c.units.map((function(u) {
-   return hubLine(u.g + "　已歸檔 " + u.archived + "/" + u.need + (u.wait.length ? "・還差 " + u.wait.join("、") : "・全部歸檔") + (u.mailed ? "・彙整信已寄" : ""));
+   return hubLine([ u.g + "　", "已歸檔 " + u.archived + "/" + u.need, u.wait.length ? "・還差 " + u.wait.join("、") : "・全部歸檔", u.mailed ? "・歸檔信已寄" : "" ]);
   }));
   if (c.ehs.length) L.push(hubLine("等您核准 " + c.ehs.length + " 人：" + hubNames(c.ehs), "warn"));
   if (c.mgr.length) L.push(hubLine("等主管審核 " + c.mgr.length + " 人：" + hubNames(c.mgr)));
@@ -7906,8 +7995,8 @@ function hubCards(h) {
  var td = hubToday();
  out.push(td ? hubCard(td.ng.length ? "ng" : td.todo.length ? "warn" : "ok", "check", "今天每日檢點", td.done + "／" + td.n, "張已檢點", [ td.todo.length ? hubLine("還沒做完：" + td.todo.join("、")) : hubLine("各課都做完了", "m"), td.ng.length ? hubLine("今天有異常：" + td.ng.join("、"), "ng") : "" ], "看各課執行狀況", "go('home')") : hubCard("", "check", "今天每日檢點", "…", "讀取中", [], "", ""));
  var t = h.tracks;
- if (t.err) out.push(hubErrCard("異常追蹤", "warn", t)); else out.push(hubCard(t.oldest > 14 ? "ng" : t.open ? "warn" : "ok", "warn", "異常追蹤", String(t.open), "件還沒結案", [ hubLine("待改善 " + (t.open - t.conf) + "・待主管確認 " + t.conf + (t.open ? "・最久 " + t.oldest + " 天" : "") + "・近 30 天結案 " + t.closed30, "m") ].concat(t.list.map((function(x) {
-  return hubLine(x.days + " 天｜" + x.dept + "｜" + x.title + "：" + (x.note || x.item) + (x.wait ? "（待主管確認）" : ""), x.days > 14 ? "ng" : "");
+ if (t.err) out.push(hubErrCard("異常追蹤", "warn", t)); else out.push(hubCard(t.oldest > 14 ? "ng" : t.open ? "warn" : "ok", "warn", "異常追蹤", String(t.open), "件還沒結案", [ hubLine([ "待改善 " + (t.open - t.conf), "・待主管確認 " + t.conf, t.open ? "・最久 " + t.oldest + " 天" : "", "・近 30 天結案 " + t.closed30 ], "m") ].concat(t.list.map((function(x) {
+  return hubLine([ x.days + " 天", "｜" + x.dept + "｜" + x.title + "：" + (x.note || x.item), x.wait ? "（待主管確認）" : "" ], x.days > 14 ? "ng" : "");
  }))), "看異常追蹤", "S.tk=null;go('track')"));
  var e = h.edu;
  if (e.err) out.push(hubErrCard("教育訓練", "book", e)); else {
@@ -7915,7 +8004,7 @@ function hubCards(h) {
    return x.left > 0 && x.due && dDays(x.due) != null && dDays(x.due) <= 3;
   }));
   out.push(hubCard(hot.length ? "warn" : "ok", "book", "教育訓練與衛教文宣", String(e.list.length), "則進行中", e.list.length ? e.list.slice(0, 6).map((function(x) {
-   return hubLine(x.title + "　" + x.done + "/" + x.n + " 人完成（" + x.pct + "%）" + (x.due ? "・期限 " + mdTxt(x.due) + "・" + leftTxt(x.due) : "") + (x.idle ? "・還沒用 App " + x.idle + " 人" : ""), x.left && x.due && dDays(x.due) <= 3 ? "warn" : "");
+   return hubLine([ x.title + "　", x.done + "/" + x.n + " 人完成（" + x.pct + "%）", x.due ? "・期限 " + mdTxt(x.due) : "", x.due ? "・" : "", x.due ? leftTxt(x.due) : "", x.idle ? "・還沒用 App " + x.idle + " 人" : "" ], x.left && x.due && dDays(x.due) <= 3 ? "warn" : "");
   })) : [ hubLine("最近 45 天沒有發布", "m") ], "看完成名單", "go('eduStats')"));
  }
  var v = h.env;
@@ -7924,23 +8013,23 @@ function hubCards(h) {
    return n + (x.idle ? 0 : x.need - x.got);
   }), 0);
   out.push(hubCard(miss ? "warn" : "ok", "wind", "環保抄表", miss ? String(miss) : "0", "天沒抄（本月上班日）", v.list.map((function(x) {
-   if (x.idle) return hubLine(x.name + "　本月還沒有紀錄", "m");
-   return hubLine(x.name + "　本月 " + x.got + "/" + x.need + " 天・今天" + (x.today ? "已抄" : "還沒抄") + (x.prevSt ? "・" + Number(x.prev.slice(5)) + " 月 " + x.prevSt : "") + (x.miss.length ? "・沒抄 " + x.miss.map(mdTxt).join("、") : ""), x.need - x.got ? "warn" : "");
+   if (x.idle) return hubLine([ x.name + "　", "本月還沒有紀錄" ], "m");
+   return hubLine([ x.name + "　", "本月 " + x.got + "/" + x.need + " 天", x.today ? "・今天已抄" : "・今天還沒抄", x.prevSt ? "・" + Number(x.prev.slice(5)) + " 月 " + x.prevSt : "", x.miss.length ? "・沒抄 " + x.miss.map(mdTxt).join("、") : "" ], x.need - x.got ? "warn" : "");
   })), "看環保抄表", "go('env')"));
  }
  if (h.cons.err) out.push(hubErrCard("施工申請", "helmet", h.cons)); else out.push(hubCard(h.cons.todo ? "warn" : "ok", "helmet", "施工申請", String(h.cons.todo), "件等您處理", [ hubLine(h.cons.todo ? "審核、承諾書確認或補件" : "沒有等您處理的案件", "m") ], "看施工申請", "go('cons')"));
  var s = h.sys;
  if (s.err) out.push(hubErrCard("寄信與存檔", "mail", s)); else {
-  var SL = [ hubLine("近 7 天已寄 " + s.sent + " 封" + (s.queued ? "・寄送中 " + s.queued + " 封" : ""), "m") ];
+  var SL = [ hubLine([ "近 7 天已寄 " + s.sent + " 封", s.queued ? "・寄送中 " + s.queued + " 封" : "" ], "m") ];
   s.fail.forEach((function(x) {
-   SL.push(hubLine("寄送失敗 " + x.at + "｜" + x.subj + (x.why ? "（" + x.why + "）" : ""), "ng"));
+   SL.push(hubLine([ "寄送失敗 " + x.at, "｜" + x.subj + (x.why ? "（" + x.why + "）" : "") ], "ng"));
   }));
   s.hold.forEach((function(x) {
-   SL.push(hubLine("PDF 檢查沒過、暫停寄出 " + x.at + "｜" + x.subj + (x.why ? "（" + x.why + "）" : ""), "ng"));
+   SL.push(hubLine([ "PDF 檢查沒過、暫停寄出 " + x.at, "｜" + x.subj + (x.why ? "（" + x.why + "）" : "") ], "ng"));
   }));
   if (s.nasQ) SL.push(hubLine("匯出檔等存 NAS：" + s.nasQ + " 份（公司電腦開機時 2 分鐘內存入）", "warn"));
   if (s.arch.length) SL.push(hubLine("歸檔 PDF 產生中：" + s.arch.join("、"), "warn"));
-  SL.push(hubLine("程式錯誤（近 7 天、還沒處理）：" + s.errors + " 筆" + (s.errSample.length ? "・" + s.errSample.join("；") : ""), s.errors ? "warn" : "m"));
+  SL.push(hubLine([ "程式錯誤（近 7 天、還沒處理）：" + s.errors + " 筆", s.errSample.length ? "・" + s.errSample.join("；") : "" ], s.errors ? "warn" : "m"));
   var bad = s.fail.length + s.hold.length;
   out.push(hubCard(bad ? "ng" : s.nasQ || s.arch.length || s.errors ? "warn" : "ok", "mail", "寄信、存檔與系統", String(bad), "封沒寄出", SL, "", ""));
  }
@@ -7960,7 +8049,7 @@ PAGES.hub = function() {
   return;
  }
  hubLoad(false);
- $("app").innerHTML = '<div class="muted sm2">' + (S.hubBusy ? '<span class="spin sm"></span>' : "") + esc("資料時間 " + h.at.slice(5).replace("-", "/") + (S.hubBusy ? "・更新中" : "")) + ' <button class="lnk" onclick="hubLoad(true);ovLoad(true);render()">' + esc("重新整理") + '</button></div><div class="hubg">' + hubCards(h).join("") + "</div>";
+ $("app").innerHTML = '<div class="muted sm2">' + (S.hubBusy ? '<span class="spin sm"></span>' : "") + segs([ "資料時間 " + h.at.slice(5).replace("-", "/"), S.hubBusy ? "・更新中" : "" ]) + ' <button class="lnk" onclick="hubLoad(true);ovLoad(true);render()">' + esc("重新整理") + '</button></div><div class="hubg">' + hubCards(h).join("") + "</div>";
 };
 
 var UNIT_AT = 0;

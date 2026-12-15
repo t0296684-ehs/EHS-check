@@ -550,6 +550,16 @@ background:linear-gradient(100deg,rgba(255,255,255,0),rgba(255,255,255,.85),rgba
 .flb{padding:2px 14px 12px;display:flex;flex-direction:column;gap:6px;background:#FAFBFC}
 .flr{display:flex;gap:10px;align-items:baseline;font-size:14px}.flr>b{min-width:64px;flex-shrink:0}.flr>span{flex:1;min-width:0}
 .flr .sel{user-select:all;color:var(--sub);word-break:break-all}
+.rvwho{display:flex;flex-direction:column;gap:6px;margin:10px 0 4px;padding:10px 12px;background:#F6F8FB;border-radius:10px}
+.rvst{padding:8px 0 6px;border-top:1px solid var(--line)}.rvst:first-of-type{border-top:0}
+.rvsn{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.rvsn b{font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rvsn small{color:var(--sub);font-size:12.5px;white-space:nowrap}
+.rvsd{display:grid;gap:2px;margin-top:5px;min-width:0}.rvst,.rvsn{min-width:0}.rvsd i{min-width:0}.rvsd i,.rvlg i{display:block;height:14px;border-radius:2px;background:#fff;border:1px solid #C9D1DB}
+.rvsd i.ok,.rvlg i.ok{background:#2E9E5B;border-color:#2E9E5B}.rvsd i.ng,.rvlg i.ng{background:#D93025;border-color:#D93025}.rvsd i.nw,.rvlg i.nw{background:#AEB7C3;border-color:#AEB7C3}
+.rvsd i.off,.rvlg i.off{background:#EEF1F5;border-color:#EEF1F5}.rvsd i.fu{visibility:hidden}.rvsd i.lt,.rvlg i.lt{box-shadow:inset 0 0 0 2px #F59E0B}
+.rvlg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--sub);margin:4px 0 2px}.rvlg span{display:inline-flex;align-items:center;gap:5px}.rvlg i{width:12px;height:12px}
+.rvsx{display:flex;justify-content:space-between;font-size:11.5px;color:var(--sub);margin-top:2px}
+body.desk .rvst{display:grid;grid-template-columns:300px 1fr;gap:14px;align-items:center}body.desk .rvsd{margin-top:0}body.desk .rvsn{flex-direction:column;gap:2px}
+body.desk .rvsx{margin-left:314px}
 .flact{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
 .flfoot{display:flex;gap:8px;align-items:flex-start;padding:10px 14px;border-top:1px solid var(--line);background:var(--infobg);color:var(--infoT);font-size:14px}
 .flfoot b{margin-right:8px}
