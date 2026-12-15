@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.58.9";
+var APP_VERSION = "0.58.10";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
@@ -3643,12 +3643,12 @@ PAGES.home = function() {
  }))) tl += tile("chat", "請人代填", "go('shareMake')", "", "休假時分享給同事代填");
  if (!ehs && !mgr && m.claimable.length) tl += tile("plus", "申請表單", "go('claim')", "", "想多負責本課其他表或設備");
  if (ehs) tl += tile("chart", "全廠總覽", "go('hub')", "", "檢點、異常、教育訓練、抄表、施工、寄信一頁看");
- if (ehs) tl += tile("swap", "送審進度", "S.flowPer=null;go('flow')", "", "每一課送審、歸檔、寄信、存檔走到哪");
+ if (ehs) tl += tile("up", "送審進度", "S.flowPer=null;go('flow')", "", "每一課送審、歸檔、寄信、存檔走到哪");
  if (mgr && !ehs) tl += tile("chart", "本課總覽", "go('unit')", "", "今天誰沒做、等您審核、異常、教育訓練一頁看");
  var sc_ = !ehs && sendCount();
  if (!ehs && m.depts.some((function(d) {
   return !demoDept(d.id) && !d.mgr;
- })) && mineOnlyMe()) tl += tile("swap", "送審進度", "S.mfPer=null;go('flow')", sc_ ? pill("ng", "", "上個月還沒送審") : "", "每張表填了幾天、送審走到哪");
+ })) && mineOnlyMe()) tl += tile("up", "送審進度", "S.mfPer=null;go('flow')", sc_ ? pill("ng", "", "上個月還沒送審") : "", "每張表填了幾天、送審走到哪");
  if (mgr || ehs) tl += tile("review", "審核", "go('packages')", m.pendingReview ? pill("warn", "", m.pendingReview + " 份等您" + (ehs ? "核准" : "審核")) : "", ehs ? "單位負責人核准後，環安衛核准歸檔" : "同仁送審的紀錄");
  if (mgr || ehs) tl += tile("swap", "設備與分工", "S.team=null;go('team')", "", "哪台設備、哪張表由誰負責");
  if (mgr && !ehs) tl += tile("pdf", "登錄廠商檢查", "S.vd=null;go('vendor')", "", "廠商報告交給您時，一次登錄多台設備");

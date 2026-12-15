@@ -1,4 +1,4 @@
-var PLAT_VER = "0.58.9";
+var PLAT_VER = "0.58.10";
 
 function platHeal() {
  try {
@@ -5115,7 +5115,7 @@ function drawSide() {
    edu: true
   }
  }, ehs = isEhs(), mgr = isMgr(), t = today();
- var h = '<div class="sbrand"><span class="slogo">' + ic("logo", 22, 2.2) + "</span><b>員和環安衛系統</b></div>";
+ var h = '<div class="sbrand"><span class="slogo slimg"><img src="icon-192.png" alt=""></span><b>員和環安衛系統</b></div>';
  h += sItem("home", "grid", modOn("check") ? "工作台" : "主選單", modOn("check") ? "go('home',{},true)" : "go('menu',{},true)", modOn("check") && window.todoCount ? todoCount() : 0);
  if (modOn("check") && isEhs()) h += sItem("hub", "chart", "全廠總覽", "go('hub',{},true)");
  if (modOn("check") && isMgr() && !isEhs()) h += sItem("unit", "chart", "本課總覽", "go('unit',{},true)");
@@ -5134,8 +5134,8 @@ function drawSide() {
    h += sItem("month", "cal", demoDept(d1) ? "月曆" : "月曆・補填", d1 ? "go('month',{dept:" + JSON.stringify(d1) + ",period:" + JSON.stringify(t.slice(0, 7)) + "},true)" : "go('months',{},true)");
    if (m.depts.some((function(d) {
     return !demoDept(d.id) && !d.mgr;
-   })) && window.mineOnlyMe && mineOnlyMe()) h += sItem("flow", "swap", "送審進度", "S.mfPer=null;go('flow',{},true)", window.sendCount ? sendCount() : 0);
-  } else h += sItem("flow", "swap", "送審進度", "S.flowPer=null;go('flow',{},true)");
+   })) && window.mineOnlyMe && mineOnlyMe()) h += sItem("flow", "up", "送審進度", "S.mfPer=null;go('flow',{},true)", window.sendCount ? sendCount() : 0);
+  } else h += sItem("flow", "up", "送審進度", "S.flowPer=null;go('flow',{},true)");
   if (mgr || ehs) h += sItem("review", "review", "審核", "go('packages',{},true)", m.pendingReview || 0);
   if (mgr || ehs) h += sItem("team", "swap", "設備與分工", "S.team=null;go('team',{},true)");
   if (mgr && !ehs) h += sItem("vendor", "pdf", "登錄廠商檢查", "S.vd=null;go('vendor',{},true)");
