@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.58.3";
+var APP_VERSION = "0.58.4";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
@@ -3226,7 +3226,7 @@ PAGES.home = function() {
   });
  }));
  if (eduTask) {
-  if (daily.length && !todo.length) eduTask.meta = "今天的檢點都送出了，花 " + et.mins + " 分鐘看一下" + (eu > 1 ? "・另外還有 " + (eu - 1) + " 則" : "");
+  if (daily.length && !todo.length) eduTask.meta = et ? "今天的檢點都送出了，花 " + et.mins + " 分鐘看一下" + (eu > 1 ? "・另外還有 " + (eu - 1) + " 則" : "") : "今天的檢點都送出了，有空去看一下";
   tasks.push(eduTask);
  }
  if (!ehs && !mgr) m.depts.forEach((function(d) {
@@ -3813,7 +3813,7 @@ function appInit() {
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) swReg();
   return;
  }
- var mm = /[#&]meet=([0-9a-fA-F]{64})/.exec(location.hash);
+ var mm = /[#&]meet=(?:\d{4}-)?([0-9a-fA-F]{64}|[0-9a-fA-F]{32})(?![0-9a-fA-F])/.exec(location.hash);
  if (mm) {
   S.meet = {
    token: mm[1].toLowerCase(),

@@ -1,4 +1,4 @@
-var PLAT_VER = "0.58.3";
+var PLAT_VER = "0.58.4";
 
 function platHeal() {
  try {
@@ -3868,8 +3868,14 @@ function meetRead(id, v) {
  }
 }
 
-function meetLink(t) {
- return location.origin + location.pathname + "#meet=" + t;
+function meetLink(t, date) {
+ return location.origin + location.pathname + "#meet=" + (date ? date.slice(5, 7) + date.slice(8, 10) + "-" : "") + t;
+}
+
+function meetShareText(m, qrDay) {
+ var d = m.date, day = Number(d.slice(5, 7)) + "月" + Number(d.slice(8, 10)) + "日（" + wk(d) + "）", kind = MEET_KIND_NAME[m.kind] || "會議";
+ var subj = m.kind === "newhire" ? (m.topic || "") + (m.place ? "・" + m.place : "") : [ m.vendor, m.work, m.area ].filter(Boolean).join("・") + (m.caseId ? "（" + m.caseId + "）" : "");
+ return "【" + day + " " + kind + (m.stale ? "・補簽到區】" : "簽到區】") + "\n" + subj + "\n" + (m.stale ? "這個補簽連結只限 " + md(qrDay) + " 當天有效；打開後先看完簡報，再簽名完成（紀錄會註明補簽日期）" : "只限 " + md(qrDay) + " 當天有效；打開後先看完簡報，再簽名完成");
 }
 
 function meetQrSvg(url, px) {
@@ -4083,9 +4089,9 @@ PLAT_PAGES.meetRoom = function() {
  if (m.status !== "進行中") {
   h += '<div class="box ok"><div class="r">' + ic("check", 22) + '<div class="bt"><b>這場會議' + esc(m.status) + "</b>" + (m.sent ? '<div class="m">PDF 寄給：' + esc(m.sent) + "</div>" : "") + "</div></div></div>" + (m.pdf ? '<button class="btn ghost" style="width:100%;margin-bottom:8px" onclick="meetPdfOpen(' + jsq(id) + ')">' + ic("pdf", 18, 2.2) + "看 PDF 紀錄</button>" : "");
  } else if (!host) {} else if (tok) {
-  var url = meetLink(tok);
+  var url = meetLink(tok, m.date), shareTx = meetShareText(m, st.today || today());
   h += '<div class="sec">' + (m.stale ? "①　施工人員掃 QR 補簽" : "①　" + (m.kind === "newhire" ? "新進同仁" : "施工人員") + "掃 QR 簽到") + "</div>";
-  h += '<div class="card qrcard"><div class="muted" style="text-align:center;color:var(--orange);font-weight:700;margin-bottom:6px">' + esc(m.stale ? "這個補簽 QR 和連結只在今天（" + md(st.today || today()) + "）有效；明天還要補簽，再產生新的" : "這個 QR Code 和連結只在今天（" + md(st.today || today()) + "）有效") + "</div>" + '<div class="qr">' + meetQrSvg(url, 260) + '</div><div class="muted" style="text-align:center">請' + (m.kind === "newhire" ? "新進同仁" : "施工人員") + "用手機相機掃描</div>" + '<div class="btns r3"><button class="btn ghost" onclick="shareLink(' + jsq(m.stale ? "員和工業工具箱會議補簽（" + md(m.date) + " 的會議；只限 " + md(st.today || today()) + " 當天有效，打開後先看完簡報，再簽名完成）" : "員和工業" + MEET_KIND_NAME[m.kind] + "簽到（只限 " + md(st.today || today()) + " 當天有效，打開後先看完簡報，再簽名完成）") + "," + jsq(url) + ')">' + ic("share", 18, 2.4) + "傳連結</button>" + '<button class="btn ghost" onclick="copyText(' + jsq(url) + ",'連結已複製')\">" + ic("copy", 18, 2.2) + "複製</button>" + '<button class="btn ghost" onclick="meetNewQr()">' + ic("refresh", 18, 2.2) + "換新 QR</button></div></div>";
+  h += '<div class="card qrcard"><div class="fh" style="justify-content:center"><b>' + esc(md(m.date) + " " + MEET_KIND_NAME[m.kind] + (m.stale ? "・補簽到區" : "簽到區")) + '</b></div><div class="muted" style="text-align:center;color:var(--orange);font-weight:700;margin-bottom:6px">' + esc(m.stale ? "這個補簽 QR 和連結只在今天（" + md(st.today || today()) + "）有效；明天還要補簽，再產生新的" : "這個 QR Code 和連結只在今天（" + md(st.today || today()) + "）有效") + "</div>" + '<div class="qr">' + meetQrSvg(url, 260) + '</div><div class="muted" style="text-align:center">請' + (m.kind === "newhire" ? "新進同仁" : "施工人員") + "用手機相機掃描</div>" + '<div class="btns r3"><button class="btn ghost" onclick="shareLink(' + jsq(shareTx) + "," + jsq(url) + ')">' + ic("share", 18, 2.4) + "傳連結</button>" + '<button class="btn ghost" onclick="copyText(' + jsq(shareTx + "\n" + url) + ",'連結和說明已複製')\">" + ic("copy", 18, 2.2) + "複製</button>" + '<button class="btn ghost" onclick="meetNewQr()">' + ic("refresh", 18, 2.2) + "換新 QR</button></div></div>";
  } else if (m.stale) {
   h += '<div class="sec">①　施工人員掃 QR 補簽</div><div class="card"><div class="muted">' + esc(st.qrToday ? "今天已經在別的手機或電腦產生過補簽 QR。已經傳給廠商，就請廠商用那個連結；在這裡產生新的，之前傳出去的會失效。" : "開會當天的 QR Code 只在 " + md(m.date) + " 有效。產生今天的補簽 QR，現場掃描或傳連結給施工負責人；連結只在今天有效，每天都不一樣。") + '</div><button class="btn" onclick="meetNewQr(1)">' + ic("refresh", 18, 2.4) + "產生今天的補簽 QR</button></div>";
  } else {
@@ -4567,7 +4573,7 @@ PLAT_PAGES.meetJoin = function() {
   return;
  }
  var d = mt.d, kind = MEET_KIND_NAME[d.kind];
- S.hero = '<div class="hero-in"><div class="brand"><span class="logo"><img src="icon-192.png" alt="" style="width:100%;height:100%;border-radius:inherit;display:block"></span>員和工業・' + esc(kind) + "</div>" + '<div class="hn"><div class="h1">' + esc(d.kind === "newhire" ? d.topic : d.vendor) + '</div><div class="hsub">' + esc(d.kind === "newhire" ? md(d.date) + "・" + (d.place || "") + "・主持 " + d.host : d.work + "・" + d.area + "・主持 " + d.host) + "</div></div></div>";
+ S.hero = '<div class="hero-in"><div class="brand"><span class="logo"><img src="icon-192.png" alt="" style="width:100%;height:100%;border-radius:inherit;display:block"></span>員和工業・' + esc(kind) + "</div>" + '<div class="hn"><div class="h1">' + esc(d.kind === "newhire" ? d.topic : d.vendor) + '</div><div class="hsub">' + esc(d.kind === "newhire" ? md(d.date) + "・" + (d.place || "") + "・主持 " + d.host : md(d.date) + "（" + wk(d.date) + "）・" + d.work + "・" + d.area + "・主持 " + d.host) + "</div></div></div>";
  if (d.me && d.me.done) {
   $("app").innerHTML = '<div class="box ok"><div class="r">' + ic("check", 26) + '<div class="bt"><b>' + esc(d.me.name) + '，您已完成簽到</b><div class="m">' + esc(d.me.readAt) + " 完成。謝謝您，可以關閉這個頁面。</div></div></div></div>" + '<div class="muted upnote">施工時請遵守主持人說明的安全規定；有任何異常立即停工並通知員和承辦人員。</div>' + '<div class="card" style="margin-top:14px;border:2px solid var(--info)"><div class="fh">' + ic("team", 22, 2.2) + "<b>同事沒帶手機？</b></div>" + '<div class="muted">請同事用這支手機接著簽到（每個人都要本人簽名）。</div>' + '<button class="btn" style="margin-top:10px" onclick="meetNextPerson()">' + ic("plus", 20, 2.6) + "換下一位用這支手機簽到</button></div>";
   bar("");
