@@ -23,6 +23,7 @@ html{-webkit-text-size-adjust:100%}
 body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
 background:var(--bg);color:var(--ink);font-size:16px;line-height:1.45}
 button{font:inherit;border:0;background:none;color:inherit;cursor:pointer;padding:0}
+body{cursor:default}input,textarea,[contenteditable=true]{cursor:text}button:disabled,body.desk .btn:disabled{cursor:default}body.desk .btn.busy:disabled{cursor:progress}
 input,textarea,select{font:inherit;color:inherit}
 button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
 .ic{flex-shrink:0;display:block}
@@ -109,7 +110,7 @@ background:var(--orange);color:var(--navy);font-weight:900;font-size:18px;text-a
 .btn.ghost{background:#fff;color:var(--navy);border:1.5px solid #C3CBD6;font-weight:700;font-size:16px;min-height:52px}
 .btn.red{background:var(--ng);color:#fff;font-weight:700}
 .btn.redline{background:#fff;color:var(--ngT);border:2px solid var(--ng);font-weight:700}
-.btn[disabled]{background:#DDE2E9;color:#4A5564;border-color:transparent;cursor:not-allowed;font-weight:700}
+.btn[disabled]{background:#DDE2E9;color:#4A5564;border-color:transparent;cursor:default;font-weight:700}
 .btn.busy[disabled]{background:#FFB27A;color:var(--navy);cursor:progress}
 .langpick{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.langpick .btn.sm{min-height:40px}
 .btn.sm{width:auto;min-height:44px;padding:0 14px;font-size:15px;border-radius:12px;font-weight:700;flex-shrink:0;white-space:nowrap}
@@ -280,7 +281,7 @@ body.wide .page{padding-left:20px;padding-right:20px}
 .sfgrid tr.sfw td{background:#FAFAFB;color:var(--sub)}.sfgrid tr.sfw td.on{background:#E2E6EB;font-weight:700;color:var(--sub)}
 .sfgrid tr.sfsg td{font-size:12px;color:var(--sub);cursor:default;background:#FAFAFB}
 .sfgrid tr.sfsg td.need{color:var(--ng);font-weight:800}.sfgrid tr.sfsg td.dt{color:#B26A00;font-weight:800}
-.sfgrid td.lk{background:#F3F4F6;color:#9AA3AE;cursor:not-allowed}
+.sfgrid td.lk{background:#F3F4F6;color:#9AA3AE;cursor:default}
 .sfgrid td.bad{background:var(--ngbg);color:var(--ng);font-weight:800}
 .sfgrid td.dt{background:#FFF6DB}.sfgrid td.dt.bad{background:#FFE1DC}
 .sfgrid td.pd{background:#EEF6FF}

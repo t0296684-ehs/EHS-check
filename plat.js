@@ -1,4 +1,4 @@
-var PLAT_VER = "0.58.6";
+var PLAT_VER = "0.58.7";
 
 function platHeal() {
  try {
@@ -5022,6 +5022,7 @@ function isDesk() {
 
 function sideKey(p, a) {
  if (p === "sheetFill") return a && a.review ? "review" : "grid";
+ if (p === "claimReview") return isMgr() && !isEhs() ? "claimReview" : "team";
  var m = {
   home: "home",
   mine: "mine",
@@ -5050,6 +5051,15 @@ function sideKey(p, a) {
   menu: "menu",
   unit: "unit",
   hub: "hub",
+  flow: "flow",
+  exportData: "exportData",
+  rvBatch: "review",
+  rvConfirm: "review",
+  smConfirm: "month",
+  mailPref: "settings",
+  classNew: "edu",
+  devPerson: "dev",
+  nextOwners: "team",
   support: "support",
   supportNew: "support",
   supportItem: "support",
@@ -5058,11 +5068,12 @@ function sideKey(p, a) {
   agent: "agent",
   devPick: "dev"
  };
- if (m[p]) return m[p];
- var k = [ "edu", "chem", "cons", "env", "patrol" ].filter((function(x) {
-  return p.indexOf(x) === 0;
- }))[0];
- return k || "";
+ if (String(p).indexOf("meet") === 0) return S.sideLast || "cons";
+ var k = m[p] || [ "edu", "chem", "cons", "env", "patrol" ].filter((function(x) {
+  return String(p).indexOf(x) === 0;
+ }))[0] || "";
+ if (k) S.sideLast = k;
+ return k;
 }
 
 function sideReset() {
