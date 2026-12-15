@@ -1,4 +1,4 @@
-var PLAT_VER = "0.58.5";
+var PLAT_VER = "0.58.6";
 
 function platHeal() {
  try {
@@ -5048,6 +5048,8 @@ function sideKey(p, a) {
   settings: "settings",
   remind: "settings",
   menu: "menu",
+  unit: "unit",
+  hub: "hub",
   support: "support",
   supportNew: "support",
   supportItem: "support",
@@ -5102,6 +5104,7 @@ function drawSide() {
  var h = '<div class="sbrand"><span class="slogo">' + ic("logo", 22, 2.2) + "</span><b>員和環安衛系統</b></div>";
  h += sItem("home", "grid", modOn("check") ? "工作台" : "主選單", modOn("check") ? "go('home',{},true)" : "go('menu',{},true)", modOn("check") && window.todoCount ? todoCount() : 0);
  if (modOn("check") && isEhs()) h += sItem("hub", "chart", "全廠總覽", "go('hub',{},true)");
+ if (modOn("check") && isMgr() && !isEhs()) h += sItem("unit", "chart", "本課總覽", "go('unit',{},true)");
  if (modOn("check")) {
   h += '<div class="ssec">日常檢點</div>';
   var dd = m.depts.filter((function(d) {

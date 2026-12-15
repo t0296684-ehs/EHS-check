@@ -971,6 +971,8 @@ body.desk .toast{border-radius:6px;font-size:13.5px;box-shadow:0 8px 24px rgba(1
 .kpi:last-child{border-right:0}
 .kpi::before{display:none}
 .kpi:hover{background:#FAFBFC}
+
+@media (max-width:600px){.kpis{display:grid;grid-template-columns:1fr 1fr}.kpi{border-bottom:1px solid var(--ln);padding:10px 14px}.kpi:nth-child(2n){border-right:0}.kpi:last-child,.kpi:nth-last-child(2):nth-child(odd){border-bottom:0}}
 .kl{font-size:12px;font-weight:600;color:var(--tx2);display:flex;align-items:center;gap:6px}
 .kl::before{content:"";width:7px;height:7px;border-radius:50%;background:#C5CBD3}
 .kpi.ok .kl::before{background:#2F855A}.kpi.warn .kl::before{background:#D97706}.kpi.ng .kl::before{background:#C53030}.kpi.info .kl::before{background:#2B6CB0}

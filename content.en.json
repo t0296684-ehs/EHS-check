@@ -1,5 +1,5 @@
 {
- "version": "0.58.5",
+ "version": "0.58.6",
  "chapters": [
   {
    "no": 1,
@@ -427,6 +427,7 @@
      ],
      "steps": [
       "<b>To do</b>: months waiting for your review are listed here. Tap <b>\"Start review\"</b>.",
+      "<b>My section</b>: a row of numbers at the top of the home page (today's daily checks, waiting for your review, open defects, training not completed). Tap one to open \"My section\" and see everything on one page: which checklists are not done today and who is in charge; last month who is waiting for your review, who has not submitted and who was returned; defects waiting for your confirmation; and who has not finished training. On the web version it is \"My section\" in the left menu.",
       "<b>Section status</b>: one card per section; collapsed it shows today's progress, expanded it shows who did each form and how many days this month.",
       "Sections with issues are listed first."
      ],

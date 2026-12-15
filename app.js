@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.58.5";
+var APP_VERSION = "0.58.6";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
@@ -3517,6 +3517,7 @@ PAGES.home = function() {
  }
  if (ehs && window.hubHomeHtml) h += hubHomeHtml();
  if (ehs && window.flowHomeHtml) h += flowHomeHtml();
+ if (mgr && !ehs && window.unitHomeHtml && !isDesk()) h += unitHomeHtml();
  if (mgr || ehs) h += overviewHtml();
  var tl = "";
  if (!ehs) m.depts.forEach((function(d) {
@@ -3546,6 +3547,7 @@ PAGES.home = function() {
  if (!ehs && !mgr && m.claimable.length) tl += tile("plus", "申請表單", "go('claim')", "", "想多負責本課其他表或設備");
  if (ehs) tl += tile("chart", "全廠總覽", "go('hub')", "", "檢點、異常、教育訓練、抄表、施工、寄信一頁看");
  if (ehs) tl += tile("swap", "檢點流程", "S.flowPer=null;go('flow')", "", "每一課送審、歸檔、寄信、存檔走到哪");
+ if (mgr && !ehs) tl += tile("chart", "本課總覽", "go('unit')", "", "今天誰沒做、等您審核、異常、教育訓練一頁看");
  if (mgr || ehs) tl += tile("review", "審核", "go('packages')", m.pendingReview ? pill("warn", "", m.pendingReview + " 份等您" + (ehs ? "核准" : "審核")) : "", ehs ? "單位負責人核准後，環安衛核准歸檔" : "同仁送審的紀錄");
  if (mgr || ehs) tl += tile("swap", "部門管理", "S.team=null;go('team')", "", "人員、表單、設備與負責人");
  if (mgr && !ehs) tl += tile("pdf", "登錄廠商檢查", "S.vd=null;go('vendor')", "", "廠商報告交給您時，一次登錄多台設備");
