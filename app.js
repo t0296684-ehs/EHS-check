@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.58.10";
+var APP_VERSION = "0.58.11";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
@@ -3413,9 +3413,9 @@ function homeTasks(quiet) {
    lb: true,
    tag: dn(x.dept) + Number(x.period.slice(5)) + " 月定期檢查沒有紀錄",
    title: pickName(a) + (a.kind ? "（" + a.kind + "）" : ""),
-   meta: "這個月的定期檢查還沒做或還沒送；做過了請補登，日期選當時檢查的那天",
-   btn: "去補登",
-   on: "openFill(" + jsq(a.key) + ")"
+   meta: Number(x.period.slice(5)) + " 月這張沒有紀錄。按「補登 " + Number(x.period.slice(5)) + " 月」，選 " + Number(x.period.slice(5)) + " 月您有上班的一天來填",
+   btn: "補登 " + Number(x.period.slice(5)) + " 月",
+   on: "perBackfill(" + jsq(a.key) + "," + jsq(x.period) + ")"
   });
  }));
  if (mgr || ehs) {

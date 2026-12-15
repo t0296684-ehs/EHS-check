@@ -366,6 +366,72 @@ function perDoneAsk(key) {
  }, "ghost" ] ] : []);
 }
 
+function perBackfill(key, per) {
+ var a = A(key);
+ if (!a || !S.me) return;
+ var lk = fillLock(a.dept, a.form, per + "-01");
+ if (lk && lockStale(lk)) return lockRecheck((function() {
+  perBackfill(key, per);
+ }));
+ if (lk) return lockDlg(per, lk);
+ S.bpDate = "";
+ if (!navigator.onLine) return bpShow(key, per, null, true);
+ busyOn("讀取 " + Number(per.slice(5)) + " 月的紀錄…", "");
+ api("monthView", {
+  deptId: a.dept,
+  period: per
+ }, {
+  quiet: true
+ }).then((function(v) {
+  busyOff();
+  bpShow(key, per, bpWorkDays(v, per));
+ }), (function() {
+  busyOff();
+  bpShow(key, per, null, true);
+ }));
+}
+
+function bpWorkDays(v, per) {
+ var me = S.me.person.name, t = today(), seen = {};
+ (v && v.model && v.model.daily || []).forEach((function(x) {
+  Object.keys(x.days || {}).forEach((function(d) {
+   if ((x.days[d] || {}).signer === me) seen[per + "-" + pad(Number(d))] = 1;
+  }));
+ }));
+ (v && v.model && v.model.periodic || []).forEach((function(x) {
+  if (x.signer === me && String(x.date || "").slice(0, 7) === per) seen[String(x.date).slice(0, 10)] = 1;
+ }));
+ return Object.keys(seen).filter((function(d) {
+  return d <= t;
+ })).sort();
+}
+
+function bpShow(key, per, days, err) {
+ var a = A(key);
+ if (!a) return;
+ var mo = Number(per.slice(5)), t = today(), end = per + "-" + pad(new Date(Number(per.slice(0, 4)), mo, 0).getDate()), nm = pickName(a) + (a.kind ? "（" + a.kind + "）" : "");
+ var h = "<b>" + esc("補登 " + mo + " 月的定期檢查") + "</b><p><b>" + esc(nm) + "</b></p><p>" + esc(mo + " 月沒有紀錄。請選 " + mo + " 月您有上班的一天，用那天的日期補填。") + "</p>";
+ if (days && days.length) h += '<div class="bpdays">' + days.map((function(d) {
+  return '<button type="button" class="chip' + (S.bpDate === d ? " on" : "") + '" onclick="bpPick(this,' + jsq(d) + ')">' + esc(md(d) + "（" + wk(d) + "）") + "</button>";
+ })).join("") + "</div>" + '<p class="muted">' + esc("列出的是您 " + mo + " 月有填每日檢點的日子") + "</p>"; else h += '<input type="date" class="field" id="bpDt" min="' + per + '-01" max="' + (end < t ? end : t) + '" value="' + esc(S.bpDate || "") + '" oninput="S.bpDate=this.value" onchange="S.bpDate=this.value">' + '<p class="muted">' + esc(err ? "讀不到 " + mo + " 月的紀錄，請直接選日期（只能選 " + mo + " 月）" : "只能選 " + mo + " 月的日期") + "</p>";
+ h += '<p class="muted">' + esc("這個月（" + Number(t.slice(5, 7)) + " 月）的檢查照常從首頁填，不用在這裡補。") + "</p>";
+ dlg(h, [ [ "下一步：填 " + mo + " 月的表", function() {
+  var d = S.bpDate;
+  if (!d || d.slice(0, 7) !== per || d > t) {
+   toast("請先選 " + mo + " 月的一天", "err");
+   return bpShow(key, per, days, err);
+  }
+  openFill(key, d);
+ }, "" ] ]);
+}
+
+function bpPick(el, d) {
+ S.bpDate = d;
+ [].forEach.call(el.parentNode.querySelectorAll(".chip"), (function(b) {
+  b.classList.toggle("on", b === el);
+ }));
+}
+
 PAGES.claim = function() {
  setTitle("申請表單");
  var list = S.me.claimable || [], multi = S.me.depts.length > 1;
