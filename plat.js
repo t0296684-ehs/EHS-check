@@ -1,4 +1,4 @@
-var PLAT_VER = "0.58.4";
+var PLAT_VER = "0.58.5";
 
 function platHeal() {
  try {
@@ -154,10 +154,10 @@ function checkSub() {
  return todo ? "今天還有 " + todo + " 張要做" : "今天的檢點都做完了";
 }
 
-function lobbyItems() {
+function localItems() {
  var m = S.me;
  if (!m || S.share || S.dev) return [];
- var t = today(), sDay = m.submitDay || 5, rDay = m.reviewDay || 15, out = [];
+ var t = today(), out = [];
  try {
   var dr = lsGet(LS.DRAFT, {}), gone = 0, st = {};
   (m.depts || []).forEach((function(x) {
@@ -189,7 +189,8 @@ function lobbyItems() {
    title: "手機裡還有 " + ob + " 筆沒上傳",
    sub: navigator.onLine ? "按下去馬上上傳；上傳完主管才看得到" : "目前沒有網路，連上網路會自動上傳",
    btn: "立即上傳",
-   on: "flush().then(function(){render()})"
+   on: "flush().then(function(){render()})",
+   kind: "outbox"
   });
   for (var i = 0; i < localStorage.length; i++) {
    var lk = localStorage.key(i), mm = /^ehs\.envd\.(.+)\.(\d{4}-\d\d-\d\d)$/.exec(lk || "");
@@ -206,59 +207,37 @@ function lobbyItems() {
   }
   if (gone) lsSet(LS.DRAFT, dr);
  } catch (e) {}
- var when = function(due) {
-  var n = dDays(due);
-  return n == null ? "" : n < 0 ? "已逾時 " + -n + " 天" : n === 0 ? "今天到期" : "期限 " + md(due) + "・剩 " + n + " 天";
- };
- (m.months || []).forEach((function(x) {
-  if (!(x.period < t.slice(0, 7)) || x.status !== "填寫中" && x.status !== "退回" || window.mgrOf && mgrOf(x.dept) || window.demoDept && demoDept(x.dept)) return;
-  if (m.startPeriod && x.period < m.startPeriod) return;
-  var due = monthDue(x.period, sDay), mo = Number(x.period.slice(5));
-  out.push({
-   red: dDays(due) < 0 || x.status === "退回",
-   title: "請先送出 " + mo + " 月的檢點紀錄",
-   sub: (window.dn ? dn(x.dept) : x.dept + "・") + (x.status === "退回" ? "被退回" + (x.reason ? "：" + x.reason : "") + "・" : "") + when(due),
-   btn: "去送審",
-   on: goMonth(x.dept, x.period)
-  });
- }));
- (m.envDue || []).forEach((function(x) {
-  if (x.need === "confirm") return;
-  var due = monthDue(x.period, sDay), mo = Number(x.period.slice(5));
-  out.push({
-   red: dDays(due) < 0,
-   title: "請先送出 " + x.name + " " + mo + " 月抄表紀錄",
-   sub: "環保抄表・" + when(due),
-   btn: "去送出",
-   on: "S.envM=null;go('envMonth',{sys:" + jsq(x.sys) + ",period:" + jsq(x.period) + "})"
-  });
- }));
- if (m.pendingReview && m.person.role !== "環安衛") {
-  var rdue = monthDue(function() {
-   var y = Number(t.slice(0, 4)), mo = Number(t.slice(5, 7)) - 1;
-   if (!mo) {
-    mo = 12;
-    y--;
-   }
-   return y + "-" + ("0" + mo).slice(-2);
-  }(), rDay);
-  out.push({
-   red: dDays(rdue) <= 3,
-   title: "有 " + m.pendingReview + " 份檢點紀錄等您審核",
-   sub: "單位負責人・" + when(rdue),
-   btn: "去審核",
-   on: "go('packages')"
-  });
+ return out;
+}
+
+function lobbyItems() {
+ var m = S.me;
+ if (!m || S.share || S.dev) return [];
+ var out = [];
+ try {
+  if (window.homeTasks && m.depts && m.assigns && m.months) {
+   var H = homeTasks(true);
+   H.tasks.concat(H.lbSubs || []).forEach((function(x) {
+    if (x.lb) out.push({
+     red: !!(x.red || x.urgent),
+     title: x.title,
+     sub: x.tag,
+     btn: x.btn,
+     on: x.on
+    });
+   }));
+  }
+ } catch (e) {
+  if (window.clientErr) clientErr("程式錯誤：開 App 提醒 " + String(e && e.message || e).slice(0, 120));
  }
- if (m.person.role === "環安衛" && m.pendingReview) out.push({
-  title: "有 " + m.pendingReview + " 份等您歸檔",
-  sub: "環安衛・主管核准後歸檔",
-  btn: "去歸檔",
-  on: "go('packages')"
- });
- return out.sort((function(a, b) {
-  return (b.red ? 1 : 0) - (a.red ? 1 : 0);
+ localItems().forEach((function(x) {
+  if (x.kind === "outbox") out.push(x);
  }));
+ return out.filter((function(x) {
+  return x.red;
+ })).concat(out.filter((function(x) {
+  return !x.red;
+ })));
 }
 
 function lobbyMaybe() {
@@ -313,8 +292,9 @@ PLAT_PAGES.menu = function() {
   chem: "查作業現場的化學品與危害",
   patrol: p.patrolN ? "本月已巡視 " + p.patrolN + " 次" : "本月還沒巡視（EF-00-012-B）"
  };
+ var tc = window.todoCount ? todoCount() : 0;
  var badge = {
-  check: (m.tracksOpen && !isEhs() ? m.tracksOpen : 0) + (m.tracksConfirm || 0) || (mgrDue() && mgrDue().n <= 3 ? "!" : 0),
+  check: tc || (mgrDue() && mgrDue().n <= 3 ? "!" : 0),
   cons: p.consTodo || 0,
   edu: p.eduReady ? "!" : p.eduUnread,
   patrol: p.mods && p.mods.patrol && !p.patrolN && Number(today().slice(8)) >= 15 ? "!" : 0
@@ -5120,7 +5100,7 @@ function drawSide() {
   }
  }, ehs = isEhs(), mgr = isMgr(), t = today();
  var h = '<div class="sbrand"><span class="slogo">' + ic("logo", 22, 2.2) + "</span><b>員和環安衛系統</b></div>";
- h += sItem("home", "grid", modOn("check") ? "工作台" : "主選單", modOn("check") ? "go('home',{},true)" : "go('menu',{},true)");
+ h += sItem("home", "grid", modOn("check") ? "工作台" : "主選單", modOn("check") ? "go('home',{},true)" : "go('menu',{},true)", modOn("check") && window.todoCount ? todoCount() : 0);
  if (modOn("check") && isEhs()) h += sItem("hub", "chart", "全廠總覽", "go('hub',{},true)");
  if (modOn("check")) {
   h += '<div class="ssec">日常檢點</div>';

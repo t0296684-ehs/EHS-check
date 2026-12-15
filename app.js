@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.58.4";
+var APP_VERSION = "0.58.5";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
@@ -3008,15 +3008,8 @@ function tile(icon, label, on, extra, sub) {
  return '<button class="tile" onclick="' + on + '"><span class="tr">' + ic(icon, 24, 2.2) + (extra || "") + "</span><b>" + esc(label) + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</b></button>";
 }
 
-PAGES.home = function() {
- setTitle("員和環安衛系統");
- var m = S.me;
- if (!m) {
-  $("app").innerHTML = loading("載入中…");
-  return;
- }
- if (!S.pf) setTimeout(prefetch, 1200);
- var t = today(), ehs = isEhs(), mgr = isMgr(), multi = m.depts.length > 1;
+function homeTasks(quiet) {
+ var m = S.me, t = today(), ehs = isEhs(), mgr = isMgr(), multi = m.depts.length > 1;
  var dn = function(d) {
   return multi ? d + "・" : "";
  };
@@ -3055,11 +3048,12 @@ PAGES.home = function() {
   btn: "繼續補填",
   on: "bfOpen()"
  });
- if (window.lobbyItems) lobbyItems().filter((function(x) {
+ if (window.localItems) localItems().filter((function(x) {
   return x.kind === "draft" || x.kind === "envd";
  })).forEach((function(x) {
   tasks.push({
    red: true,
+   lb: true,
    tag: x.kind === "envd" ? "環保抄表・抄了還沒送出" : "填到一半・還沒送出",
    title: x.title,
    meta: x.sub,
@@ -3073,6 +3067,7 @@ PAGES.home = function() {
   eduTask = et ? {
    red: eNear,
    urgent: eNear,
+   lb: eNear,
    tag: "環安衛" + et.cat + (et.due ? "・期限 " + mdTxt(et.due) + "・" + leftTxt(et.due) : ""),
    title: et.title,
    meta: "約 " + et.mins + " 分鐘" + (eu > 1 ? "・另外還有 " + (eu - 1) + " 則" : ""),
@@ -3091,6 +3086,7 @@ PAGES.home = function() {
   }
  }
  if (m.tracksConfirm) tasks.unshift({
+  lb: true,
   tag: "異常追蹤",
   title: "有 " + m.tracksConfirm + " 件異常改善等您確認",
   meta: "看改善措施和照片，確認結案或退回重改",
@@ -3108,6 +3104,7 @@ PAGES.home = function() {
  if (!ehs) m.months.forEach((function(x) {
   if (x.status === "退回" && !mgrOf(x.dept)) tasks.push({
    red: true,
+   lb: !demoDept(x.dept),
    tag: dn(x.dept) + "被退回，要修正",
    title: ymLabel(x.period) + "的檢點紀錄",
    meta: "退回原因：" + (x.reason || "（未填寫）"),
@@ -3127,6 +3124,7 @@ PAGES.home = function() {
  if (ehs && typeof archBg === "function") (m.archPending || []).forEach((function(x) {
   var st = ARCH_RUN[x.monthId];
   if (!st) {
+   if (quiet) return;
    archBg(x.monthId);
    st = ARCH_RUN[x.monthId];
   }
@@ -3154,6 +3152,7 @@ PAGES.home = function() {
  }));
  if (nReq) tasks.push({
   red: true,
+  lb: true,
   tag: "表單申請",
   title: "有 " + nReq + " 件表單申請待您核准",
   meta: "同仁要負責的表或設備，核准後才會出現在他的手機上",
@@ -3170,6 +3169,7 @@ PAGES.home = function() {
   })) : [];
   if (bat.length >= 2) {
    tasks.push({
+    lb: true,
     tag: "單位負責人已核准，待您核准",
     title: bat.length + " 份檢點紀錄",
     meta: bat.map((function(x) {
@@ -3187,6 +3187,7 @@ PAGES.home = function() {
    tasks.push({
     red: near,
     urgent: near,
+    lb: true,
     tag: ehs ? "單位負責人已核准，待您核准" : late ? "審核逾時 " + -dDays(rd) + " 天" : near ? "核准期限快到了・" + mdTxt(rd) + " 前・" + leftTxt(rd) : "待您審核・" + mdTxt(rd) + " 前・" + leftTxt(rd),
     title: (x.who ? x.who + "・" : "") + x.dept + " " + ymLabel(x.period) + (x.who ? "（" + x.n + " 份）" : ""),
     meta: (x.submitter || "") + " " + (x.submittedAt || "").slice(5, 16) + " 送出" + (ehs ? "" : "；請在 " + mdTxt(rd) + " 前核准送環安衛"),
@@ -3198,14 +3199,15 @@ PAGES.home = function() {
    tasks.push({
     red: near0,
     urgent: near0,
+    lb: true,
     tag: ehs ? "待您歸檔" : "待您審核",
-    title: "有 " + m.pendingReview + " 份等您" + (ehs ? "歸檔" : "審核"),
+    title: "有 " + m.pendingReview + " 份" + (ehs ? "等您歸檔" : "檢點紀錄等您審核"),
     meta: ehs ? "單位負責人已簽，請看 PDF 後歸檔" : "請在 " + mdTxt(rd0) + " 前核准・" + leftTxt(rd0),
-    btn: "查看待審核清單",
+    btn: ehs ? "查看待審核清單" : "去審核",
     on: "go('packages')"
    });
   }
-  if (S.pkgs == null) loadPkgs();
+  if (S.pkgs == null && !quiet) loadPkgs();
  }
  var daily = m.assigns.filter((function(a) {
   return a.daily && F(a.form);
@@ -3244,6 +3246,7 @@ PAGES.home = function() {
   };
   if (od.length) tasks.unshift({
    red: true,
+   lb: true,
    tag: dn(d.id) + "定期檢查逾時 " + Math.max(1, -dDays(od[0].due.due)) + " 天",
    title: od.length + " 張定期檢查已過期限",
    meta: od.slice(0, 3).map((function(a) {
@@ -3290,26 +3293,38 @@ PAGES.home = function() {
   var d = new Date(Number(p.slice(0, 4)), Number(p.slice(5)), sDay);
   return d.getMonth() + 1 + "/" + d.getDate();
  };
- var subs = [];
+ var subs = [], lbSubs = [];
  if (!ehs) m.months.forEach((function(x) {
   if (x.period < t.slice(0, 7) && x.status === "填寫中" && !mgrOf(x.dept)) {
    var mo = Number(x.period.slice(5)), sd = monthDue(x.period, sDay), late = dDays(sd) < 0;
    var mi = x.mine || {}, ttl = mi.daily && mi.periodic ? mo + " 月日檢點（" + mi.daily + " 天）、定期檢查（" + mi.periodic + " 張）還沒送審" : mi.daily ? mo + " 月日檢點（" + mi.daily + " 天）還沒送審" : mi.periodic ? mo + " 月定期檢查（" + mi.periodic + " 張）還沒送審" : "送出 " + mo + " 月的檢點紀錄";
    var pe = new Date(Number(x.period.slice(0, 4)), Number(x.period.slice(5)) + (m.fillMonths || 3), 0), endTxt = pe.getMonth() + 1 + "/" + pe.getDate();
+   var lbm = !demoDept(x.dept) && !(m.startPeriod && x.period < m.startPeriod);
    if (late) tasks.unshift({
     red: true,
+    lb: lbm,
     tag: dn(x.dept) + "送審逾時 " + -dDays(sd) + " 天（期限 " + dueTxt(x.period) + "）",
     title: ttl,
     meta: x.old ? "最晚 " + endTxt + " 前補完送出，過了就不能再補" : "每個人送自己負責的表",
     btn: "檢查並送出 " + mo + " 月",
     on: goMonth(x.dept, x.period)
    }); else if (dDays(sd) <= 2) tasks.push({
+    lb: lbm,
     tag: dn(x.dept) + "送審・" + dueTxt(x.period) + " 前・" + leftTxt(sd),
     title: ttl,
     meta: "月曆看過沒問題，就送出您負責的表",
     btn: "檢查並送出 " + mo + " 月",
     on: goMonth(x.dept, x.period)
-   }); else subs.push(x);
+   }); else {
+    subs.push(x);
+    if (lbm) lbSubs.push({
+     lb: true,
+     tag: dn(x.dept) + "送審・" + dueTxt(x.period) + " 前・" + leftTxt(sd),
+     title: ttl,
+     btn: "檢查並送出 " + mo + " 月",
+     on: goMonth(x.dept, x.period)
+    });
+   }
   }
  }));
  if (!ehs && !mgr) (m.miss || []).slice(0, 4).forEach((function(x) {
@@ -3319,6 +3334,7 @@ PAGES.home = function() {
   if (!a || !F(a.form)) return;
   tasks.push({
    red: true,
+   lb: true,
    tag: dn(x.dept) + Number(x.period.slice(5)) + " 月定期檢查沒有紀錄",
    title: pickName(a) + (a.kind ? "（" + a.kind + "）" : ""),
    meta: "這個月的定期檢查還沒做或還沒送；做過了請補登，日期選當時檢查的那天",
@@ -3367,6 +3383,7 @@ PAGES.home = function() {
  (m.classDue || []).forEach((function(x) {
   tasks.unshift({
    red: true,
+   lb: true,
    tag: "實體課・現在上課・" + x.start + "～" + x.end,
    title: x.topic,
    meta: (x.place || "") + "・" + x.hours + " 小時・講師 " + x.host + "；到現場再按",
@@ -3390,6 +3407,7 @@ PAGES.home = function() {
   var meta = (x.status === "退回" && x.reason ? "被退回：" + x.reason + "。" : "") + (miss ? "有 " + miss + " 個平日沒抄（" + x.missing.slice(0, 3).map(md).join("、") + (miss > 3 ? "…" : "") + "），可以先補填再送出" : "每天都有抄，檢查一下就可以送出");
   var task = {
    red: late,
+   lb: true,
    tag: "環保抄表・" + (late ? "送出逾時 " + -dDays(sd) + " 天" : dueTxt(x.period) + " 前・" + leftTxt(sd)),
    title: "送出 " + x.name + " " + mo + " 月抄表紀錄",
    meta,
@@ -3410,6 +3428,39 @@ PAGES.home = function() {
  })).concat(tasks.filter((function(x) {
   return !x.urgent;
  })));
+ return {
+  tasks,
+  subs,
+  lbSubs,
+  daily,
+  done,
+  todo,
+  sDay,
+  dueTxt
+ };
+}
+
+function todoCount() {
+ try {
+  return S.me && S.me.depts && S.me.assigns && S.me.months ? homeTasks(true).tasks.length : 0;
+ } catch (e) {
+  return 0;
+ }
+}
+
+PAGES.home = function() {
+ setTitle("員和環安衛系統");
+ var m = S.me;
+ if (!m) {
+  $("app").innerHTML = loading("載入中…");
+  return;
+ }
+ if (!S.pf) setTimeout(prefetch, 1200);
+ var t = today(), ehs = isEhs(), mgr = isMgr(), multi = m.depts.length > 1;
+ var dn = function(d) {
+  return multi ? d + "・" : "";
+ };
+ var H = homeTasks(false), tasks = H.tasks, subs = H.subs, daily = H.daily, done = H.done, todo = H.todo, sDay = H.sDay, dueTxt = H.dueTxt;
  var say, sub;
  if (ehs) {
   say = m.pendingReview ? "有 <b>" + m.pendingReview + "</b> 份等您歸檔" : "目前沒有要歸檔的";
