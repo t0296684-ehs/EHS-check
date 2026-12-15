@@ -1,4 +1,4 @@
-var PLAT_VER = "0.58.2";
+var PLAT_VER = "0.58.3";
 
 function platHeal() {
  try {
@@ -177,7 +177,8 @@ function lobbyItems() {
     title: "上次填到一半還沒送出：" + F(a.form).name + (a.object ? " " + a.object : ""),
     sub: md(d.date) + "（" + wk(d.date) + "）" + (d.date === t ? "・今天" : "・不是今天"),
     btn: "繼續填",
-    on: "openFill(" + jsq(d.key) + "," + jsq(d.date) + ")"
+    on: "openFill(" + jsq(d.key) + "," + jsq(d.date) + ")",
+    kind: "draft"
    });
   }));
   var ob = (S.outbox || []).filter((function(j) {
@@ -199,7 +200,8 @@ function lobbyItems() {
     title: mm[1] + "抄表還有 " + nv + " 項抄了沒送出",
     sub: md(mm[2]) + "（" + wk(mm[2]) + "）",
     btn: "去送出",
-    on: "S.env=null;go('envSys',{sys:" + jsq(mm[1]) + ",date:" + jsq(mm[2]) + "})"
+    on: "S.env=null;go('envSys',{sys:" + jsq(mm[1]) + ",date:" + jsq(mm[2]) + "})",
+    kind: "envd"
    });
   }
   if (gone) lsSet(LS.DRAFT, dr);

@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.58.2";
+var APP_VERSION = "0.58.3";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
@@ -3055,6 +3055,18 @@ PAGES.home = function() {
   btn: "繼續補填",
   on: "bfOpen()"
  });
+ if (window.lobbyItems) lobbyItems().filter((function(x) {
+  return x.kind === "draft" || x.kind === "envd";
+ })).forEach((function(x) {
+  tasks.push({
+   red: true,
+   tag: x.kind === "envd" ? "環保抄表・抄了還沒送出" : "填到一半・還沒送出",
+   title: x.title,
+   meta: x.sub,
+   btn: x.btn,
+   on: x.on
+  });
+ }));
  var eu = (plat() || {}).eduUnread || 0, et = ((plat() || {}).eduTodo || [])[0], eduTask = null;
  if (!ehs && eu) {
   var eNear = et && et.due && dDays(et.due) <= 3;
