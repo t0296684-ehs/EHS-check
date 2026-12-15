@@ -1223,7 +1223,7 @@ function perLine(x) {
 }
 
 PAGES.team = function() {
- setTitle("部門管理");
+ setTitle("設備與分工");
  var ds = teamDepts();
  var allOk = ds.length > 1 && !isEhs();
  if (!S.arg.dept || S.arg.dept === "*" && !allOk) S.arg.dept = allOk ? "*" : ds[0];
@@ -1943,7 +1943,7 @@ function teamPersonSave(when) {
 }
 
 PAGES.mine = function() {
- setTitle("我的表單");
+ setTitle("填寫檢點表");
  var m = S.me, multi = m.depts.length > 1, h = "";
  m.depts.forEach((function(d) {
   var daily = m.assigns.filter((function(a) {
@@ -1969,6 +1969,7 @@ PAGES.mine = function() {
  }));
  if (!h) h = '<div class="empty">目前沒有指派給您的表</div>'; else h = '<div class="box info"><div class="r">' + ic("info", 22) + '<div class="bt"><div class="m">每年、每兩年的檢查沒有規定哪一天做，在期限內安排時間到現場檢查再填。快到期（30 天內）首頁會提醒。</div></div></div></div>' + h;
  if (m.claimable && m.claimable.length && !isMgr()) h += '<button class="btn ghost" onclick="go(\'claim\')">' + ic("plus", 20, 2.6) + "申請負責本課其他表或設備</button>";
+ h = sendBar() + h;
  $("app").innerHTML = h;
 };
 
@@ -2451,7 +2452,7 @@ PAGES.fill = function() {
  }
  var sig = S.share ? '<div class="box info"><div class="r">' + ic("pen", 22) + '<div class="bt"><b>' + (S.share.member ? "勾完按送出，下一步確認後用您的電子簽名送出" : "勾完按送出，下一步請寫姓名並簽名") + '</b><div class="m">' + (S.share.member ? "紀錄上會寫您的名字，代 " + esc(S.share.d ? S.share.d.creator : "") + " 檢點。" : "代填的檢點要本人當場簽名才算數。") + "</div></div></div></div>" : '<div class="sigcard"><img src="' + esc(S.me.signature.image) + '" alt="您的簽名"><div class="stx"><b>送出時自動帶入您的簽名</b>不用再簽</div></div>';
  if (side && isDesk()) h = '<div class="fdesk"><div class="fmain">' + h + '</div><div class="fside">' + side + sig + "</div></div>"; else h += side + sig;
- $("app").innerHTML = h;
+ $("app").innerHTML = (S.share ? "" : sendBar(true)) + h;
  fillBar();
 };
 
@@ -5197,7 +5198,7 @@ function sfDraftSave() {
 
 PAGES.sheetFill = function() {
  var a = S.arg;
- setTitle("表格填寫");
+ setTitle("填寫檢點表");
  if (!S.sf || S.sf.arg !== a) S.sf = {
   arg: a,
   dept: a.dept,
@@ -5407,6 +5408,7 @@ function sfRender() {
   return;
  }
  if (sf.fi >= list.length) sf.fi = 0;
+ if (!sf.review) h += sendBar();
  h += sfDeptChips();
  h += '<div class="sftabs" role="tablist">' + list.map((function(it, i) {
   var n = Object.keys(sf.ed[it.key] || {}).filter((function(d) {
@@ -6315,10 +6317,11 @@ function sfPeriodic() {
  var sf = S.sf, v = sf.v, forms = S.me.forms, h = "";
  if (!sf.review && !isEhs()) {
   var picks = (S.me.assigns || []).filter((function(a) {
-   return a.dept === v.dept && a.pick && F(a.form);
+   return a.dept === v.dept && (a.pick || a.missingEquip) && F(a.form);
   }));
   if (picks.length) h += '<div class="sec">我負責的定期檢查<small>每月、每年這類一次一張的表：點一下逐項填，附照片用電腦選檔案即可</small></div><div class="list sfplist">' + picks.map((function(a) {
    var f = F(a.form), ttl = f.name + (a.object ? "・" + a.object + (a.objectName ? " " + a.objectName : "") : "") + (a.kind ? "・" + a.kind : "");
+   if (a.missingEquip) return '<div class="li"><span class="mn"><span class="nm">' + esc(f.name) + '</span><span class="mt">後台還沒建立' + esc(a.missingEquip) + "編號，請洽環安衛中心</span></span></div>";
    return '<button class="li" onclick="openFill(' + jsq(a.key) + ')"><span class="mn"><span class="nm">' + esc(ttl) + '</span><span class="mt">' + esc(dueMeta(a)) + "</span></span>" + duePill(a) + "</button>";
   })).join("") + "</div>";
  }
@@ -6346,7 +6349,7 @@ function deskDaily(m) {
  var due = m.assigns.filter((function(a) {
   return a.pick && a.due && (a.due.state === "overdue" || a.due.state === "soon") && F(a.form);
  }));
- if (due.length) h += '<div class="card dkc"><div class="mr"><b>' + esc("定期檢查快到期（" + due.length + "）") + '</b><button class="btn ghost sm" onclick="go(\'mine\')">我的表單</button></div><div class="list">' + due.slice(0, 8).map((function(a) {
+ if (due.length) h += '<div class="card dkc"><div class="mr"><b>' + esc("定期檢查快到期（" + due.length + "）") + '</b><button class="btn ghost sm" onclick="go(\'mine\')">填寫檢點表</button></div><div class="list">' + due.slice(0, 8).map((function(a) {
   return '<button class="li" onclick="openFill(' + jsq(a.key) + ')"><span class="mn"><span class="nm">' + esc(pickName(a)) + '</span><span class="mt">' + esc(dueMeta(a)) + "</span></span>" + duePill(a) + "</button>";
  })).join("") + "</div></div>";
  return h;
@@ -7847,17 +7850,14 @@ function flowStepsHtml(r) {
 }
 
 PAGES.flow = function() {
- setTitle("檢點流程");
- if (!isEhs()) {
-  $("app").innerHTML = '<div class="card">' + esc("只有環安衛看得到檢點流程") + "</div>";
-  return;
- }
+ setTitle("送審進度");
+ if (!isEhs()) return mfPage();
  var per = flowPer(), st = S.flow && S.flow[per];
  flowLoad(per, false);
  var cur = today().slice(0, 7), min = st && st.r && st.r.start || "2026-10";
  var nav = '<div class="card"><div class="mr"><button class="btn ghost sm" ' + (per <= min ? "disabled" : "") + ' onclick="S.flowPer=ymAdd(flowPer(),-1);render()">' + ic("back", 18, 2.4) + "</button>" + '<b style="flex:1;text-align:center">' + esc(ymLabel(per) + " 檢點紀錄") + "</b>" + '<button class="btn ghost sm" ' + (per >= cur ? "disabled" : "") + ' onclick="S.flowPer=ymAdd(flowPer(),1);render()">' + ic("right", 18, 2.4) + "</button></div>" + '<div class="muted">' + segs([ "送審 " + mdTxt(monthDue(per, S.me.submitDay || 5)) + " 前・主管核准 " + mdTxt(monthDue(per, S.me.reviewDay || 15)) + " 前", "（", leftTxt(monthDue(per, S.me.reviewDay || 15)), "）" ]) + "</div></div>";
  if (!st || !st.r) {
-  $("app").innerHTML = nav + (st && st.err ? errBox("讀不到檢點流程", st.err, '<button class="btn sm" onclick="flowLoad(flowPer(),true)">再試一次</button>') : loading("讀取各課的送審、歸檔、寄信狀況…（第一次約 20 秒）"));
+  $("app").innerHTML = nav + (st && st.err ? errBox("讀不到送審進度", st.err, '<button class="btn sm" onclick="flowLoad(flowPer(),true)">再試一次</button>') : loading("讀取各課的送審、歸檔、寄信狀況…（第一次約 20 秒）"));
   return;
  }
  var r = st.r, h = nav + flowStepsHtml(r);
@@ -7868,12 +7868,279 @@ PAGES.flow = function() {
  $("app").innerHTML = h;
 };
 
+var MF_ST = [ "送審", "主管審核", "環安衛核准", "歸檔" ];
+
+function mfPer() {
+ return S.mfPer || ymAdd(today().slice(0, 7), -1);
+}
+
+function mfLoad(per, force) {
+ S.mf = S.mf || {};
+ var hit = S.mf[per];
+ if (hit && hit.busy) return;
+ if (hit && hit.r && !force && Date.now() - hit.at < 12e4) return;
+ if (!hit) {
+  var last = lsGet("chk.mfLast", null);
+  if (last && last.who === S.me.person.name && last.r && last.r.period === per) hit = S.mf[per] = {
+   r: last.r,
+   at: 0,
+   stale: last.at
+  };
+ }
+ hit = S.mf[per] = S.mf[per] || {};
+ hit.busy = true;
+ hit.err = "";
+ api("myFlow", {
+  period: per
+ }, {
+  quiet: true
+ }).then((function(r) {
+  S.mf[per] = {
+   r,
+   at: Date.now()
+  };
+  lsSet("chk.mfLast", {
+   who: S.me.person.name,
+   at: Date.now(),
+   r
+  });
+  if (S.page === "flow" || S.page === "unit") render();
+ }), (function(e) {
+  hit.busy = false;
+  hit.err = e.message || "連線中斷";
+  if (S.page === "flow" || S.page === "unit") render();
+ }));
+}
+
+function mfAt(c, d) {
+ if (c.st === "沒有紀錄") return -1;
+ if (c.st === "待主管審核") return 1;
+ if (c.st === "待環安衛審核") return 2;
+ if (c.st === "環安衛已核准" || c.st === "主管已核准完成") return d.arch ? 4 : 3;
+ return 0;
+}
+
+function mfWhere(c, d, mine) {
+ var me = d.mine === "mgr";
+ if (c.st === "沒有紀錄") return {
+  t: "這個月沒有紀錄",
+  k: "na"
+ };
+ if (c.st === "退回") return {
+  t: (mine ? "被退回，請改好重送（" : "被退回，本人要改好重送（") + (c.by || "主管") + (c.byAt ? " " + mdT(c.byAt) : "") + "：" + (c.reason || "未寫原因") + "）",
+  k: "ng"
+ };
+ if (c.st === "尚未送審") return {
+  t: (mine ? "還沒送審（這個月填了 " : "本人還沒送審（這個月填了 ") + c.days + " 天）",
+  k: "warn"
+ };
+ if (c.st === "待主管審核") return me ? {
+  t: "等您審核（" + mdT(c.at) + " 送審・" + c.n + " 份）",
+  k: "me"
+ } : {
+  t: "待主管審核（" + mdT(c.at) + " 送審・" + c.n + " 份）",
+  k: "info"
+ };
+ if (c.st === "待環安衛審核") return {
+  t: "待環安衛核准（主管 " + c.by + " " + mdT(c.byAt) + " 核准）",
+  k: "info"
+ };
+ if (d.arch) return {
+  t: "已歸檔（" + mdT(d.arch) + "）",
+  k: "ok"
+ };
+ if (c.st === "主管已核准完成") return {
+  t: "主管已核准完成（不用環安衛審核），等整課歸檔",
+  k: "ok"
+ };
+ return {
+  t: "環安衛已核准（" + mdT(c.ehsAt) + "），等整課歸檔",
+  k: "ok"
+ };
+}
+
+function mfTrack(at, k) {
+ var off = at < 0, h = '<div class="fltrack mft' + (off ? " off" : "") + '" aria-hidden="true">';
+ for (var i = 0; i < 4; i++) {
+  var c = off ? "" : i < at ? "ok" : i === at ? k === "ng" ? "ng" : k === "me" ? "me" : at === 3 ? "ok" : "cur" : "";
+  if (i) h += '<s class="' + (!off && i <= at ? "ok" : "") + '"></s>';
+  h += '<i class="' + c + '" title="' + esc(MF_ST[i]) + '">' + (c === "ok" ? "✓" : i + 1) + "</i>";
+ }
+ return h + "</div>";
+}
+
+function mfFormSt(x) {
+ var st = x.st, t = st === "待主管審核" ? "待主管審核" : st === "待環安衛審核" ? "待環安衛核准" : st === "退回" ? "被退回" : /已核准/.test(st) ? "已核准" : st === "尚未送審" ? "還沒送審" : st === "沒有紀錄" ? "這個月沒有填" : "";
+ var k = st === "退回" ? "ng" : st === "尚未送審" ? "warn" : /已核准/.test(st) ? "ok" : st === "沒有紀錄" || !st ? "na" : "info";
+ if (x.by) t = st === "尚未送審" ? "等 " + x.by + " 送審" : "由 " + x.by + " 送審：" + t;
+ return {
+  t: t || "—",
+  k
+ };
+}
+
+function mfStrip(code, per) {
+ var y = Number(per.slice(0, 4)), mo = Number(per.slice(5)), td = today(), K = {
+  o: "ok",
+  x: "ng",
+  n: "nw"
+ }, cells = "";
+ for (var d = 1; d <= code.length; d++) {
+  var date = per + "-" + pad(d), ch = code.charAt(d - 1), k = K[ch] || (date > td ? "fu" : !workDay(date) ? "off" : "nr");
+  cells += '<i class="' + k + '"' + (k === "fu" ? "" : ' title="' + esc(mo + "/" + d + "：" + RV_LB[k]) + '"') + "></i>";
+ }
+ return '<div class="rvsd" style="grid-template-columns:repeat(' + code.length + ',minmax(0,1fr))">' + cells + "</div>";
+}
+
+function mfPersonBody(c, d, per) {
+ var all = (c.forms || []).slice().sort((function(a, b) {
+  return b.own - a.own || (a.name < b.name ? -1 : 1);
+ }));
+ var fs = all.filter((function(x) {
+  return x.c.o + x.c.x + x.c.n > 0;
+ })), none = all.filter((function(x) {
+  return x.c.o + x.c.x + x.c.n === 0;
+ }));
+ var h = '<div class="flb mfb">';
+ if (fs.length) {
+  h += '<div class="rvlg">' + [ "ok", "ng", "nw", "nr", "off" ].map((function(k) {
+   return '<span><i class="' + k + '"></i>' + esc(RV_LB[k]) + "</span>";
+  })).join("") + "</div>";
+  h += fs.map((function(x) {
+   var w = mfFormSt(x), filled = x.c.o + x.c.x + x.c.n;
+   return '<div class="rvst mff"><div class="rvsn"><b>' + esc(x.name) + "</b><small>" + esc("填了 " + filled + " 天（無作業 " + x.c.n + "、異常 " + x.c.x + "）") + (x.own ? "" : '<span class="mfx">' + esc("・" + (x.mine ? "代填 " + x.mine + " 天" : "不是負責人")) + "</span>") + "</small></div>" + mfStrip(x.d, per) + '<div class="mfs"><span class="flw ' + w.k + '">' + esc(w.t) + "</span></div></div>";
+  })).join("");
+ }
+ if (none.length) h += '<div class="flr mfn"><b>' + esc("沒有填") + "</b><span>" + segs([ "這個月沒有紀錄（沒有作業就不用填）：", none.map((function(x) {
+  return x.name;
+ })).join("、") ]) + "</span></div>";
+ if ((c.per || []).length) h += '<div class="sec2h">' + esc("定期檢查") + "</div>" + c.per.map((function(x) {
+  var w = mfFormSt(x);
+  return '<div class="flr"><b>' + esc(md(x.date)) + "</b><span>" + segs([ x.name + (x.obj ? "・" + x.obj : "") + (x.kind ? "・" + x.kind : ""), x.bad ? "：異常 " + x.bad + " 項" : "：正常" ]) + '</span><span class="flw ' + w.k + '" style="flex:none">' + esc(w.t) + "</span></div>";
+ })).join("");
+ if (!all.length && !(c.per || []).length) h += '<div class="muted">' + esc("這個月沒有要送審的表") + "</div>";
+ var own_ = d.mine !== "mgr" && (c.st === "尚未送審" || c.st === "退回") && !d.trial && !d.arch && per < today().slice(0, 7);
+ if (own_) h += '<div class="flact"><button class="btn sm" onclick="' + goMonth(d.id, per).replace(/"/g, "&quot;") + '">' + ic("up", 18, 2.4) + esc((c.st === "退回" ? "改好重送 " : "檢查並送出 ") + Number(per.slice(5)) + " 月") + "</button></div>"; else h += '<div class="flact"><button class="btn ghost sm" onclick="' + goMonth(d.id, per, c.name).replace(/"/g, "&quot;") + '">' + ic("cal", 18, 2.2) + esc(c.st === "待主管審核" && d.mine === "mgr" ? "去審核 " + c.name : "看月曆") + "</button></div>";
+ return h + "</div>";
+}
+
+function mfPersonHtml(c, d, per, open, mine) {
+ var at = mfAt(c, d), w = mfWhere(c, d, mine), k = "p:" + per + ":" + d.id + ":" + c.name;
+ var inner = '<span class="fln"><b>' + esc(mine ? "我" : c.name) + "</b><small>" + esc((c.forms || []).filter((function(x) {
+  return x.own;
+ })).length + " 張表" + ((c.per || []).length ? "・定期檢查 " + c.per.length + " 份" : "")) + "</small></span>" + mfTrack(at, w.k) + '<span class="flw ' + w.k + '">' + esc(w.t) + "</span>";
+ if (mine) return '<div class="fld open">' + '<div class="flh">' + inner + "</div>" + mfPersonBody(c, d, per) + "</div>";
+ var h = '<div class="fld' + (open ? " open" : "") + '"><button class="flh" onclick="flowToggle(' + jsq(k) + ')" aria-expanded="' + !!open + '">' + inner + "</button>";
+ return h + (open ? mfPersonBody(c, d, per) : "") + "</div>";
+}
+
+function mfCount(cr) {
+ var o = {
+  ns: 0,
+  bk: 0,
+  me: 0,
+  ehs: 0,
+  ok: 0
+ };
+ cr.forEach((function(c) {
+  if (c.st === "退回") o.bk++; else if (c.st === "尚未送審") o.ns++; else if (c.st === "待主管審核") o.me++; else if (c.st === "待環安衛審核") o.ehs++; else if (/已核准/.test(c.st)) o.ok++;
+ }));
+ return o;
+}
+
+function mfDeptHtml(d, per, mine) {
+ var o = flowOpen(), k = "m:" + per + ":" + d.id, open = k in o ? o[k] : true;
+ var cr = (d.crew || []).slice(), cnt = mfCount(cr), ORD = function(c) {
+  return c.st === "退回" ? 0 : c.st === "尚未送審" ? 1 : c.st === "待主管審核" ? 2 : c.st === "待環安衛審核" ? 3 : c.st === "沒有紀錄" ? 5 : 4;
+ };
+ cr.sort((function(a, b) {
+  return ORD(a) - ORD(b) || (b.days || 0) - (a.days || 0) || (a.name < b.name ? -1 : 1);
+ }));
+ var act = cr.filter((function(c) {
+  return c.st !== "沒有紀錄";
+ })).length;
+ var w0 = mine && cr[0] ? mfWhere(cr[0], d, true) : null, MP = {
+  ng: [ "ng", "warn", "被退回" ],
+  warn: [ "warn", "clock", "還沒送審" ],
+  info: [ "info", "review", "審核中" ],
+  me: [ "info", "review", "審核中" ],
+  ok: [ "ok", "check", "已核准" ]
+ };
+ var pl = d.trial ? pill("na", "minus", "試用期，不用送審") : d.arch ? pill("ok", "check", "已歸檔 " + mdT(d.arch)) : !act ? pill("na", "minus", "這個月沒有紀錄") : w0 && MP[w0.k] ? pill(MP[w0.k][0], MP[w0.k][1], MP[w0.k][2]) : cnt.me && d.mine === "mgr" ? pill("warn", "review", "等您審核 " + cnt.me + " 人") : cnt.ns + cnt.bk ? pill(cnt.bk ? "ng" : "warn", "clock", "還差 " + (cnt.ns + cnt.bk) + " 人送審") : cnt.me ? pill("info", "review", "等主管審核") : cnt.ehs ? pill("info", "review", "等環安衛核准") : pill("ok", "check", "都核准了，等整課歸檔");
+ var who = d.mgr.length ? {
+  raw: " " + d.mgr.join("、")
+ } : "";
+ var meta = d.mine === "mgr" ? segs([ act + " 人要送審", "・已核准 " + cnt.ok + "/" + act, d.mgr.length ? "・單位負責人" : "", who ]) : segs([ "單位負責人", who || {
+  raw: " —"
+ } ]);
+ var h = '<div class="ov flu' + (open ? " open" : "") + '"><button class="ovh" onclick="flowToggle(' + jsq(k) + ')" aria-expanded="' + open + '"><span class="chv">' + ic("chev", 18, 2.6) + "</span>" + '<span class="mn"><span class="nm" data-raw>' + esc(d.label) + '</span><span class="mt">' + meta + "</span></span>" + pl + "</button>";
+ if (!open) return h + "</div>";
+ h += '<div class="ovb">';
+ if (d.trial) h += '<div class="muted" style="padding:12px 14px">' + esc("這個月是試用期，不用送審") + "</div>"; else if (!cr.length) h += '<div class="muted" style="padding:12px 14px">' + esc(mine ? "這個月沒有您的紀錄" : "這個月沒有紀錄") + "</div>"; else h += cr.map((function(c) {
+  return mfPersonHtml(c, d, per, !!o["p:" + per + ":" + d.id + ":" + c.name], mine);
+ })).join("");
+ if (d.arch) h += '<div class="flfoot">' + ic("check", 18, 2.6) + "<span><b>" + esc("整課歸檔") + "</b>" + segs([ mdT(d.arch) + " 歸檔", d.nasAt ? "・NAS 已存 " + mdT(d.nasAt) : "・等公司電腦存進 NAS" ]) + "</span>" + (d.mid ? '<button class="btn line sm" onclick="openPdf(' + jsq(d.mid) + ')">' + ic("pdf", 18, 2.2) + esc("看整課 PDF") + "</button>" : "") + "</div>";
+ return h + "</div></div>";
+}
+
+function mfSteps(R) {
+ var all = [], c;
+ R.depts.forEach((function(d) {
+  if (!d.trial) all = all.concat((d.crew || []).filter((function(x) {
+   return x.st !== "沒有紀錄";
+  })));
+ }));
+ c = mfCount(all);
+ var box = function(n, lb, cls) {
+  return '<div class="flstep' + (n ? " " + cls : "") + '"><b>' + n + "</b><small>" + esc(lb) + "</small></div>";
+ };
+ return '<div class="flsteps mfsteps">' + box(c.ns + c.bk, "還差送審", "hot") + box(c.me, "等您審核", "me") + box(c.ehs, "等環安衛核准", "hot") + box(c.ok, "已核准", "hot") + "</div>" + '<div class="ovsum">' + segs([ all.length + " 人要送審", c.bk ? "・其中被退回 " + c.bk + " 人" : "" ]) + "</div>";
+}
+
+function mineOnlyMe() {
+ return !(S.me.depts || []).some((function(d) {
+  return d.mgr && !demoDept(d.id);
+ }));
+}
+
+function mfPage() {
+ var per = mfPer(), st = S.mf && S.mf[per];
+ mfLoad(per, false);
+ var cur = today().slice(0, 7), min = st && st.r && st.r.start || "2026-10", mgr = isMgr();
+ if (mgr && !mineOnlyMe()) {
+  go("unit", {}, true);
+  return;
+ }
+ setTitle("送審進度");
+ var nav = '<div class="card"><div class="mr"><button class="btn ghost sm" ' + (per <= min ? "disabled" : "") + ' onclick="S.mfPer=ymAdd(mfPer(),-1);render()">' + ic("back", 18, 2.4) + "</button>" + '<b style="flex:1;text-align:center">' + esc(ymLabel(per) + " 檢點紀錄") + "</b>" + '<button class="btn ghost sm" ' + (per >= cur ? "disabled" : "") + ' onclick="S.mfPer=ymAdd(mfPer(),1);render()">' + ic("right", 18, 2.4) + "</button></div>" + '<div class="muted">' + (per === cur ? esc("這個月還在填，下個月 " + (S.me.submitDay || 5) + " 號前送審") : segs([ "送審 " + mdTxt(monthDue(per, S.me.submitDay || 5)) + " 前・主管核准 " + mdTxt(monthDue(per, S.me.reviewDay || 15)) + " 前", "（", leftTxt(monthDue(per, mgr ? S.me.reviewDay || 15 : S.me.submitDay || 5)), "）" ])) + "</div></div>";
+ if (!st || !st.r) {
+  $("app").innerHTML = nav + (st && st.err ? errBox("讀不到送審進度", st.err, '<button class="btn sm" onclick="mfLoad(mfPer(),true)">再試一次</button>') : loading("讀取每個人每張表的送審狀況…"));
+  return;
+ }
+ var R = st.r, mineOnly = R.depts.every((function(d) {
+  return d.mine !== "mgr";
+ }));
+ var todo = R.depts.some((function(d) {
+  return !d.trial && !d.arch && (d.crew || []).some((function(c) {
+   return d.mine === "mgr" ? c.st === "待主管審核" || c.st === "尚未送審" || c.st === "退回" : c.st === "尚未送審" || c.st === "退回";
+  }));
+ }));
+ if (!todo) nav = nav.replace(/<span>（<\/span><span>[^<]*<\/span><span>）<\/span>/, "");
+ var h = nav;
+ if (!mineOnly) h += mfSteps(R);
+ h += '<div class="muted sm2">' + segs([ st.stale ? "顯示 " + Math.max(1, Math.round((Date.now() - st.stale) / 6e4)) + " 分鐘前的資料，更新中・" : st.busy ? "更新中・" : "", "資料時間 " + R.at.slice(5).replace("-", "/") ]) + ' <button class="lnk" onclick="mfLoad(mfPer(),true);render()">' + esc("重新整理") + "</button></div>";
+ h += R.depts.length ? '<div class="ovs">' + R.depts.map((function(d) {
+  return mfDeptHtml(d, per, d.mine !== "mgr");
+ })).join("") + "</div>" : '<div class="empty">' + esc("這個月沒有您要送審的紀錄") + "</div>";
+ $("app").innerHTML = h;
+}
+
 function flowHomeHtml() {
  if (!isEhs()) return "";
  var per = ymAdd(today().slice(0, 7), -1), st = S.flow && S.flow[per];
  flowLoad(per, false);
- var h = '<div class="sec">' + esc(Number(per.slice(5)) + " 月檢點流程") + '<small><button class="lnk" onclick="S.flowPer=' + jsq(per).replace(/"/g, "&quot;") + ";go('flow')\">" + esc("看全部") + "</button></small></div>";
- if (!st || !st.r) return h + (st && st.err ? '<div class="card calm">' + esc("讀不到檢點流程：" + st.err) + "</div>" : loading("讀取各單位的送審、歸檔狀況…"));
+ var h = '<div class="sec">' + esc(Number(per.slice(5)) + " 月送審進度") + '<small><button class="lnk" onclick="S.flowPer=' + jsq(per).replace(/"/g, "&quot;") + ";go('flow')\">" + esc("看全部") + "</button></small></div>";
+ if (!st || !st.r) return h + (st && st.err ? '<div class="card calm">' + esc("讀不到送審進度：" + st.err) + "</div>" : loading("讀取各單位的送審、歸檔狀況…"));
  return h + '<div class="list">' + st.r.groups.filter((function(x) {
   return x.need;
  })).map((function(x) {
@@ -7990,7 +8257,7 @@ function hubCards(h) {
   if (c.notSent.length) L.push(hubLine("本人還沒送審 " + c.notSent.length + " 人：" + hubNames(c.notSent)));
   if (c.back.length) L.push(hubLine("被退回、本人要重送 " + c.back.length + " 人：" + hubNames(c.back), "ng"));
   if (c.nas) L.push(hubLine("已歸檔、等公司電腦存進 NAS：" + c.nas + " 課", "m"));
-  out.push(hubCard(pend || c.nas ? "warn" : "ok", "review", Number(per.slice(5)) + " 月檢點紀錄", c.done + "／" + c.need, "課全部完成", L.length ? L : [ hubLine("這個月沒有要送審的紀錄", "m") ], "看檢點流程", "S.flowPer=" + jsq(per).replace(/"/g, "&quot;") + ";go('flow')"));
+  out.push(hubCard(pend || c.nas ? "warn" : "ok", "review", Number(per.slice(5)) + " 月檢點紀錄", c.done + "／" + c.need, "課全部完成", L.length ? L : [ hubLine("這個月沒有要送審的紀錄", "m") ], "看送審進度", "S.flowPer=" + jsq(per).replace(/"/g, "&quot;") + ";go('flow')"));
  }
  var td = hubToday();
  out.push(td ? hubCard(td.ng.length ? "ng" : td.todo.length ? "warn" : "ok", "check", "今天每日檢點", td.done + "／" + td.n, "張已檢點", [ td.todo.length ? hubLine("還沒做完：" + td.todo.join("、")) : hubLine("各課都做完了", "m"), td.ng.length ? hubLine("今天有異常：" + td.ng.join("、"), "ng") : "" ], "看各課執行狀況", "go('home')") : hubCard("", "check", "今天每日檢點", "…", "讀取中", [], "", ""));
@@ -8177,8 +8444,29 @@ PAGES.unit = function() {
   return;
  }
  unitLoad(false);
- $("app").innerHTML = '<div class="muted sm2">' + (S.unitBusy ? '<span class="spin sm"></span>' : "") + esc("資料時間 " + u.at.slice(5).replace("-", "/") + (S.unitBusy ? "・更新中" : "")) + ' <button class="lnk" onclick="unitLoad(true);ovLoad(true);render()">' + esc("重新整理") + '</button></div><div class="hubg">' + unitCards(u).join("") + "</div>";
+ $("app").innerHTML = '<div class="muted sm2">' + (S.unitBusy ? '<span class="spin sm"></span>' : "") + esc("資料時間 " + u.at.slice(5).replace("-", "/") + (S.unitBusy ? "・更新中" : "")) + ' <button class="lnk" onclick="unitLoad(true);ovLoad(true);mfLoad(u.period,true);render()">' + esc("重新整理") + '</button></div><div class="hubg">' + unitCards(u).join("") + "</div>" + unitPeopleHtml(u);
+ if (S.arg && S.arg.people && S.unitPeopleGo !== S.arg) {
+  var el = document.getElementById("unitPeople");
+  if (el && el.scrollIntoView) {
+   el.scrollIntoView();
+   S.unitPeopleGo = S.arg;
+  }
+ }
 };
+
+function unitPeopleHtml(u) {
+ var per = u.period, st = S.mf && S.mf[per];
+ mfLoad(per, false);
+ st = S.mf && S.mf[per];
+ var h = '<div class="sec" id="unitPeople">' + esc(Number(per.slice(5)) + " 月每個人送審進度") + "<small>" + esc("點名字看他每張表每天填了什麼、送到哪") + "</small></div>";
+ if (!st || !st.r) return h + (st && st.err ? errBox("讀不到送審進度", st.err, '<button class="btn sm" onclick="mfLoad(' + jsq(per).replace(/"/g, "&quot;") + ',true)">再試一次</button>') : loading("讀取每個人每張表的送審狀況…"));
+ var ds = (st.r.depts || []).filter((function(d) {
+  return d.mine === "mgr";
+ }));
+ return h + (ds.length ? '<div class="ovs">' + ds.map((function(d) {
+  return mfDeptHtml(d, per, false);
+ })).join("") + "</div>" : '<div class="empty">' + esc("這個月沒有要送審的紀錄") + "</div>");
+}
 
 function unitHomeHtml() {
  if (isEhs() || !isMgr()) return "";

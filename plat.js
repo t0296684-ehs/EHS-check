@@ -1,4 +1,4 @@
-var PLAT_VER = "0.58.8";
+var PLAT_VER = "0.58.9";
 
 function platHeal() {
  try {
@@ -4753,12 +4753,15 @@ function devEnd() {
 var PAGE_NAME = {
  home: "日常檢點首頁",
  menu: "主選單",
- fill: "填寫檢點表",
+ fill: "填寫單張檢點表",
  month: "月份紀錄",
  smConfirm: "月結送審確認",
  sign: "簽名",
  login: "登入",
- mine: "我的表單",
+ mine: "填寫檢點表（清單）",
+ sheetFill: "填寫檢點表（表格）",
+ flow: "送審進度",
+ unit: "本課總覽",
  claim: "申請表單",
  hub: "全廠總覽",
  track: "異常追蹤",
@@ -4768,23 +4771,23 @@ var PAGE_NAME = {
  settings: "設定",
  shareMake: "請人代填",
  packages: "審核紀錄",
- team: "部門管理",
+ team: "設備與分工",
  edu: "教育訓練",
  eduItem: "教育訓練內容",
  eduPost: "發布教育訓練",
  cons: "施工申請",
  env: "環保抄表",
  envGrid: "抄表整月表格",
- months: "月結紀錄",
+ months: "月結紀錄（舊）",
  pick: "其他檢查表",
  remind: "提醒設定",
  bc: "廣播",
  proxy: "代填",
  psign: "代填簽名",
  nextOwners: "下月負責人",
- teamEdit: "部門管理",
- teamPerson: "部門管理",
- teamEq: "部門管理",
+ teamEdit: "設備與分工",
+ teamPerson: "設備與分工",
+ teamEq: "設備與分工",
  eqNew: "新增設備",
  deptForms: "本課要用的表",
  devPick: "開發者模式",
@@ -5123,19 +5126,18 @@ function drawSide() {
     return a.dept === d.id && a.daily;
    }));
   }));
-  if (!ehs && dd.length) h += sItem("grid", "pen", "表格填寫", "go('sheetFill',{dept:" + JSON.stringify(dd[0].id) + ",period:" + JSON.stringify(t.slice(0, 7)) + "},true)");
-  if (!ehs && !mgr && m.assigns.some((function(a) {
-   return a.daily || a.pick || a.missingEquip;
-  }))) h += sItem("mine", "clip", "我的表單", "go('mine',{},true)");
+  if (!ehs && dd.length) h += sItem("grid", "pen", "填寫檢點表", "go('sheetFill',{dept:" + JSON.stringify(dd[0].id) + ",period:" + JSON.stringify(t.slice(0, 7)) + "},true)"); else if (!ehs && !mgr && m.assigns.some((function(a) {
+   return a.pick || a.missingEquip;
+  }))) h += sItem("mine", "pen", "填寫檢點表", "go('mine',{},true)");
   if (!ehs) {
    var d1 = m.depts.length === 1 ? m.depts[0].id : "";
    h += sItem("month", "cal", demoDept(d1) ? "月曆" : "月曆・補填", d1 ? "go('month',{dept:" + JSON.stringify(d1) + ",period:" + JSON.stringify(t.slice(0, 7)) + "},true)" : "go('months',{},true)");
-  } else {
-   h += sItem("flow", "swap", "檢點流程", "S.flowPer=null;go('flow',{},true)");
-   h += sItem("month", "cal", "月結紀錄", "go('months',{},true)");
-  }
+   if (m.depts.some((function(d) {
+    return !demoDept(d.id) && !d.mgr;
+   })) && window.mineOnlyMe && mineOnlyMe()) h += sItem("flow", "swap", "送審進度", "S.mfPer=null;go('flow',{},true)", window.sendCount ? sendCount() : 0);
+  } else h += sItem("flow", "swap", "送審進度", "S.flowPer=null;go('flow',{},true)");
   if (mgr || ehs) h += sItem("review", "review", "審核", "go('packages',{},true)", m.pendingReview || 0);
-  if (mgr || ehs) h += sItem("team", "swap", "部門管理", "S.team=null;go('team',{},true)");
+  if (mgr || ehs) h += sItem("team", "swap", "設備與分工", "S.team=null;go('team',{},true)");
   if (mgr && !ehs) h += sItem("vendor", "pdf", "登錄廠商檢查", "S.vd=null;go('vendor',{},true)");
   if (mgr && !ehs) h += sItem("claimReview", "plus", "表單申請", "S.cr=null;go('claimReview',{},true)", (m.depts || []).reduce((function(n, d) {
    return n + (d.claimReq || 0);

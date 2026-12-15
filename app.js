@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.58.8";
+var APP_VERSION = "0.58.9";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
@@ -1742,7 +1742,9 @@ function normMe(m) {
     mine: x.mine,
     old: !!x.old,
     lk: x.lk || null,
-    lkAll: x.lkAll || ""
+    lkAll: x.lkAll || "",
+    send: x.send || "",
+    days: x.days || 0
    });
   }));
   (d.miss || []).forEach((function(x) {
@@ -2921,8 +2923,78 @@ function pickName(a) {
  return (f ? f.name : "") + (a.object ? " " + a.object : "");
 }
 
+function sendState() {
+ var m = S.me, out = [];
+ if (!m || isEhs()) return out;
+ var t = today(), sDay = m.submitDay || 5;
+ (m.months || []).forEach((function(x) {
+  if (x.period >= t.slice(0, 7) || demoDept(x.dept) || m.startPeriod && x.period < m.startPeriod) return;
+  var due = monthDue(x.period, sDay), o = {
+   dept: x.dept,
+   period: x.period,
+   due,
+   late: dDays(due) < 0
+  };
+  if (!mgrOf(x.dept)) {
+   if (x.status === "退回") {
+    o.me = true;
+    o.ret = true;
+    o.reason = x.reason || "";
+    out.push(o);
+    return;
+   }
+   if (x.status !== "填寫中" || x.send === "none" || !x.send && !(x.mine && (x.mine.daily || x.mine.periodic))) return;
+   o.me = true;
+   o.days = x.days || x.mine && x.mine.daily || 0;
+   o.per = x.mine && x.mine.periodic || 0;
+   out.push(o);
+  } else {
+   var w = [], r = [];
+   (x.crew || []).forEach((function(c) {
+    if (c.status === "尚未送審") w.push(c.name); else if (c.status === "退回") r.push(c.name);
+   }));
+   if (w.length || r.length) {
+    o.wait = w;
+    o.ret = r;
+    out.push(o);
+   }
+  }
+ }));
+ return out;
+}
+
+function sendCount() {
+ return sendState().reduce((function(n, x) {
+  return n + (x.me ? 1 : x.late ? x.wait.length + x.ret.length : 0);
+ }), 0);
+}
+
+function sendSteps(ret) {
+ var L = [ "送審", "單位負責人審核", "環安衛核准", "歸檔" ], h = '<div class="sdsteps">';
+ L.forEach((function(l, i) {
+  h += (i ? '<s aria-hidden="true"></s>' : "") + "<span" + (i ? "" : ' class="ng"') + "><i>" + (i + 1) + "</i><em>" + esc(l) + "</em>" + (i ? "" : "<b>" + esc(ret ? "要重送" : "卡在這") + "</b>") + "</span>";
+ }));
+ return h + "</div>";
+}
+
+function sendDueTxt(x) {
+ return x.late ? "送審逾時 " + -dDays(x.due) + " 天" : mdTxt(x.due) + " 前送審・" + leftTxt(x.due);
+}
+
+function sendBar(compact) {
+ return sendState().filter((function(x) {
+  return x.me;
+ })).map((function(x) {
+  var mo = Number(x.period.slice(5)), go_ = goMonth(x.dept, x.period).replace(/"/g, "&quot;"), btn = x.ret ? "改好重送 " + mo + " 月" : "檢查並送出 " + mo + " 月";
+  var ttl = x.ret ? mo + " 月的檢點紀錄被退回，要改好重送" : mo + " 月的檢點紀錄還沒送審", cls = "sdbar" + (x.ret || x.late ? " ng" : "") + (compact ? " sm" : "");
+  if (compact) return '<div class="' + cls + '"><span>' + ic("warn", 18, 2.4) + "<b>" + esc(ttl) + "</b>" + (x.ret ? "" : "<small>" + esc(sendDueTxt(x)) + "</small>") + '</span><button class="btn sm" onclick="' + go_ + '">' + esc(btn) + "</button></div>";
+  var what = x.ret ? "退回原因：" + (x.reason || "（未填寫）") : (x.days ? "您 " + mo + " 月填了 " + x.days + " 天" : "") + (x.per ? (x.days ? "、" : "您 " + mo + " 月") + "定期檢查 " + x.per + " 張" : "");
+  return '<div class="' + cls + '"><div class="sdh">' + ic("warn", 20, 2.4) + "<b>" + esc(ttl) + "</b>" + (x.ret ? "" : '<span class="pill p-' + (x.late ? "ng" : "warn") + '">' + esc(sendDueTxt(x)) + "</span>") + "</div>" + (what ? '<div class="sdm">' + esc(what) + "</div>" : "") + '<div class="sdm">' + esc(x.ret ? "改好後再送一次，單位負責人才能重新審核" : "每天填好不等於送審：要按「" + btn + "」，單位負責人才收得到") + "</div>" + sendSteps(x.ret) + '<div class="sda"><button class="btn sm" onclick="' + go_ + '">' + ic("up", 18, 2.4) + esc(btn) + '</button><span class="muted">' + esc(Number(today().slice(5, 7)) + " 月的表照常填，不受影響") + "</span></div></div>";
+ })).join("");
+}
+
 function taskHtml(x, i) {
- return '<div class="task' + (i === 0 ? " first" : "") + (x.red ? " red" : "") + '"><div class="tx"><span class="tg">' + esc(x.tag) + '</span><span class="tt">' + esc(x.title) + "</span>" + (x.loc ? '<span class="tloc">' + esc(x.loc) + "</span>" : "") + (x.meta ? '<span class="tm">' + esc(x.meta) + "</span>" : "") + taskProg(x) + "</div>" + '<button class="btn ' + (i === 0 ? "big" : "line") + '" onclick="' + x.on + '">' + esc(x.btn) + (i === 0 ? ic("arrow", 22, 2.6) : "") + "</button></div>";
+ return '<div class="task' + (i === 0 ? " first" : "") + (x.red ? " red" : "") + '"><div class="tx"><span class="tg">' + esc(x.tag) + '</span><span class="tt">' + esc(x.title) + "</span>" + (x.loc ? '<span class="tloc">' + esc(x.loc) + "</span>" : "") + (x.meta ? '<span class="tm">' + esc(x.meta) + "</span>" : "") + taskProg(x) + (x.steps ? sendSteps(x.steps === "ret") : "") + "</div>" + '<button class="btn ' + (i === 0 ? "big" : "line") + '" onclick="' + x.on + '">' + esc(x.btn) + (i === 0 ? ic("arrow", 22, 2.6) : "") + "</button></div>";
 }
 
 function taskProg(x) {
@@ -2932,7 +3004,7 @@ function taskProg(x) {
 }
 
 function deskTask(x, i) {
- return '<div class="dtask' + (x.red ? " red" : "") + '"><span class="dtg">' + esc(x.tag) + '</span><div class="dtm"><b>' + esc(x.title) + "</b>" + (x.loc ? '<span class="tloc">' + esc(x.loc) + "</span>" : "") + (x.meta ? "<small>" + esc(x.meta) + "</small>" : "") + taskProg(x) + "</div>" + '<button class="btn sm' + (i === 0 ? "" : " ghost") + '" onclick="' + x.on + '">' + esc(x.btn) + "</button></div>";
+ return '<div class="dtask' + (x.red ? " red" : "") + '"><span class="dtg">' + esc(x.tag) + '</span><div class="dtm"><b>' + esc(x.title) + "</b>" + (x.loc ? '<span class="tloc">' + esc(x.loc) + "</span>" : "") + (x.meta ? "<small>" + esc(x.meta) + "</small>" : "") + taskProg(x) + (x.steps ? sendSteps(x.steps === "ret") : "") + "</div>" + '<button class="btn sm' + (i === 0 ? "" : " ghost") + '" onclick="' + x.on + '">' + esc(x.btn) + "</button></div>";
 }
 
 function deskKpis(m, o) {
@@ -3109,7 +3181,8 @@ function homeTasks(quiet) {
    title: ymLabel(x.period) + "的檢點紀錄",
    meta: "退回原因：" + (x.reason || "（未填寫）"),
    btn: "去修正並重新送出",
-   on: goMonth(x.dept, x.period)
+   on: goMonth(x.dept, x.period),
+   steps: "ret"
   });
  }));
  if (!ehs) (m.confirms || []).forEach((function(c) {
@@ -3270,7 +3343,7 @@ function homeTasks(quiet) {
  }))) tasks.push({
   tag: "還沒有指派給您的檢查表",
   title: "單位負責人指派後，會自動出現在這裡",
-  meta: "不用自己領取；要負責某張表或某台設備，請直接找單位負責人在「部門管理」指派",
+  meta: "不用自己領取；要負責某張表或某台設備，請直接找單位負責人在「設備與分工」指派",
   btn: "重新整理",
   on: "refreshMe()"
  });
@@ -3296,6 +3369,7 @@ function homeTasks(quiet) {
  var subs = [], lbSubs = [];
  if (!ehs) m.months.forEach((function(x) {
   if (x.period < t.slice(0, 7) && x.status === "填寫中" && !mgrOf(x.dept)) {
+   if (x.send === "none" || !x.send && !(x.mine && (x.mine.daily || x.mine.periodic))) return;
    var mo = Number(x.period.slice(5)), sd = monthDue(x.period, sDay), late = dDays(sd) < 0;
    var mi = x.mine || {}, ttl = mi.daily && mi.periodic ? mo + " 月日檢點（" + mi.daily + " 天）、定期檢查（" + mi.periodic + " 張）還沒送審" : mi.daily ? mo + " 月日檢點（" + mi.daily + " 天）還沒送審" : mi.periodic ? mo + " 月定期檢查（" + mi.periodic + " 張）還沒送審" : "送出 " + mo + " 月的檢點紀錄";
    var pe = new Date(Number(x.period.slice(0, 4)), Number(x.period.slice(5)) + (m.fillMonths || 3), 0), endTxt = pe.getMonth() + 1 + "/" + pe.getDate();
@@ -3305,16 +3379,18 @@ function homeTasks(quiet) {
     lb: lbm,
     tag: dn(x.dept) + "送審逾時 " + -dDays(sd) + " 天（期限 " + dueTxt(x.period) + "）",
     title: ttl,
-    meta: x.old ? "最晚 " + endTxt + " 前補完送出，過了就不能再補" : "每個人送自己負責的表",
+    meta: x.old ? "最晚 " + endTxt + " 前補完送出，過了就不能再補" : "每天填好不等於送審：按「檢查並送出」，單位負責人才收得到",
     btn: "檢查並送出 " + mo + " 月",
-    on: goMonth(x.dept, x.period)
+    on: goMonth(x.dept, x.period),
+    steps: 1
    }); else if (dDays(sd) <= 2) tasks.push({
     lb: lbm,
     tag: dn(x.dept) + "送審・" + dueTxt(x.period) + " 前・" + leftTxt(sd),
     title: ttl,
     meta: "月曆看過沒問題，就送出您負責的表",
     btn: "檢查並送出 " + mo + " 月",
-    on: goMonth(x.dept, x.period)
+    on: goMonth(x.dept, x.period),
+    steps: 1
    }); else {
     subs.push(x);
     if (lbm) lbSubs.push({
@@ -3347,7 +3423,7 @@ function homeTasks(quiet) {
   m.depts.forEach((function(d) {
    (d.months || []).forEach((function(x) {
     if (x.period >= t.slice(0, 7) || demoDept(d.id) || x.period < (m.startPeriod || "")) return;
-    if (x.status === "填寫中" && dDays(monthDue(x.period, sDay)) < 0) lateS.push({
+    if (ehs && x.status === "填寫中" && dDays(monthDue(x.period, sDay)) < 0) lateS.push({
      d: d.id,
      p: x.period,
      n: -dDays(monthDue(x.period, sDay))
@@ -3380,6 +3456,21 @@ function homeTasks(quiet) {
    on: "go('months')"
   });
  }
+ if (mgr && !ehs) sendState().filter((function(x) {
+  return !x.me;
+ })).forEach((function(x) {
+  var mo = Number(x.period.slice(5)), n = x.wait.length + x.ret.length;
+  var t_ = {
+   red: x.late,
+   lb: x.late,
+   tag: dn(x.dept) + mo + " 月・" + sendDueTxt(x),
+   title: (x.wait.length ? "還有 " + x.wait.length + " 人沒送審" : "") + (x.wait.length && x.ret.length ? "、" : "") + (x.ret.length ? "被退回 " + x.ret.length + " 人還沒重送" : ""),
+   meta: (x.wait.length ? "沒送：" + x.wait.join("、") : "") + (x.wait.length && x.ret.length ? "；" : "") + (x.ret.length ? "退回待重送：" + x.ret.join("、") : "") + (x.late ? "。請提醒他們打開 App 按「檢查並送出」" : ""),
+   btn: "看每個人送審進度",
+   on: "go('unit',{people:1})"
+  };
+  if (n && x.late) tasks.unshift(t_); else if (n) tasks.push(t_);
+ }));
  (m.classDue || []).forEach((function(x) {
   tasks.unshift({
    red: true,
@@ -3486,6 +3577,12 @@ PAGES.home = function() {
   var rdue = monthDue(pp, m.reviewDay || 15), dl = dDays(rdue);
   hs += '<div class="hdue' + (dl != null && dl <= 3 ? " ng" : "") + '">' + ic("clock", 18, 2.4) + "<span>" + esc(Number(pp.slice(5)) + " 月份要在 " + mdTxt(rdue) + " 前核准・" + leftTxt(rdue)) + "</span></div>";
  }
+ if (!ehs) sendState().forEach((function(x) {
+  var mo = Number(x.period.slice(5)), tx = x.me ? x.ret ? mo + " 月的檢點紀錄被退回，要改好重送" : mo + " 月的檢點紀錄還沒送審・" + sendDueTxt(x) : (x.wait.length ? mo + " 月還有 " + x.wait.length + " 人沒送審" : mo + " 月被退回 " + x.ret.length + " 人還沒重送") + "・" + sendDueTxt(x);
+  if (x.me || x.late || dDays(x.due) <= 2) hs += '<div class="hdue' + (x.ret || x.late ? " ng" : "") + '">' + ic("warn", 18, 2.4) + "<span>" + window.segs([ multi && !x.me ? {
+   raw: x.dept + "・"
+  } : "", tx ]) + "</span></div>";
+ }));
  if (!ehs && !mgr && daily.length) {
   var up = done.filter((function(a) {
    return pendingFor(a, t);
@@ -3537,7 +3634,7 @@ PAGES.home = function() {
   var w2 = m.assigns.filter((function(a) {
    return a.pick && a.due && (a.due.state === "overdue" || a.due.state === "soon");
   })).length;
-  tl = tile("clip", "我的表單", "go('mine')", w2 ? pill("warn", "", w2 + " 張快到期") : "", "每日、定期檢查與期限") + tl;
+  tl = tile("clip", "填寫檢點表", "go('mine')", w2 ? pill("warn", "", w2 + " 張快到期") : "", "每日、定期檢查與期限") + tl;
  }
  if (!ehs && m.depts.some((function(d) {
   return m.assigns.some((function(a) {
@@ -3546,10 +3643,14 @@ PAGES.home = function() {
  }))) tl += tile("chat", "請人代填", "go('shareMake')", "", "休假時分享給同事代填");
  if (!ehs && !mgr && m.claimable.length) tl += tile("plus", "申請表單", "go('claim')", "", "想多負責本課其他表或設備");
  if (ehs) tl += tile("chart", "全廠總覽", "go('hub')", "", "檢點、異常、教育訓練、抄表、施工、寄信一頁看");
- if (ehs) tl += tile("swap", "檢點流程", "S.flowPer=null;go('flow')", "", "每一課送審、歸檔、寄信、存檔走到哪");
+ if (ehs) tl += tile("swap", "送審進度", "S.flowPer=null;go('flow')", "", "每一課送審、歸檔、寄信、存檔走到哪");
  if (mgr && !ehs) tl += tile("chart", "本課總覽", "go('unit')", "", "今天誰沒做、等您審核、異常、教育訓練一頁看");
+ var sc_ = !ehs && sendCount();
+ if (!ehs && m.depts.some((function(d) {
+  return !demoDept(d.id) && !d.mgr;
+ })) && mineOnlyMe()) tl += tile("swap", "送審進度", "S.mfPer=null;go('flow')", sc_ ? pill("ng", "", "上個月還沒送審") : "", "每張表填了幾天、送審走到哪");
  if (mgr || ehs) tl += tile("review", "審核", "go('packages')", m.pendingReview ? pill("warn", "", m.pendingReview + " 份等您" + (ehs ? "核准" : "審核")) : "", ehs ? "單位負責人核准後，環安衛核准歸檔" : "同仁送審的紀錄");
- if (mgr || ehs) tl += tile("swap", "部門管理", "S.team=null;go('team')", "", "人員、表單、設備與負責人");
+ if (mgr || ehs) tl += tile("swap", "設備與分工", "S.team=null;go('team')", "", "哪台設備、哪張表由誰負責");
  if (mgr && !ehs) tl += tile("pdf", "登錄廠商檢查", "S.vd=null;go('vendor')", "", "廠商報告交給您時，一次登錄多台設備");
  if (ehs) tl += tile("bell", "廣播", "S.bc=null;go('bc')", "", "發通知給指定的人");
  tl += tile("warn", "異常追蹤", "S.tk=null;go('track')", m.tracksConfirm ? pill("warn", "", m.tracksConfirm + " 件等您確認") : m.tracksOpen ? pill("ng", "", m.tracksOpen + " 件待改善") : "", "異常改善與結案");
@@ -3558,7 +3659,6 @@ PAGES.home = function() {
   if (d1 && demoDept(d1)) tl += tile("cal", "月曆", goMonth(d1, t.slice(0, 7)), "", "本月每天的紀錄"); else tl += tile("cal", "月曆・補填", d1 ? goMonth(d1, t.slice(0, 7)) : "go('months')", "", d1 ? "本月每天的紀錄，點日期可以補填" : "選部門看月曆、補填");
  }
  if (window.sfTiles) tl += sfTiles(m);
- tl += tile("review", "月結紀錄", "go('months')");
  tl += tile("clock", "提醒設定", "go('remind')");
  tl += tile("chat", "問題回報", "go('support')", "", "問環安衛（可附截圖）");
  if (isDesk()) {
