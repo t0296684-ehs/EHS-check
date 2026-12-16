@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.58.12";
+var APP_VERSION = "0.58.13";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
