@@ -3526,54 +3526,41 @@ function submitMonth() {
 }
 
 function ibWaitMonth(v) {
- var t0 = Date.now();
  busyOn("確認這個月剛填的都寫進系統了…", "");
- var stop = function(m) {
+ var go2 = function(left) {
   busyOff();
-  S.mErr = m;
-  if (S.page === "month" && S.view === v) {
+  if (S.view !== v || S.page !== "month") return;
+  v._ibLeft = left || 0;
+  v._ibOk = true;
+  submitMonth();
+ };
+ api("inboxFlush", {
+  deptId: v.dept,
+  period: v.period,
+  quick: 1
+ }, {
+  quiet: true,
+  noRetry: true
+ }).then((function(r) {
+  r = r || {};
+  var bk = r.back || [];
+  if (bk.length) {
+   busyOff();
+   S.ibAt = 0;
+   if (S.view !== v || S.page !== "month") return;
+   S.mErr = {
+    t: "還不能送審",
+    m: "剛填的 " + bk.length + " 張沒有寫進系統：" + bk.slice(0, 3).join("、") + (bk.length > 3 ? "…" : "") + "。原因在首頁，處理好再送審。"
+   };
    monthRender();
    window.scrollTo(0, 0);
+   return;
   }
- };
- var round = function() {
-  api("inboxFlush", {
-   deptId: v.dept,
-   period: v.period
-  }, {
-   quiet: true,
-   noRetry: true
-  }).then((function(r) {
-   r = r || {};
-   if (S.view !== v || S.page !== "month") return busyOff();
-   var bk = r.back || [];
-   if (bk.length) {
-    S.ibAt = 0;
-    return stop({
-     t: "還不能送審",
-     m: "剛填的 " + bk.length + " 張沒有寫進系統：" + bk.slice(0, 3).join("、") + (bk.length > 3 ? "…" : "") + "。原因在首頁，處理好再送審。"
-    });
-   }
-   if (r.left) {
-    if (Date.now() - t0 > 18e4) return stop({
-     t: "還不能送審",
-     m: "系統正忙，這個月還有 " + r.left + " 張剛填的檢點沒寫完。寫好會通知您，收到通知再按送審。"
-    });
-    busyOn("正在寫入這個月剛填的檢點，還剩 " + r.left + " 張", "寫完才能送審，寫完會自動接著送，請稍候、不要關 App");
-    return round();
-   }
-   busyOff();
-   if (r.done) S.ibAt = 0;
-   v._ibOk = true;
-   submitMonth();
-  }), (function() {
-   busyOff();
-   if (S.view !== v || S.page !== "month") return;
-   v._ibOk = true;
-   submitMonth();
-  }));
- };
- round();
+  if (r.done) S.ibAt = 0;
+  go2(r.left);
+ }), (function() {
+  go2(0);
+ }));
 }
 
 PAGES.smConfirm = function() {
@@ -3582,7 +3569,7 @@ PAGES.smConfirm = function() {
  setTitle("送出 " + ymLabel(v.period));
  var h = '<div class="h2">送出前請確認</div><div class="lead">' + esc(v.dept + "・" + ymLabel(v.period)) + (v.who ? '</div><div class="lead">' + esc("送您負責的 " + (v.nSend || 0) + " 份表，別人幫您代填的日子一起送；送出後由單位負責人審核。") : "，整課一起送，送出後由單位負責人審核。") + "</div>" + ((v.byOthers || []).length ? '<div class="box info"><div class="r">' + ic("team", 22, 2.2) + '<div class="bt"><b>這幾天是別人填的，跟著您這份一起送</b>' + v.byOthers.map((function(o) {
   return '<div class="m">・<span>' + esc(o.name) + "</span> " + esc(o.md + "：" + o.by) + "</div>";
- })).join("") + '<div class="m">請先點月曆那天看過內容；有問題先找代填的人，或請單位負責人處理。</div></div></div></div>' : "") + '<div class="card"><div class="muted">這個月的紀錄</div>' + (S.smLines || []).map((function(l) {
+ })).join("") + '<div class="m">請先點月曆那天看過內容；有問題先找代填的人，或請單位負責人處理。</div></div></div></div>' : "") + (v._ibLeft ? '<div class="box info"><div class="r">' + ic("info", 22, 2.2) + '<div class="bt"><b>剛填的 ' + v._ibLeft + " 張系統還在寫入</b>" + '<div class="m">不用等：按「確認送出」後，系統寫完會自動幫您送審，不用再按一次。下面的天數可能還沒算到這幾張。</div></div></div></div>' : "") + '<div class="card"><div class="muted">這個月的紀錄</div>' + (S.smLines || []).map((function(l) {
   return '<div class="sml">' + esc(l.replace(/^・/, "")) + "</div>";
  })).join("") + ((S.smBlank || []).length && !demoDept(v.dept) ? '<div class="muted sm2">沒紀錄的日子＝當天沒有運作，不用另外勾。</div>' : "") + "</div>" + '<div class="box warn"><div class="r">' + ic("warn", 24) + '<div class="bt"><b>送出後就鎖定</b><div class="m">App 和試算表都不能再修改，<b>除非單位負責人退回補正</b>。單位負責人還沒審核前，送出的人可以自己撤回。</div></div></div></div>' + '<label class="ck smck"><input type="checkbox" id="smChk" onchange="$(\'smGo\').disabled=!this.checked">' + "我已確認 " + Number(v.period.slice(5)) + " 月的紀錄，要送給單位負責人" + "</label>";
  $("app").innerHTML = h;

@@ -1,4 +1,4 @@
-var CACHE = "chk-v0.58.11";
+var CACHE = "chk-v0.58.12";
 
 var FILES = [ "./", "./index.html", "./qrcode.js", "./plat.js", "./sup.js", "./push.js", "./cons.js", "./app.js", "./check.js", "./manifest.json", "./icon-192.png", "./xiaoen.jpg", "./icon-512.png" ];
 
@@ -136,15 +136,77 @@ function swCfg() {
  }));
 }
 
+function swDict(lang) {
+ if (!lang || lang === "zh") return Promise.resolve(null);
+ return caches.match("./i18n_dict.js", {
+  ignoreSearch: true
+ }).then((function(r) {
+  return r || fetch("./i18n_dict.js");
+ })).then((function(r) {
+  return r && r.ok !== false ? r.text() : "";
+ })).then((function(t) {
+  if (!t) return null;
+  var d = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1));
+  return d[lang] || null;
+ })).catch((function() {
+  return null;
+ }));
+}
+
+function swTr(dict, s) {
+ if (!dict || s == null) return s;
+ var raw = String(s), t = raw.trim();
+ if (!t || !/[\u3400-\u9fff]/.test(t)) return s;
+ if (dict[t] !== undefined) return raw.replace(t, dict[t]);
+ if (!dict.__pats) {
+  var pats = [];
+  Object.keys(dict).forEach((function(k) {
+   if (k.indexOf("{0}") < 0 && k.indexOf("{s0}") < 0) return;
+   var names = [];
+   var re = "^" + k.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\\?\{(s?)(\d)\\?\}/g, (function(m, x, d) {
+    names.push(x + d);
+    return x ? "(.+?)" : "([0-9０-９][0-9０-９.,:/／\\-]*)";
+   })) + "$";
+   pats.push({
+    re: new RegExp(re),
+    names,
+    to: dict[k],
+    lit: k.replace(/\{s?\d\}/g, "").length
+   });
+  }));
+  pats.sort((function(a, b) {
+   return b.lit - a.lit;
+  }));
+  Object.defineProperty(dict, "__pats", {
+   value: pats
+  });
+ }
+ for (var i = 0; i < dict.__pats.length; i++) {
+  var p = dict.__pats[i], m = p.re.exec(t);
+  if (!m) continue;
+  var vals = {};
+  p.names.forEach((function(n, j) {
+   vals[n] = m[j + 1];
+  }));
+  return raw.replace(t, p.to.replace(/\{(s?\d)\}/g, (function(x, n) {
+   return vals[n] === undefined ? x : n.charAt(0) === "s" ? swTr(dict, vals[n]) : vals[n];
+  })));
+ }
+ return s;
+}
+
 self.addEventListener("push", (function(e) {
  var generic = {
   title: "員和環安衛系統",
   body: "您有新通知，點這裡打開 App 看",
   tag: "ehs-new"
- };
+ }, dict = null;
  e.waitUntil(swCfg().then((function(c) {
   if (!c || !c.url || !c.token) return [ generic ];
-  return fetch(c.url, {
+  var dp = swDict(c.lang).then((function(d) {
+   dict = d;
+  }));
+  return Promise.all([ dp, fetch(c.url, {
    method: "POST",
    redirect: "follow",
    body: JSON.stringify({
@@ -169,11 +231,18 @@ self.addEventListener("push", (function(e) {
    })) : [ generic ];
   })).catch((function() {
    return [ generic ];
+  })) ]).then((function(a) {
+   return a[1];
   }));
  })).then((function(list) {
   return Promise.all(list.slice(0, 3).map((function(n) {
-   return self.registration.showNotification(n.title, {
-    body: n.body,
+   var tt = n.title, bb = n.body;
+   try {
+    tt = swTr(dict, tt);
+    bb = swTr(dict, bb);
+   } catch (x) {}
+   return self.registration.showNotification(tt, {
+    body: bb,
     tag: n.tag,
     icon: "./icon-192.png",
     badge: "./icon-192.png",

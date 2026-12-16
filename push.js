@@ -22,7 +22,8 @@ function pushCfgSave() {
   tx.objectStore("kv").put({
    url: gasUrl(),
    token: tok,
-   ver: APP_VERSION
+   ver: APP_VERSION,
+   lang: window.I18N && I18N.lang ? I18N.lang() : "zh"
   }, "cfg");
  }));
 }
