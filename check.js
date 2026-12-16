@@ -366,6 +366,18 @@ function perDoneAsk(key) {
  }, "ghost" ] ] : []);
 }
 
+function annAgainAsk(key) {
+ var a = (S.me.assigns || []).filter((function(x) {
+  return x.key === key;
+ }))[0];
+ if (!a) return;
+ var d = a.due || {}, who = S.me && d.lastBy === S.me.person.name ? "您" : d.lastBy || "同事";
+ dlg("<b>" + esc(a.freq === "每兩年" ? "這一期已經送過兩年一次的定期檢查" : "這一期已經送過年檢") + "</b><p>" + esc("「" + pickName(a) + (a.kind ? "（" + a.kind + "）" : "") + "」已經由 " + who + " 在 " + mdTxt(d.last) + " 檢查送出。") + "</p>" + "<p>" + esc("這次是又請廠商來檢查、維護保養嗎？是的話按「是，再登錄一份」；不是的話不用再填。") + "</p>", [ [ "是，再登錄一份", function() {
+  S._annOk = key;
+  openFill(key);
+ }, "" ], [ "不是，不用再填", null, "ghost" ] ], true);
+}
+
 function perBackfill(key, per) {
  var a = A(key);
  if (!a || !S.me) return;
@@ -2267,6 +2279,8 @@ function openFill(key, date) {
  }
  var a = A(key);
  if (!a) return;
+ if (!date && !a.daily && S._annOk !== key && /每年|每兩年/.test(a.freq || "") && a.due && a.due.state === "ok" && a.due.last) return annAgainAsk(key);
+ if (S._annOk === key) S._annOk = "";
  if (a.vendor) {
   var sel = {};
   if (a.object) sel[a.object] = {
