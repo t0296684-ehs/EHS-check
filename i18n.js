@@ -10,7 +10,7 @@ var I18N = function() {
  if (!LANGS.some((function(l) {
   return l[0] === lang;
  }))) lang = "zh";
- var dict = {}, pats = [], busy = false, collect = null;
+ var dict = {}, pats = [], busy = false, collect = null, memo = Object.create(null), memoN = 0;
  var SKIP = {
   SCRIPT: 1,
   STYLE: 1,
@@ -26,6 +26,8 @@ var I18N = function() {
   var D = typeof I18N_DICT !== "undefined" && I18N_DICT || {};
   dict = D[lang] || {};
   pats = [];
+  memo = Object.create(null);
+  memoN = 0;
   Object.keys(dict).forEach((function(k) {
    if (k.indexOf("{0}") < 0 && k.indexOf("{s0}") < 0) return;
    var names = [];
@@ -49,7 +51,7 @@ var I18N = function() {
   var raw = String(s), t = raw.trim();
   if (!t || !HAN.test(t)) return s;
   var hit = dict[t];
-  if (hit === undefined) {
+  if (hit === undefined && t in memo) hit = memo[t]; else if (hit === undefined) {
    for (var i = 0; i < pats.length; i++) {
     var m = pats[i].re.exec(t);
     if (!m) continue;
@@ -62,6 +64,12 @@ var I18N = function() {
     }));
     break;
    }
+   if (memoN > 2e4) {
+    memo = Object.create(null);
+    memoN = 0;
+   }
+   memo[t] = hit;
+   memoN++;
   }
   if (hit === undefined) {
    if (collect) collect[t] = 1;
