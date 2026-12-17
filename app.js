@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.58.19";
+var APP_VERSION = "0.58.20";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
@@ -1632,7 +1632,7 @@ function rebindJobs(name, token) {
 }
 
 function obDrop(id) {
- if (!confirm("刪除這筆檢點？刪了手機上就沒有這筆資料了。")) return;
+ if (!askOk("刪除這筆檢點？刪了手機上就沒有這筆資料了。", obDrop, arguments, true)) return;
  obDel(id).then(obRefresh).then(render);
 }
 
@@ -1658,7 +1658,7 @@ function obDropTrial() {
  var t = obTrial((S.outbox || []).filter((function(j) {
   return j.status !== "pending" && j.status !== "auth";
  })));
- if (!t.length || !confirm("刪除試用期的舊紀錄 " + t.length + " 筆？試用期已結束，這些不會再送進系統。")) return;
+ if (!t.length || !askOk("刪除試用期的舊紀錄 " + t.length + " 筆？試用期已結束，這些不會再送進系統。", obDropTrial, arguments, true)) return;
  t.reduce((function(p, j) {
   return p.then((function() {
    return obDel(j.id);
@@ -2291,7 +2291,7 @@ function sigBack() {
   return render();
  }
  if (S.me && S.me.signature && S.me.signature.imageV) return back();
- if (!confirm("回到第一步「選擇您的身分」？\n\n回去後要重新選部門、選名字，並重新輸入啟用碼。")) return;
+ if (!askOk("回到第一步「選擇您的身分」？\n\n回去後要重新選部門、選名字，並重新輸入啟用碼。", sigBack, arguments)) return;
  SIG.h = null;
  logoutDo(S.me.person.name, lsGet(LS.TOKEN, ""));
 }
@@ -3880,7 +3880,7 @@ function bfButton(v) {
 function bfStart() {
  var v = S.view, list = bfCollect(v);
  if (!list.length) return;
- if (!confirm("要補填 " + list.length + " 張嗎？會一張一張帶出，送出後自動跳下一張。\n\n只補有做檢查的日子；那天沒運作就按「跳過這張」。")) return;
+ if (!askOk("要補填 " + list.length + " 張嗎？會一張一張帶出，送出後自動跳下一張。\n\n只補有做檢查的日子；那天沒運作就按「跳過這張」。", bfStart, arguments)) return;
  bfSet({
   dept: v.dept,
   period: v.period,
@@ -3958,7 +3958,7 @@ function bfSkip() {
 function bfStop() {
  var b = bfGet();
  if (!b) return;
- if (!confirm("結束補填？還沒補的 " + (b.list.length - b.i) + " 張之後可以在月曆再補。")) return;
+ if (!askOk("結束補填？還沒補的 " + (b.list.length - b.i) + " 張之後可以在月曆再補。", bfStop, arguments)) return;
  bfSet(null);
  S.fill = null;
  S.stack = [];

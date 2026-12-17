@@ -480,7 +480,7 @@ function claimGo(k) {
  var x = CLAIMS[k];
  if (!x) return;
  var what = x.kind === "equip" ? x.cat + " " + x.object : x.name;
- if (!confirm("申請負責「" + what + "」？\n送出後要單位負責人核准，核准了首頁才會出現" + (x.kind === "equip" ? "這台設備的檢查表" : "這張表") + "。")) return;
+ if (!askOk("申請負責「" + what + "」？\n送出後要單位負責人核准，核准了首頁才會出現" + (x.kind === "equip" ? "這台設備的檢查表" : "這張表") + "。", claimGo, arguments)) return;
  if (!navigator.onLine) return toast("沒有網路，申請要連上網路才能做", "err", 3500);
  busyOn("送出申請中…");
  api("claim", Object.assign({
@@ -794,7 +794,7 @@ function bcKeep() {
 
 function bcSend() {
  var b = S.bc, n = bcCount();
- if (!confirm("發送「" + b.title.trim() + "」給 " + n + " 人？發出後不能收回。")) return;
+ if (!askOk("發送「" + b.title.trim() + "」給 " + n + " 人？發出後不能收回。", bcSend, arguments)) return;
  if (!navigator.onLine) return toast("沒有網路，廣播要連上網路才能發", "err", 3500);
  var to = b.mode === "all" ? {
   all: true
@@ -1960,7 +1960,7 @@ function teamSave(when) {
  if (!tg) return;
  if (!navigator.onLine) return toast("沒有網路，調整要連上網路才能存", "err", 3500);
  var want = S.arg.want || [];
- if (!want.length && !confirm("沒有勾任何人＝這" + (tg.kind === "equip" ? "台設備" : "張表") + "本課不再使用。確定嗎？")) return;
+ if (!want.length && !askOk("沒有勾任何人＝這" + (tg.kind === "equip" ? "台設備" : "張表") + "本課不再使用。確定嗎？", teamSave, arguments)) return;
  busyOn("儲存中…");
  var p = when === "now" ? api("assignNow", {
   deptId: tm.dept,
@@ -2143,7 +2143,7 @@ function evCount() {
 }
 
 function evDel(i) {
- if (!confirm("移除這張照片？")) return;
+ if (!askOk("移除這張照片？", evDel, arguments, true)) return;
  S.fill.pics.splice(i, 1);
  draftSave();
  var y = window.scrollY;
@@ -2264,7 +2264,7 @@ function ngPick(inp, seq) {
 }
 
 function ngDel(seq, i) {
- if (!confirm("移除這張照片？")) return;
+ if (!askOk("移除這張照片？", ngDel, arguments, true)) return;
  S.fill.np[seq].splice(i, 1);
  draftSave();
  keepY(render);
@@ -3661,7 +3661,7 @@ function doReview(action) {
   }
   return;
  }
- if (action === "return" && !confirm("把 " + S.view.dept + " " + ymLabel(S.view.period) + " 整個月退回給本課？\n\n退回後檢點人員可以修改，改好再重新送審。")) return;
+ if (action === "return" && !askOk("把 " + S.view.dept + " " + ymLabel(S.view.period) + " 整個月退回給本課？\n\n退回後檢點人員可以修改，改好再重新送審。", doReview, arguments)) return;
  if (action === "approve") {
   if (!S.me.signature) return go("sign");
   if (!S.rvOk) return rvAsk("mgr");
@@ -4249,7 +4249,7 @@ function doEhs(action) {
    }
    return;
   }
-  if (!confirm("把 " + (S.view.who ? S.view.who + " 的" : S.view.dept + " ") + ymLabel(S.view.period) + " 檢點紀錄退回？\n\n退回原因：" + why + "\n\n退回後可以修改，改好再重新送審。")) return;
+  if (!askOk("把 " + (S.view.who ? S.view.who + " 的" : S.view.dept + " ") + ymLabel(S.view.period) + " 檢點紀錄退回？\n\n退回原因：" + why + "\n\n退回後可以修改，改好再重新送審。", doEhs, arguments)) return;
  } else {
   if (!S.rvOk) return rvAsk("ehs");
   S.rvOk = false;
@@ -4502,7 +4502,7 @@ function smFilter() {
 
 function shareMember(name) {
  var d = S.arg.date || today();
- if (!confirm("分享給 " + name + "，請他代填 " + md(d) + "（" + wk(d) + "）的每日檢點表？\n\n請先跟 " + name + " 講好；他的 App 會跳出通知。")) return;
+ if (!askOk("分享給 " + name + "，請他代填 " + md(d) + "（" + wk(d) + "）的每日檢點表？\n\n請先跟 " + name + " 講好；他的 App 會跳出通知。", shareMember, arguments)) return;
  busyOn("分享中…");
  api("shareMember", {
   deptId: S.arg.dept,
@@ -5118,7 +5118,7 @@ function expRun() {
  };
  step().then((function() {
   busyOff();
-  if (!files.length) return alert("選的範圍沒有任何紀錄" + (x.unsigned ? "" : "（還沒核准歸檔的月份沒有算進來）"));
+  if (!files.length) return infoDlg("選的範圍沒有任何紀錄" + (x.unsigned ? "" : "（還沒核准歸檔的月份沒有算進來）"));
   var one = files.length === 1;
   saveFile(one ? new Blob([ files[0].bytes ], {
    type: "application/pdf"
@@ -5194,11 +5194,11 @@ function mkZip(files) {
 }
 
 function sysReset() {
- if (!confirm("系統重新整理？\n\n會檢查並修好後台試算表的表頭、清掉暫存、重建人員指派與功能權限。不會刪任何資料，約 10～30 秒。")) return;
+ if (!askOk("系統重新整理？\n\n會檢查並修好後台試算表的表頭、清掉暫存、重建人員指派與功能權限。不會刪任何資料，約 10～30 秒。", sysReset, arguments, true)) return;
  busyOn("重新整理中…");
  api("sysReset", {}).then((function(o) {
   busyOff();
-  alert("完成（沒有刪任何資料）\n\n" + (o.heads.length ? "修好表頭：" + o.heads.join("、") : "表頭都正常") + "\n重建：" + o.steps.join("、"));
+  infoDlg("完成（沒有刪任何資料）\n\n" + (o.heads.length ? "修好表頭：" + o.heads.join("、") : "表頭都正常") + "\n重建：" + o.steps.join("、"));
   return refreshMe();
  })).catch((function(e) {
   busyOff();
@@ -5228,7 +5228,7 @@ function logout() {
 }
 
 function logoutNow(name, tok, left) {
- if (!confirm(left ? "還有 " + left + " 筆檢點沒上傳，登出後要「" + name + "」本人重新登入才會上傳（資料留在這支手機）。確定登出？" : "登出 " + name + "？")) return;
+ if (!askOk(left ? "還有 " + left + " 筆檢點沒上傳，登出後要「" + name + "」本人重新登入才會上傳（資料留在這支手機）。確定登出？" : "登出 " + name + "？", logoutNow, arguments, true)) return;
  logoutDo(name, tok);
 }
 
@@ -6611,9 +6611,9 @@ function tmxSave(when) {
  var empty = ch.filter((function(c) {
   return !c.names.length;
  }));
- if (empty.length && !confirm(sfT("沒有勾任何人＝本課不再使用：") + empty.map((function(c) {
+ if (empty.length && !askOk(sfT("沒有勾任何人＝本課不再使用：") + empty.map((function(c) {
   return c.name;
- })).join("、") + "\n" + sfT("確定嗎？"))) return;
+ })).join("、") + "\n" + sfT("確定嗎？"), tmxSave, arguments)) return;
  busyOn("儲存中…", "共 " + ch.length + " 項");
  var i = 0, step = function() {
   if (i >= ch.length) {
@@ -7173,7 +7173,7 @@ function teqSave(when) {
  if (!gp) return;
  if (!navigator.onLine) return toast("沒有網路，調整要連上網路才能存", "err", 3500);
  if (st.split && !st.q.length) return toast("定期檢查至少要一位負責人", "err", 3500);
- if (!st.d.length && !confirm("沒有負責人＝這台設備本課不再使用。確定嗎？")) return;
+ if (!st.d.length && !askOk("沒有負責人＝這台設備本課不再使用。確定嗎？", teqSave, arguments)) return;
  var done = function(r) {
   S.arg.st = null;
   teqDone(r, when === "next" ? "已安排，" + Number(tm.month.slice(5)) + " 月 1 日生效" : "已改好，今天起生效；相關人員會收到通知");
@@ -7242,7 +7242,7 @@ function teqInfoSave() {
 }
 
 function teqOff() {
- if (!confirm("停用「" + S.arg.cat + " " + S.arg.obj + "」？（報廢、移走用；之前的紀錄保留，可以再恢復）")) return;
+ if (!askOk("停用「" + S.arg.cat + " " + S.arg.obj + "」？（報廢、移走用；之前的紀錄保留，可以再恢復）", teqOff, arguments, true)) return;
  S.arg.off = true;
  teqSaveInfo(S.arg.cat, S.arg.obj, {
   on: false
@@ -7551,7 +7551,7 @@ function vdNg(id, ng) {
 }
 
 function vdDel(i) {
- if (!confirm("移除這一頁？")) return;
+ if (!askOk("移除這一頁？", vdDel, arguments, true)) return;
  S.vd.pages.splice(i, 1);
  vdSave();
  keepY(render);
@@ -7933,9 +7933,9 @@ function flowSendNow(per, g) {
   return y.n.join("、") + "（" + y.d + "）";
  })).join("、") + "。", "他們之後核准時，每人自動寄一封（收件：本人、單位負責人；副本：環安衛）；整課完成時照常歸檔寄信。" ]);
  msg = msg.concat([ "", "已完成的會全部一起寄，不能只挑一課。原則上還是等全部送出、系統自動寄；只剩一兩人卡住時再用。" ]);
- if (!confirm(msg.map((function(y) {
+ if (!askOk(msg.map((function(y) {
   return y ? sfT(y) : y;
- })).join("\n"))) return;
+ })).join("\n"), flowSendNow, arguments)) return;
  if (!navigator.onLine) return toast("沒有網路，先寄要連上網路", "err", 3500);
  busyOn("寄送中…（產 PDF 約 1 分鐘）");
  api("ehsSendNow", {

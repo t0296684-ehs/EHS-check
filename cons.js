@@ -295,7 +295,7 @@ function cnDraftDel() {
 }
 
 function cnDraftClear() {
- if (!confirm("清除暫存、全部重新填？")) return;
+ if (!askOk("清除暫存、全部重新填？", cnDraftClear, arguments, true)) return;
  cnDraftDel();
  var P = S.cpub;
  P.f = {};
@@ -584,10 +584,17 @@ function cnMailFix(id) {
  }[m[2]];
  if (!fx) return true;
  var g = m[1] + "@" + fx;
- if (confirm("Email「" + v + "」好像打錯了，是不是「" + g + "」？\n\n按「確定」改成 " + g + "\n按「取消」維持原本的")) {
+ if (navigator.webdriver && !window.__askDlg) {
+  if (confirm("Email「" + v + "」好像打錯了，是不是「" + g + "」？\n\n按「確定」改成 " + g + "\n按「取消」維持原本的")) {
+   el.value = g;
+   S.cpub.f[id] = g;
+  }
+  return;
+ }
+ dlg('<div class="dmsg">' + esc("Email「" + v + "」好像打錯了，是不是「" + g + "」？") + "</div>", [ [ "改成 " + g, function() {
   el.value = g;
   S.cpub.f[id] = g;
- }
+ } ], [ "維持原本的", null, "ghost" ] ], true);
  return true;
 }
 
@@ -1165,7 +1172,7 @@ function cnPubSubmit() {
 }
 
 function cnWkReset(seq, name) {
- if (!confirm("刪除「" + name + "」的簽名？刪除後他要重新掃碼簽名。")) return;
+ if (!askOk("刪除「" + name + "」的簽名？刪除後他要重新掃碼簽名。", cnWkReset, arguments, true)) return;
  cnPub("consPubWorkerReset", {
   seq
  }).then((function() {
@@ -1231,8 +1238,14 @@ function cnFixForm() {
  $("app").innerHTML = (back ? '<div class="box bad"><div class="r">' + ic("warn", 22) + '<div class="bt"><b>環安衛要您補正</b><div class="m">' + esc(P.d.comment).replace(/\n/g, "<br>") + "</div></div></div></div>" : "") + '<div class="muted">改完按「送出修改」。改了期間、區域或特殊作業，員和承辦人員要重新簽名。</div>' + '<div class="sec">已登記的施工人員<small>按 × 移除；已簽名的保留簽名</small></div><div class="card">' + (kept.length ? kept.map((function(w) {
   return '<div class="cnwk"><span>' + esc(w.name) + (w.signed ? "（已簽）" : "") + '</span><button type="button" class="rm btn ghost sm" onclick="cnKeepRm(' + w.seq + ')">×</button></div>';
  })).join("") : '<div class="muted">（都移除了）</div>') + "</div>" + cnCaseForm(P.form, f, true) + cnFilesBox("caFiles", P.form) + cnSigBox("換了施工負責人才需要簽名（沒換可以不簽）") + cnOk("caBtn") + '<div id="caErr"></div>';
- bar('<button class="btn ghost" onclick="if(confirm(\'放棄這次修改？\')){S.cpub.fix=false;render()}">取消</button><button class="btn off" id="caBtn" onclick="cnFixGo()">' + ic("check", 22, 3) + "送出修改</button>");
+ bar('<button class="btn ghost" onclick="cnFixCancel()">取消</button><button class="btn off" id="caBtn" onclick="cnFixGo()">' + ic("check", 22, 3) + "送出修改</button>");
  sigInit();
+}
+
+function cnFixCancel() {
+ if (!askOk("放棄這次修改？", cnFixCancel, arguments, true)) return;
+ S.cpub.fix = false;
+ render();
 }
 
 function cnKeepRm(seq) {
@@ -1537,7 +1550,7 @@ function cnHSignGo() {
   cnErrAt("hsign", em);
   return toast(em, "err");
  }
- if (name !== String(P.d.handler || "").replace(/\s/g, "") && !confirm("簽名後，本案承辦人會從「" + P.d.handler + "」改成「" + name + "」。確定？")) return;
+ if (name !== String(P.d.handler || "").replace(/\s/g, "") && !askOk("簽名後，本案承辦人會從「" + P.d.handler + "」改成「" + name + "」。確定？", cnHSignGo, arguments)) return;
  if (!SIG.drawn) return toast("請先簽名", "err");
  var img = sigExport();
  if (!img) return toast("簽名太小，請簽大一點", "err");
@@ -2048,7 +2061,7 @@ function cnReview(dec) {
  })).map((function(w) {
   return w.name;
  })) : [];
- if (dec === "approve" && !uns.length && d.gaps && d.gaps.length && !confirm("還有：\n" + d.gaps.join("\n") + "\n\n仍要核准？（會記進歷程）")) return;
+ if (dec === "approve" && !uns.length && d.gaps && d.gaps.length && !askOk("還有：\n" + d.gaps.join("\n") + "\n\n仍要核准？（會記進歷程）", cnReview, arguments)) return;
  S.cnRv = {
   id: d.id,
   dec,
@@ -2159,7 +2172,7 @@ function cnCommitView(vid, fid) {
 }
 
 function cnVCodeShow(vid) {
- if (!confirm("產生一組新的登入碼（舊的作廢），只顯示在這裡、不寄信，由您自己交給廠商？")) return;
+ if (!askOk("產生一組新的登入碼（舊的作廢），只顯示在這裡、不寄信，由您自己交給廠商？", cnVCodeShow, arguments)) return;
  api("consVendorCode", {
   vid,
   show: true
@@ -2173,7 +2186,7 @@ function cnVCodeShow(vid) {
 }
 
 function cnVCode(vid) {
- if (!confirm("寄一組新的登入碼到這家廠商建檔的 Email？舊的會作廢。")) return;
+ if (!askOk("寄一組新的登入碼到這家廠商建檔的 Email？舊的會作廢。", cnVCode, arguments)) return;
  api("consVendorCode", {
   vid
  }).then((function(r) {
@@ -2197,7 +2210,7 @@ function cnCommit(vid, ok, fromCase) {
   why = prompt("為什麼實際沒收到？（例：只有簽名沒有蓋章。該廠商進行中的案件會改為暫緩，並寄信請廠商補）", "");
   if (why === null) return;
   if (why.trim().length < 2) return toast("請寫原因", "err");
- } else if (!confirm("確認承諾書有負責人簽名、公司大小章？\n確認後檔案寄給承辦和環安衛留存，該廠商暫緩中的案件會自動恢復並通知廠商。")) return;
+ } else if (!askOk("確認承諾書有負責人簽名、公司大小章？\n確認後檔案寄給承辦和環安衛留存，該廠商暫緩中的案件會自動恢復並通知廠商。", cnCommit, arguments)) return;
  api("consCommit", {
   vid,
   ok,
@@ -2399,7 +2412,7 @@ function cnPmReview(id, dec) {
   c = prompt("不核准的原因（廠商會看到）", "");
   if (c === null) return;
   if (c.trim().length < 2) return toast("請寫原因", "err");
- } else if (!confirm("核准這張許可單？")) return;
+ } else if (!askOk("核准這張許可單？", cnPmReview, arguments)) return;
  api("consPermitReview", {
   id,
   decision: dec,
@@ -2531,7 +2544,7 @@ function cnAskLink() {
 }
 
 function cnVLogout() {
- if (!confirm("登出這支手機？下次要重新輸入統編與登入碼。")) return;
+ if (!askOk("登出這支手機？下次要重新輸入統編與登入碼。", cnVLogout, arguments, true)) return;
  cnPub("consPubVLogout").catch((function() {}));
  cnVs(null);
  S.cpub = {

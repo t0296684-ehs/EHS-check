@@ -1,4 +1,4 @@
-var PLAT_VER = "0.58.19";
+var PLAT_VER = "0.58.20";
 
 function platHeal() {
  if (!navigator.onLine) return;
@@ -914,7 +914,7 @@ function envSameAll() {
 function envNext() {
  var E = S.env, q = envQ(E), it = E.d.items[q.idx], ch = envChoice(it), v = ch ? q.buf : it.type === "存量" ? envQtyNorm(q.buf) : envNorm(q.buf);
  if (ch ? v === "" : !isFinite(envVal(it, v))) return;
- if (!ch && envOverQ(it, E, v) && !confirm(it.name + "：" + envFmt(it, v) + (it.unit ? " " + it.unit : "") + " 超出" + envRng(it) + "。\n\n確定沒抄錯？（按「取消」重新輸入）")) return;
+ if (!ch && envOverQ(it, E, v) && !askOk(it.name + "：" + envFmt(it, v) + (it.unit ? " " + it.unit : "") + " 超出" + envRng(it) + "。\n\n確定沒抄錯？（按「取消」重新輸入）", envNext, arguments)) return;
  E.v[it.code] = v;
  envDraftSave(E);
  var its = E.d.items, nx = -1;
@@ -2059,7 +2059,7 @@ function envAct(a) {
    }
    return;
   }
-  if (!confirm("把 " + ymLabel(M.period) + " " + M.sys + "抄表紀錄退回給抄表的人？\n\n退回原因：" + reason)) return;
+  if (!askOk("把 " + ymLabel(M.period) + " " + M.sys + "抄表紀錄退回給抄表的人？\n\n退回原因：" + reason, envAct, arguments)) return;
  } else if (!S.envOk) {
   if (a === "submit" && envMonthPend(M).length) return envUpFirst(M);
   return envAskPage(a);
@@ -2172,6 +2172,32 @@ function waitTick() {
 }
 
 setInterval(waitTick, 1e3);
+
+var ASK_PASS = null;
+
+function askOk(msg, fn, args, red) {
+ msg = String(msg == null ? "" : msg);
+ if (ASK_PASS === msg) {
+  ASK_PASS = null;
+  return true;
+ }
+ if (navigator.webdriver && !window.__askDlg) return confirm(msg);
+ dlg('<div class="dmsg">' + esc(msg) + "</div>", [ [ "確定", function() {
+  ASK_PASS = msg;
+  try {
+   fn.apply(null, args ? Array.prototype.slice.call(args) : []);
+  } finally {
+   ASK_PASS = null;
+  }
+ }, red ? "red" : "" ] ]);
+ return false;
+}
+
+function infoDlg(msg) {
+ msg = String(msg == null ? "" : msg);
+ if (navigator.webdriver && !window.__askDlg) return alert(msg);
+ dlg('<div class="dmsg">' + esc(msg) + "</div>", [ [ "知道了", null ] ], true);
+}
 
 function dlg(html, buttons, noCancel) {
  var d = $("pDlg");
@@ -3087,7 +3113,7 @@ function edDraftUse(id) {
 }
 
 function edDraftDrop(id) {
- if (!confirm("這則不發了？（之後不會再出現在待發文宣）")) return;
+ if (!askOk("這則不發了？（之後不會再出現在待發文宣）", edDraftDrop, arguments, true)) return;
  api("eduDraftSet", {
   id
  }).then((function() {
@@ -3250,7 +3276,7 @@ function epFiles(inp) {
 
 function epSend() {
  var b = S.ep, n = epCount();
- if (!confirm("發布「" + b.title.trim() + "」給 " + n + " 人？")) return;
+ if (!askOk("發布「" + b.title.trim() + "」給 " + n + " 人？", epSend, arguments)) return;
  if (!navigator.onLine) return toast("沒有網路，要連上網路才能發布", "err", 3500);
  var to = b.mode === "all" ? {
   all: true
@@ -3340,7 +3366,7 @@ PLAT_PAGES.eduStats = function() {
 };
 
 function eduArch(id, done, n) {
- if (!confirm((done < n ? "還有 " + (n - done) + " 人沒完成，沒完成的不會列在簽到表。\n\n" : "") + "確認這堂課的簽到完成，匯入 NAS？\n電腦每天 12:15 會把簽到表（P-05-01-A，分 BU／PU）和教材放進「歷年教育訓練資料／民國年／主題」。")) return;
+ if (!askOk((done < n ? "還有 " + (n - done) + " 人沒完成，沒完成的不會列在簽到表。\n\n" : "") + "確認這堂課的簽到完成，匯入 NAS？\n電腦每天 12:15 會把簽到表（P-05-01-A，分 BU／PU）和教材放進「歷年教育訓練資料／民國年／主題」。", eduArch, arguments)) return;
  api("eduArchive", {
   id
  }).then((function(r) {
@@ -3353,7 +3379,7 @@ function eduArch(id, done, n) {
 }
 
 function eduHide(id, show) {
- if (!show && !confirm("下架後同仁就看不到這則（閱讀紀錄會保留）。確定下架？")) return;
+ if (!show && !askOk("下架後同仁就看不到這則（閱讀紀錄會保留）。確定下架？", eduHide, arguments, true)) return;
  api("eduHide", {
   id,
   show
@@ -3605,7 +3631,7 @@ function pvLaw(j, c) {
 }
 
 function pvDelDef(j) {
- if (!confirm("刪除這筆缺失？")) return;
+ if (!askOk("刪除這筆缺失？", pvDelDef, arguments, true)) return;
  S.pd.defects.splice(j, 1);
  pvSave();
  keepY(render);
@@ -3653,7 +3679,7 @@ function pvJump() {
 function pvSend() {
  var d = S.pd;
  if (S.dev) return devBlock("現場巡視紀錄");
- if (!confirm("送出這次巡視？" + (d.defects.length ? "缺失會開「異常追蹤」通知責任單位。" : ""))) return;
+ if (!askOk("送出這次巡視？" + (d.defects.length ? "缺失會開「異常追蹤」通知責任單位。" : ""), pvSend, arguments)) return;
  if (!navigator.onLine) return toast("沒有網路，巡視紀錄要連上網路才能送出（已存在手機）", "err", 4e3);
  busyOn("送出中…");
  api("patrolSave", {
@@ -3950,7 +3976,7 @@ function meetOpened(r, replace) {
 }
 
 function meetPaper(caseId, vendor) {
- if (!confirm(vendor + "\n\n今天的工具箱會議已經用紙本開完、施工人員也簽好名了？\n按確定會留下紀錄（紙本請交環安衛中心歸檔）。")) return;
+ if (!askOk(vendor + "\n\n今天的工具箱會議已經用紙本開完、施工人員也簽好名了？\n按確定會留下紀錄（紙本請交環安衛中心歸檔）。", meetPaper, arguments)) return;
  api("meetPaper", {
   caseId
  }).then((function(r) {
@@ -4177,8 +4203,8 @@ function meetPoll(now) {
 
 function meetNewQr(fresh) {
  var id = S.arg.id;
- if (!fresh && meetTok(id) && !confirm("換新的 QR Code？已經掃過、還沒完成的人要重掃。")) return;
- if (fresh && S.ms && S.ms.qrToday && !confirm("今天已經產生過補簽 QR，之前傳出去的連結會失效，廠商要改用新的連結。確定產生新的？")) return;
+ if (!fresh && meetTok(id) && !askOk("換新的 QR Code？已經掃過、還沒完成的人要重掃。", meetNewQr, arguments)) return;
+ if (fresh && S.ms && S.ms.qrToday && !askOk("今天已經產生過補簽 QR，之前傳出去的連結會失效，廠商要改用新的連結。確定產生新的？", meetNewQr, arguments)) return;
  api("meetQr", {
   id
  }).then((function(r) {
@@ -4191,7 +4217,7 @@ function meetNewQr(fresh) {
 }
 
 function meetDel(seq, name) {
- if (!confirm("把「" + name + "」從簽到名單移除？")) return;
+ if (!askOk("把「" + name + "」從簽到名單移除？", meetDel, arguments, true)) return;
  api("meetRemove", {
   id: S.arg.id,
   seq
@@ -4204,7 +4230,7 @@ function meetDel(seq, name) {
 }
 
 function meetCancel() {
- if (!confirm("取消這場會議？QR Code 會失效，簽到紀錄不會產生 PDF。")) return;
+ if (!askOk("取消這場會議？QR Code 會失效，簽到紀錄不會產生 PDF。", meetCancel, arguments, true)) return;
  var mk0 = S.ms && S.ms.meet.kind;
  api("meetCancel", {
   id: S.arg.id
@@ -5481,7 +5507,7 @@ function classAddAsk(id) {
 }
 
 function classFinish(id, signed, total) {
- if (!confirm("完成上課？" + (signed < total ? "\n還有 " + (total - signed) + " 人沒簽到，他們不會登記時數。" : "") + "\n會產生 P-05-01-A 內訓簽到表、寄給您並存 NAS，出席的人自動登記時數。")) return;
+ if (!askOk("完成上課？" + (signed < total ? "\n還有 " + (total - signed) + " 人沒簽到，他們不會登記時數。" : "") + "\n會產生 P-05-01-A 內訓簽到表、寄給您並存 NAS，出席的人自動登記時數。", classFinish, arguments)) return;
  busyOn("產生簽到表…");
  api("meetFinish", {
   id,

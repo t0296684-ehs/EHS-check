@@ -1036,7 +1036,7 @@ PLAT_PAGES.agent = function() {
 
 function agtQuick(i) {
  var q = AGT_QUICK[i];
- if (!q || !confirm("交辦「" + q[0] + "」？")) return;
+ if (!q || !askOk("交辦「" + q[0] + "」？", agtQuick, arguments)) return;
  S.agtD = q[1];
  S.agtF = null;
  render();
@@ -1078,7 +1078,7 @@ function agtAsk() {
 }
 
 function agtConfirm(id, yes) {
- if (yes && !confirm("確定讓 Claude 執行這一項對外動作？")) return;
+ if (yes && !askOk("確定讓 Claude 執行這一項對外動作？", agtConfirm, arguments)) return;
  if (S.agtBusy) return;
  S.agtBusy = true;
  busyOn(yes ? "確認中…" : "取消中…");
