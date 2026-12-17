@@ -28,6 +28,10 @@ function pushCfgSave() {
  }));
 }
 
+function pushDesk() {
+ return !!(window.isDesk && isDesk());
+}
+
 function pushIos() {
  return /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
 }
@@ -78,7 +82,7 @@ function pushFill() {
    return;
   }
   var no = '<button class="lnk" onclick="pushLater()">' + "今天先不要" + "</button>";
-  if (st === "ios") box.innerHTML = '<div class="box info"><div class="r">' + ic("bell", 22) + '<div class="bt"><div class="m"><b>' + "想讓手機跳出通知？" + "</b><br>" + "iPhone 要先把 App 加到主畫面：按 Safari 下方的「分享」→「加入主畫面」，之後從主畫面的圖示打開 App，再按這裡開啟。" + "</div>" + no + "</div></div></div>"; else if (st === "denied") box.innerHTML = '<div class="box warn"><div class="r">' + ic("bell", 22) + '<div class="bt"><div class="m">' + "這支手機擋掉了 App 的通知。要收通知請到手機「設定」→ 通知，找到這個 App（或瀏覽器）打開。" + "</div>" + no + "</div></div></div>"; else box.innerHTML = '<div class="mcards"><button class="mcard" style="--c:#2F6FD6" onclick="pushEnable()"><span class="mi">' + ic("bell", 30, 2.1) + "</span>" + '<span class="mx"><b>' + "開啟手機通知" + "</b><small>" + "有新通知時手機會跳出來，不用一直打開 App 看" + "</small></span>" + ic("chev", 20, 2.6) + "</button>" + no + "</div>";
+  if (st === "ios") box.innerHTML = '<div class="box info"><div class="r">' + ic("bell", 22) + '<div class="bt"><div class="m"><b>' + "想讓手機跳出通知？" + "</b><br>" + "iPhone 要先把 App 加到主畫面：按 Safari 下方的「分享」→「加入主畫面」，之後從主畫面的圖示打開 App，再按這裡開啟。" + "</div>" + no + "</div></div></div>"; else if (st === "denied") box.innerHTML = '<div class="box warn"><div class="r">' + ic("bell", 22) + '<div class="bt"><div class="m">' + "這支手機擋掉了 App 的通知。要收通知請到手機「設定」→ 通知，找到這個 App（或瀏覽器）打開。" + "</div>" + no + "</div></div></div>"; else box.innerHTML = '<div class="mcards"><button class="mcard" style="--c:#2F6FD6" onclick="pushEnable()"><span class="mi">' + ic("bell", 30, 2.1) + "</span>" + '<span class="mx"><b>' + (pushDesk() ? "開啟電腦通知" : "開啟手機通知") + "</b><small>" + (pushDesk() ? "有工作要您處理時，這台電腦右下角會馬上跳出來" : "有工作要您處理時，手機會馬上跳出來，不用等信") + "</small></span>" + ic("chev", 20, 2.6) + "</button>" + no + "</div>";
  }));
 }
 

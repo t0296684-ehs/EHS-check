@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.58.15";
+var APP_VERSION = "0.58.16";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
@@ -3596,7 +3596,7 @@ PAGES.home = function() {
   hs += '<div class="dbar" aria-hidden="true">' + segs + '</div><div class="hnote">每日檢點 ' + daily.length + " 張：" + parts.join("、") + "</div>";
  }
  S.hero = '<div class="hero-in">' + heroTop() + '<div class="hi"><div class="hn"><div class="h1">' + greet() + "，" + esc(m.person.name) + altTag(m.person.alt) + '</div><div class="hsub">' + esc(sub) + "</div></div></div>" + '<div class="hs">' + hs + "</div></div>";
- var top = netBlock() + clockBlock() + outboxBlock() + (window.sharedBlock ? sharedBlock() : ""), h = "";
+ var top = netBlock() + clockBlock() + outboxBlock() + (window.isDesk && isDesk() && window.pushCard ? pushCard() : "") + (window.sharedBlock ? sharedBlock() : ""), h = "";
  if (tasks.length) h += '<div class="sec"><span class="sl"><span class="cnt">' + tasks.length + "</span>要做的事</span></div>" + tasks.map(taskHtml).join(""); else h += '<div class="card calm">' + ic("check", 24, 3) + "目前沒有要做的事</div>";
  var main = h;
  h = "";
