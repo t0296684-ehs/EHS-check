@@ -83,7 +83,7 @@ var I18N = function() {
  function skip(el) {
   for (var e = el; e && e.nodeType === 1; e = e.parentNode) {
    if (SKIP[e.nodeName] || SKIP[String(e.nodeName).toUpperCase()]) return true;
-   if (e.hasAttribute && (e.hasAttribute("data-raw") || e.isContentEditable)) return true;
+   if (e.hasAttribute && (e.hasAttribute("data-raw") || e.hasAttribute("data-no-i18n") || e.isContentEditable)) return true;
   }
   return false;
  }

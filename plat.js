@@ -1,6 +1,7 @@
-var PLAT_VER = "0.58.16";
+var PLAT_VER = "0.58.18";
 
 function platHeal() {
+ if (!navigator.onLine) return;
  try {
   if (Date.now() - Number(sessionStorage.getItem("chk_heal") || 0) < 6e4) return;
   sessionStorage.setItem("chk_heal", String(Date.now()));
@@ -381,6 +382,8 @@ function shareLink(text, url) {
 }
 
 function openUrl(url) {
+ url = String(url || "").trim();
+ if (!/^(https?:|mailto:|tel:)/i.test(url)) return toast("這個連結格式不對，請洽環安衛中心", "err", 3500);
  var w = window.open(url, "_blank", "noopener");
  if (!w) location.href = url;
 }
@@ -2458,7 +2461,7 @@ function consSign(i) {
   go("sign");
  }, "" ] ]);
  var last = x.repSigned && (x.workers || []).length > 0 && x.wSigned >= x.workers.length;
- dlg("<b>" + (last ? "簽名並提交審核？" : "用您的簽名簽這個案件？") + "</b><p>" + esc(x.id + "・" + x.vendor) + "<br>" + esc(x.work) + '</p><img class="sigprev" src="' + sig.image + '" alt="我的簽名">' + '<p class="sm">會以「員和承辦人員 ' + esc(S.me.person.name) + "」簽名，簽完不能撤回。" + (last ? "監督人員與施工人員都已簽名，簽完會直接送環安衛審核。" : "") + "</p>", [ [ last ? "簽名並提交審核" : "確認簽名", function() {
+ dlg("<b>" + (last ? "簽名並提交審核？" : "用您的簽名簽這個案件？") + "</b><p>" + esc(x.id + "・" + x.vendor) + "<br>" + esc(x.work) + '</p><img class="sigprev" src="' + esc(sig.image) + '" alt="我的簽名">' + '<p class="sm">會以「員和承辦人員 ' + esc(S.me.person.name) + "」簽名，簽完不能撤回。" + (last ? "監督人員與施工人員都已簽名，簽完會直接送環安衛審核。" : "") + "</p>", [ [ last ? "簽名並提交審核" : "確認簽名", function() {
   consSignGo(i);
  }, "" ], [ "改開簽名頁自己簽", function() {
   consFallback(x);
@@ -3003,7 +3006,7 @@ function eduDone(dry) {
   go("sign");
  }, "" ] ]);
  if (S.dev) return devBlock("教育訓練完成簽到");
- dlg("<b>完成這堂教育訓練？</b><p>" + esc(x.title) + (x.hours ? "（" + eduDur(x.hours) + "）" : "") + '</p><img class="sigprev" src="' + sig.image + '" alt="我的簽名"><p class="sm">會用您的簽名寫進教育訓練簽到表。</p>', [ [ "確認完成", function() {
+ dlg("<b>完成這堂教育訓練？</b><p>" + esc(x.title) + (x.hours ? "（" + eduDur(x.hours) + "）" : "") + '</p><img class="sigprev" src="' + esc(sig.image) + '" alt="我的簽名"><p class="sm">會用您的簽名寫進教育訓練簽到表。</p>', [ [ "確認完成", function() {
   busyOn("送出中…");
   api("eduDone", {
    id: x.id,

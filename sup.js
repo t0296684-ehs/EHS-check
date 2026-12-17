@@ -1057,7 +1057,7 @@ function agtAsk() {
  })).catch((function(e) {
   busyOff();
   S.agtBusy = false;
-  toast(e.message, "warn");
+  toast(esc(e.message), "warn");
  }));
 }
 
@@ -1077,7 +1077,7 @@ function agtConfirm(id, yes) {
  })).catch((function(e) {
   busyOff();
   S.agtBusy = false;
-  toast(e.message, "warn");
+  toast(esc(e.message), "warn");
   agtLoad();
  }));
 }

@@ -468,7 +468,7 @@ background:linear-gradient(100deg,rgba(255,255,255,0),rgba(255,255,255,.85),rgba
 @media (prefers-reduced-motion:reduce){#splash *{animation:none!important}}
 
 .li.nt{align-items:flex-start}.li.nt .nb{white-space:normal;color:var(--ink);font-size:14px;line-height:1.55}
-.li.nt.unread{background:#FFF8EF}
+.li.nt.unread{background:#FFF8EF}.li.nt[role=button]{cursor:pointer}
 .ndot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--orange);margin-right:6px;vertical-align:middle}
 .pics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
 .pic{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:#EEF0F3}
@@ -1102,7 +1102,14 @@ try {
 <div id="top" class="topbar"></div>
 <div id="app" class="page"><div class="loading">載入中…</div></div>
 <div id="bar"></div>
-<script src="i18n_dict.js"></script>
+<script>(function() {
+ var l = "zh";
+ try {
+  l = JSON.parse(localStorage.getItem("chk.lang") || '"zh"');
+ } catch (e) {}
+ if (l === "en" || l === "th") document.write('<script src="i18n_' + l + '.js"><\/script>');
+})();
+</script>
 <script src="i18n.js"></script>
 <script src="qrcode.js"></script>
 <script src="plat.js"></script>

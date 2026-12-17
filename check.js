@@ -602,36 +602,51 @@ PAGES.notice = function() {
    if (!x.read) S.ntNew[x.id] = 1;
   }));
  }
- var h = (window.pushRow ? pushRow() : "") + '<div class="muted upnote">最近 60 天和您有關的通知。單位負責人、環安衛另外會收到 Email。</div>';
+ var h = (window.pushRow ? pushRow() : "") + '<div class="muted upnote">最近 60 天和您有關的通知。點一則就算讀過，或按「全部已讀」。還沒處理的工作，每週五中午另外寄信提醒。</div>';
  if (!list.length) h += '<div class="empty">目前沒有通知</div>'; else h += ntListHtml(list, (function(x) {
   var bc = x.type === "廣播";
-  return '<div class="li nt' + (x.read ? "" : " unread") + (bc ? " bcn" : "") + '"><span class="mn"><span class="mt">' + esc((bc ? "環安衛中心廣播" : (x.type || "") + (x.dept ? "・" + x.dept : "")) + "・" + x.time.slice(5).replace("-", "/")) + "</span>" + '<span class="nm">' + (x.read ? "" : '<i class="ndot"></i>') + esc(x.title) + '</span><span class="mt nb">' + esc(bc ? bcBody(x.body) : x.body) + "</span></span></div>";
+  return '<div class="li nt' + (x.read ? "" : " unread") + (bc ? " bcn" : "") + '"' + (x.read ? "" : ' role="button" tabindex="0" onclick="ntRead([' + jsq(x.id) + '])"') + '><span class="mn"><span class="mt">' + esc((bc ? "環安衛中心廣播" : (x.type || "") + (x.dept ? "・" + x.dept : "")) + "・" + x.time.slice(5).replace("-", "/")) + "</span>" + '<span class="nm">' + (x.read ? "" : '<i class="ndot"></i>') + esc(x.title) + '</span><span class="mt nb">' + esc(bc ? bcBody(x.body) : x.body) + "</span></span></div>";
  }));
  $("app").innerHTML = h;
- var ids = list.filter((function(x) {
+};
+
+function ntRead(ids) {
+ var list = S.me && S.me.notices || [], all = !ids;
+ ids = all ? list.filter((function(x) {
   return !x.read;
  })).map((function(x) {
   return x.id;
+ })) : ids;
+ if (!ids.length) return;
+ var hit = {};
+ ids.forEach((function(i) {
+  hit[i] = 1;
  }));
- if (ids.length && navigator.onLine) api("noticeRead", {
+ list.forEach((function(x) {
+  if (hit[x.id]) x.read = true;
+ }));
+ S.me.unread = list.filter((function(x) {
+  return !x.read;
+ })).length;
+ if (all) S.ntNew = {}; else ids.forEach((function(i) {
+  if (S.ntNew) delete S.ntNew[i];
+ }));
+ var raw = lsGet(LS.ME, null);
+ if (raw) {
+  (raw.notices || []).forEach((function(x) {
+   if (hit[x.id]) x.read = true;
+  }));
+  raw.unread = S.me.unread;
+  lsSet(LS.ME, raw);
+ }
+ keepY(render);
+ if (all) toast("已全部標為已讀", "ok", 2e3);
+ api("noticeRead", {
   ids
  }, {
   quiet: true
- }).then((function() {
-  list.forEach((function(x) {
-   x.read = true;
-  }));
-  S.me.unread = 0;
-  var raw = lsGet(LS.ME, null);
-  if (raw) {
-   (raw.notices || []).forEach((function(x) {
-    x.read = true;
-   }));
-   raw.unread = 0;
-   lsSet(LS.ME, raw);
-  }
- })).catch((function() {}));
-};
+ }).catch((function() {}));
+}
 
 var NT_FOLD = "chk_nt_fold";
 
@@ -660,7 +675,10 @@ function ntListHtml(list, item) {
  var un = list.filter(isNew), rd = list.filter((function(x) {
   return !isNew(x);
  })), h = "";
- if (un.length) h += '<div class="sec">未讀<small>' + un.length + ' 則</small></div><div class="list">' + un.map(item).join("") + "</div>";
+ var unN = list.filter((function(x) {
+  return !x.read;
+ })).length;
+ if (un.length) h += '<div class="sec" style="display:flex;align-items:center">未讀<small>' + unN + " 則</small>" + (unN ? '<button class="btn sm" style="margin-left:auto" onclick="ntRead()">' + ic("check", 16, 2.6) + "全部已讀</button>" : "") + '</div><div class="list">' + un.map(item).join("") + "</div>";
  if (!rd.length) return h;
  var g = {}, order = [], fold = ntFoldGet();
  rd.forEach((function(x) {
@@ -707,6 +725,7 @@ PAGES.bc = function() {
  if (!S.bc) {
   $("app").innerHTML = loading("讀取人員名單…");
   Promise.all([ apiR("bcPeople", {}), apiR("bcList", {}) ]).then((function(r) {
+   var dr = lsGet("chk.bcd", null) || {};
    S.bc = {
     depts: r[0].depts,
     list: r[1].list,
@@ -714,11 +733,12 @@ PAGES.bc = function() {
     depts2: {},
     names: {},
     mgrOnly: false,
-    title: "",
-    body: "",
+    title: dr.title || "",
+    body: dr.body || "",
     mail: false,
     open: {}
    };
+   if (dr.title || dr.body) toast("已帶回上次還沒發出的廣播", "ok", 3e3);
    if (S.page === "bc") render();
   })).catch((function(e) {
    $("app").innerHTML = '<div class="box warn"><div class="r">' + ic("warn", 22) + '<div class="bt"><div class="m">' + esc(e.message) + "</div></div></div></div>";
@@ -738,7 +758,7 @@ PAGES.bc = function() {
    return '<label class="ck"><input type="checkbox"' + (b.names[x.name] ? " checked" : "") + ' onchange="S.bc.names[' + jsq(x.name) + ']=this.checked;render()"><span>' + esc(x.name) + (x.role !== "檢點人員" ? '<small class="muted">　' + esc(x.role) + "</small>" : "") + "</span></label>";
   })).join("") + "</div>";
  })).join("");
- h += '<div class="sec">2. 內容</div><div class="card ev"><label class="nl" for="bcT">標題（同仁首頁最上面會顯示）</label>' + '<input id="bcT" class="field" maxlength="60" placeholder="例：10/15 消防演練，13:30 前廣場集合" value="' + esc(b.title) + '" oninput="S.bc.title=this.value;bcBar()">' + '<label class="nl" for="bcB">內容</label><textarea id="bcB" class="note plain" maxlength="1000" placeholder="時間、地點、要做什麼" oninput="S.bc.body=this.value;bcBar()">' + esc(b.body) + "</textarea>" + '<label class="ck"><input type="checkbox"' + (b.mail ? " checked" : "") + ' onchange="S.bc.mail=this.checked">另外寄 Email 給有信箱的人</label></div>';
+ h += '<div class="sec">2. 內容</div><div class="card ev"><label class="nl" for="bcT">標題（同仁首頁最上面會顯示）</label>' + '<input id="bcT" class="field" maxlength="60" placeholder="例：10/15 消防演練，13:30 前廣場集合" value="' + esc(b.title) + '" oninput="S.bc.title=this.value;bcKeep();bcBar()">' + '<label class="nl" for="bcB">內容</label><textarea id="bcB" class="note plain" maxlength="1000" placeholder="時間、地點、要做什麼" oninput="S.bc.body=this.value;bcKeep();bcBar()">' + esc(b.body) + "</textarea>" + '<label class="ck"><input type="checkbox"' + (b.mail ? " checked" : "") + ' onchange="S.bc.mail=this.checked">另外寄 Email 給有信箱的人</label></div>';
  h += '<div class="sec">已發的廣播<small>點一則看誰還沒讀</small></div>' + (b.list.length ? '<div class="list">' + b.list.map((function(x) {
   var rd = x.n - x.unread.length, op = b.open[x.id];
   return '<button class="li" onclick="S.bc.open[' + jsq(x.id) + "]=!S.bc.open[" + jsq(x.id) + '];render()"><span class="mn"><span class="nm">' + esc(x.title) + "</span>" + '<span class="mt">' + esc(x.time.slice(5).replace("-", "/") + "・" + x.to + (x.mail ? "・有寄信" : "")) + "</span>" + (op ? '<span class="mt nb">' + esc(x.body) + '</span><span class="mt' + (x.unread.length ? " wn" : "") + '">' + esc(x.unread.length ? "還沒讀：" + x.unread.join("、") : "全部都讀了") + "</span>" : "") + "</span>" + pill(rd === x.n ? "ok" : "warn", rd === x.n ? "check" : "", "已讀 " + rd + "/" + x.n) + "</button>";
@@ -763,6 +783,13 @@ function bcBar() {
  if (S.page !== "bc" || !S.bc) return;
  var n = bcCount(), ok = n && S.bc.title.trim() && S.bc.body.trim();
  bar('<button class="btn"' + (ok ? "" : " disabled") + ' onclick="bcSend()">' + ic("bell", 22, 2.6) + (!n ? "先選要發給誰" : ok ? "發送廣播（" + n + " 人）" : "寫好標題和內容就能發（" + n + " 人）") + "</button>");
+}
+
+function bcKeep() {
+ if (S.bc) lsSet("chk.bcd", {
+  title: S.bc.title,
+  body: S.bc.body
+ });
 }
 
 function bcSend() {
@@ -792,6 +819,7 @@ function bcSend() {
   b.list = r.list;
   b.title = "";
   b.body = "";
+  lsDel("chk.bcd");
   toast("已發送給 " + r.n + " 人", "ok", 3e3);
   window.scrollTo(0, 0);
   render();
@@ -913,20 +941,28 @@ PAGES.trackFix = function() {
  }))[0];
  if (!x) return back();
  setTitle("填寫改善");
- if (!S.tf || S.tf.id !== x.id) S.tf = {
-  id: x.id,
-  fix: x.back ? x.fix || "" : "",
-  date: today(),
-  pics: []
- };
+ if (!S.tf || S.tf.id !== x.id) {
+  var sv = lsGet("chk.tf", null);
+  S.tf = sv && sv.id === x.id && (sv.fix || (sv.pics || []).length) ? sv : {
+   id: x.id,
+   fix: x.back ? x.fix || "" : "",
+   date: today(),
+   pics: []
+  };
+  if (S.tf === sv) toast("已帶回上次還沒送出的改善內容", "ok", 3e3);
+ }
  var tf = S.tf, first = x.dates[0] || today();
  var h = '<div class="card tk"><div class="tkh"><span class="nm">' + esc(tkTitle(x)) + "</span>" + pill("ng", "warn", x.mark || "異常") + "</div>" + '<div class="tki">' + esc(x.item.replace(/^\d+\.\s*/, "")) + "</div>" + (x.note ? '<div class="tkn">' + esc(x.note) + "</div>" : "") + '<span class="mt">' + esc("發現：" + tkDates(x) + "・" + x.finder) + "</span>" + tkPhotos(x.photos, "異常照片") + "</div>";
- h += '<div class="card ev"><label class="nl req" for="tfFix">改善措施（做了什麼處理）</label>' + '<textarea id="tfFix" class="note plain" placeholder="例：已更換洗眼器加壓閥，試水壓正常" oninput="S.tf.fix=this.value;tfBar()">' + esc(tf.fix) + '</textarea><div class="hint nbad" id="tfWhy" hidden></div>' + '<label class="nl" for="tfDate">改善完成日期</label><input type="date" id="tfDate" class="field" value="' + esc(tf.date) + '" min="' + esc(first) + '" max="' + today() + '" onchange="S.tf.date=this.value">' + (x.back ? '<div class="box err"><div class="r">' + ic("ret", 20) + '<div class="bt"><b>' + esc("主管退回") + '</b><div class="m">' + esc(x.back) + "</div></div></div></div>" : "") + '<label class="nl req">改善後照片（修好的樣子；拍不到的，拍維修單或改善後的檢點紀錄）</label><div class="pics">' + tf.pics.map((function(p, i) {
-  return '<div class="pic"><img src="' + esc(p.t) + '" alt="改善照片 ' + (i + 1) + '"><button class="px" aria-label="移除這張" onclick="S.tf.pics.splice(' + i + ',1);keepY(render)">' + ic("x", 16, 3) + "</button></div>";
+ h += '<div class="card ev"><label class="nl req" for="tfFix">改善措施（做了什麼處理）</label>' + '<textarea id="tfFix" class="note plain" placeholder="例：已更換洗眼器加壓閥，試水壓正常" oninput="S.tf.fix=this.value;tfKeep();tfBar()">' + esc(tf.fix) + '</textarea><div class="hint nbad" id="tfWhy" hidden></div>' + '<label class="nl" for="tfDate">改善完成日期</label><input type="date" id="tfDate" class="field" value="' + esc(tf.date) + '" min="' + esc(first) + '" max="' + today() + '" onchange="S.tf.date=this.value;tfKeep()">' + (x.back ? '<div class="box err"><div class="r">' + ic("ret", 20) + '<div class="bt"><b>' + esc("主管退回") + '</b><div class="m">' + esc(x.back) + "</div></div></div></div>" : "") + '<label class="nl req">改善後照片（修好的樣子；拍不到的，拍維修單或改善後的檢點紀錄）</label><div class="pics">' + tf.pics.map((function(p, i) {
+  return '<div class="pic"><img src="' + esc(p.t) + '" alt="改善照片 ' + (i + 1) + '"><button class="px" aria-label="移除這張" onclick="S.tf.pics.splice(' + i + ',1);tfKeep();keepY(render)">' + ic("x", 16, 3) + "</button></div>";
  })).join("") + (tf.pics.length < 3 ? '<label class="pic add">' + ic("plus", 26, 2.6) + '<span>拍照／選照片</span><input type="file" accept="image/*" hidden onchange="tfPick(this)"></label>' : "") + "</div></div>";
  $("app").innerHTML = h;
  tfBar();
 };
+
+function tfKeep() {
+ if (S.tf) lsSet("chk.tf", S.tf);
+}
 
 function tfBar() {
  if (S.page !== "trackFix") return;
@@ -988,6 +1024,7 @@ function tfPick(inp) {
  }, (function(p) {
   if (S.tf !== tf) return;
   tf.pics.push(p);
+  tfKeep();
   keepY(render);
   tfBar();
  }));
@@ -1009,6 +1046,7 @@ function tfSave() {
   busyOff();
   tkSet(r);
   S.tf = null;
+  lsDel("chk.tf");
   toast(r.last === "已結案" ? "系統已收到：已結案" : "系統已收到：已送單位負責人確認，確認後結案", "ok", 3500);
   back();
  })).catch((function(e) {
@@ -1017,6 +1055,7 @@ function tfSave() {
   if (/^這件已經/.test(e.message)) {
    S.tk = null;
    S.tf = null;
+   lsDel("chk.tf");
    back();
   }
  }));
@@ -4948,7 +4987,18 @@ PAGES.settings = function() {
  var m = S.me;
  $("app").innerHTML = (window.I18N ? '<div class="card"><div class="muted">語言</div>' + I18N.picker() + '<div class="mt" style="margin-top:6px">PDF 與試算表一律中文</div></div>' : "") + '<div class="card"><div class="kv"><div>姓名</div><div><b>' + esc(m.person.name) + "</b></div><div>身分</div><div>" + esc(m.person.role) + "</div><div>部門</div><div>" + esc(m.depts.map((function(d) {
   return d.id;
- })).join("、")) + "</div></div></div>" + '<div class="card"><div class="muted">我的簽名（送出時自動帶入）</div>' + (m.signature ? '<div class="sigimgs"><img src="' + esc(m.signature.image) + '" alt="橫式簽名"><img class="v" src="' + esc(m.signature.imageV) + '" alt="直式簽名"></div>' : "<div>尚未簽名</div>") + '<div><button class="btn ghost sm" onclick="go(\'sign\',{})">' + ic("pen", 18) + "重新簽名</button></div></div>" + '<div class="list">' + (isEhs() ? '<button class="li" onclick="go(\'exportData\')">' + ic("pdf", 22, 2.2) + '<span class="mn"><span class="nm">匯出與補發</span><span class="mt">挑人或部門匯出 PDF：下載、存 Drive／NAS、寄信補發</span></span><span class="chev">' + ic("right", 18) + "</span></button>" : "") + (isEhs() ? '<button class="li" onclick="sysReset()">' + ic("refresh", 22, 2.2) + '<span class="mn"><span class="nm">系統重新整理</span><span class="mt">後台試算表被動到、名單或資料讀不到時按（不刪資料）</span></span></button>' : "") + '<button class="li" onclick="go(\'mailPref\')">' + ic("mail", 22, 2.2) + '<span class="mn"><span class="nm">通知信設定</span><span class="mt">不想收的 Email 可以關掉</span></span><span class="chev">' + ic("right", 18) + "</span></button>" + '<button class="li" onclick="go(\'remind\')">' + ic("bell", 22, 2.2) + '<span class="mn"><span class="nm">提醒設定</span></span><span class="chev">' + ic("right", 18) + "</span></button>" + "<button class=\"li\" onclick=\"refreshMe().then(function(){toast('已更新','ok')})\">" + ic("refresh", 22, 2.2) + '<span class="mn"><span class="nm">重新讀取設定</span><span class="mt">環安衛中心改了表單或指派後按這裡</span></span></button>' + '<button class="li" onclick="logout()" style="color:var(--ngT)">' + ic("logout", 22, 2.2) + '<span class="mn"><span class="nm">換人使用／登出這支手機</span><span class="mt">換別人抄表時用；手機裡沒上傳的檢點會先保留</span></span></button>' + '</div><div class="ver">v' + APP_VERSION + "</div>";
+ })).join("、")) + "</div></div></div>" + '<div class="card"><div class="muted">我的簽名（送出時自動帶入）</div>' + (m.signature ? '<div class="sigimgs"><img src="' + esc(m.signature.image) + '" alt="橫式簽名"><img class="v" src="' + esc(m.signature.imageV) + '" alt="直式簽名"></div>' : "<div>尚未簽名</div>") + '<div><button class="btn ghost sm" onclick="go(\'sign\',{})">' + ic("pen", 18) + "重新簽名</button></div></div>" + '<div class="list">' + (isEhs() ? '<button class="li" onclick="go(\'exportData\')">' + ic("pdf", 22, 2.2) + '<span class="mn"><span class="nm">匯出與補發</span><span class="mt">挑人或部門匯出 PDF：下載、存 Drive／NAS、寄信補發</span></span><span class="chev">' + ic("right", 18) + "</span></button>" : "") + (isEhs() ? '<button class="li" onclick="sysReset()">' + ic("refresh", 22, 2.2) + '<span class="mn"><span class="nm">系統重新整理</span><span class="mt">後台試算表被動到、名單或資料讀不到時按（不刪資料）</span></span></button>' : "") + '<button class="li" onclick="go(\'mailPref\')">' + ic("mail", 22, 2.2) + '<span class="mn"><span class="nm">通知信設定</span><span class="mt">不想收的 Email 可以關掉</span></span><span class="chev">' + ic("right", 18) + "</span></button>" + '<button class="li" onclick="go(\'remind\')">' + ic("bell", 22, 2.2) + '<span class="mn"><span class="nm">提醒設定</span></span><span class="chev">' + ic("right", 18) + "</span></button>" + "<button class=\"li\" onclick=\"refreshMe().then(function(){toast('已更新','ok')})\">" + ic("refresh", 22, 2.2) + '<span class="mn"><span class="nm">重新讀取設定</span><span class="mt">環安衛中心改了表單或指派後按這裡</span></span></button>' + '<button class="li" onclick="go(\'privacy\')">' + ic("info", 22, 2.2) + '<span class="mn"><span class="nm">隱私與資料使用說明</span><span class="mt">系統存了您哪些資料、存多久、誰看得到</span></span><span class="chev">' + ic("right", 18) + "</span></button>" + '<button class="li" onclick="logout()" style="color:var(--ngT)">' + ic("logout", 22, 2.2) + '<span class="mn"><span class="nm">換人使用／登出這支手機</span><span class="mt">換別人抄表時用；手機裡沒上傳的檢點會先保留</span></span></button>' + '</div><div class="ver">v' + APP_VERSION + "</div>";
+};
+
+var PRIV_SEC = [ [ "誰在使用您的資料", [ "員和工業股份有限公司 環安衛中心（ehs@ucicpu.com.tw）。" ] ], [ "為什麼要這些資料", [ "依職業安全衛生法與職業安全衛生管理辦法執行自動檢查、作業檢點、教育訓練與異常改善追蹤，並作為 ISO 14001、ISO 45001 的紀錄。" ] ], [ "系統存了什麼", [ "姓名、部門、身分；單位負責人與環安衛另存 Email，用來寄提醒。", "電子簽名：套印在您送出的檢點表、簽到表與核准文件。", "您填的檢點結果、異常說明、改善照片、上課與閱讀紀錄。", "登入的手機：只存這支手機登入代碼的加密值、登入時間與最後使用日。系統不會讀取手機裡的照片、通訊錄或位置。", "開啟通知時：瀏覽器給的推播位址，不含您的個人內容。", "App 出錯時：錯誤訊息、在哪一頁、App 版本，用來修正問題。", "問小恩時：問題會送到小恩的伺服器，由 Google Gemini 產生回答。請不要在問題裡寫個人資料或公司機密。" ] ], [ "存在哪裡", [ "公司的 Google 雲端試算表與雲端硬碟，以及公司 NAS。App 程式公開在 GitHub，但不含任何人員或公司資料。" ] ], [ "誰看得到", [ "您本人、您單位的單位負責人、環安衛中心與系統維護人員。主管機關檢查或 ISO 稽核時，依法提供相關紀錄。" ] ], [ "保存多久", [ "檢點紀錄、簽名與核准文件：屬法定與 ISO 紀錄，依員和工業紀錄管制規定保存（自動檢查紀錄依法至少保存 3 年）。", "App 通知保留 180 天、錯誤紀錄 90 天、操作紀錄 120 天，之後移到公司 NAS 的年度封存檔。" ] ], [ "帳號與手機", [ "離職或調離時，環安衛中心把您從人員名單移除，登入立即失效。手機超過 180 天沒用會自動登出。手機遺失請馬上通知環安衛中心停用。" ] ], [ "您的權利", [ "依個人資料保護法第 3 條，您可以向環安衛中心查詢、閱覽、複製、補充或更正您的資料，或請求停止使用、刪除；依法必須保存的紀錄除外。" ] ] ];
+
+PAGES.privacy = function() {
+ setTitle("隱私與資料使用說明");
+ $("app").innerHTML = '<div class="card privpg">' + PRIV_SEC.map((function(x) {
+  return '<div class="sec">' + esc(x[0]) + "</div>" + (x[1].length > 1 ? "<ul>" + x[1].map((function(t) {
+   return "<li>" + esc(t) + "</li>";
+  })).join("") + "</ul>" : "<p>" + esc(x[1][0]) + "</p>");
+ })).join("") + '<p class="muted sm">115 年 12 月 17 日起適用</p></div>';
 };
 
 function ymAdd(ym, n) {

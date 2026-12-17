@@ -139,7 +139,7 @@ function pushEnable() {
    pushFillRow();
   })).catch((function(e) {
    busyOff();
-   toast(e.message, "warn");
+   toast(esc(e.message), "warn");
   }));
  }));
 }
@@ -175,6 +175,6 @@ function pushTest() {
   toast("已送出，幾秒內會跳出來", "ok");
  })).catch((function(e) {
   busyOff();
-  toast(e.message, "warn");
+  toast(esc(e.message), "warn");
  }));
 }

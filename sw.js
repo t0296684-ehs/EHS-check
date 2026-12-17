@@ -1,8 +1,8 @@
-var CACHE = "chk-v0.58.16";
+var CACHE = "chk-v0.58.18";
 
 var FILES = [ "./", "./index.html", "./qrcode.js", "./plat.js", "./sup.js", "./push.js", "./cons.js", "./app.js", "./check.js", "./manifest.json", "./icon-192.png", "./xiaoen.jpg", "./icon-512.png" ];
 
-var OPTIONAL = [ "./i18n.js", "./i18n_dict.js" ].concat([ "explode", "flame", "oxid", "gas", "corrode", "skull", "health", "warn", "env" ].map((function(k) {
+var OPTIONAL = [ "./i18n.js", "./i18n_en.js", "./i18n_th.js" ].concat([ "explode", "flame", "oxid", "gas", "corrode", "skull", "health", "warn", "env" ].map((function(k) {
  return "./ghs-" + k + ".svg";
 }))).concat([ "W021", "W008", "M018", "W016", "W015", "W012", "W014", "M016", "W023" ].map((function(k) {
  return "./iso-" + k + ".svg";
@@ -138,9 +138,14 @@ function swCfg() {
 
 function swDict(lang) {
  if (!lang || lang === "zh") return Promise.resolve(null);
- return caches.match("./i18n_dict.js", {
+ var one = "./i18n_" + lang + ".js";
+ return caches.match(one, {
   ignoreSearch: true
  }).then((function(r) {
+  return r || caches.match("./i18n_dict.js", {
+   ignoreSearch: true
+  });
+ })).then((function(r) {
   return r || fetch("./i18n_dict.js");
  })).then((function(r) {
   return r && r.ok !== false ? r.text() : "";

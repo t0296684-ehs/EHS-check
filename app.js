@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.58.16";
+var APP_VERSION = "0.58.18";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
@@ -84,9 +84,24 @@ function lsGet(k, d) {
 
 function lsSet(k, v) {
  if (S && S.dev && (k === LS.ME || k === LS.DRAFT)) return;
+ var j = JSON.stringify(v);
  try {
-  localStorage.setItem(k, JSON.stringify(v));
+  localStorage.setItem(k, j);
+  return true;
  } catch (e) {}
+ try {
+  localStorage.removeItem("chk.rc");
+  if (typeof RC !== "undefined") RC = {};
+  localStorage.setItem(k, j);
+  return true;
+ } catch (e) {}
+ if ((k === LS.DRAFT || k === "chk.tf") && !lsSet.warned) {
+  lsSet.warned = 1;
+  try {
+   toast("手機空間不足，剛填的內容沒辦法暫存在手機，請盡快送出", "err", 6e3);
+  } catch (e) {}
+ }
+ return false;
 }
 
 function lsDel(k) {
@@ -381,7 +396,13 @@ function api(action, body, opt) {
    rcAfter(action);
    return j.data;
   })).catch((function(e) {
-   if (e.biz || i >= waits.length + (e.server ? 2 : 0)) throw e;
+   if (e.biz || i >= waits.length + (e.server ? 2 : 0)) {
+    if (!e.biz && !e.raw && /Failed to fetch|Load failed|NetworkError|HTTP \d|rid 不符|Google 暫時無法開啟|abort|timeout/i.test(e.message)) {
+     e.raw = e.message;
+     e.message = upWhy(e) + "，請稍後再試一次";
+    }
+    throw e;
+   }
    if (i >= waits.length) waits.push(15e3);
    if (i === 0 && !opt.quiet) toast(e.server ? "系統處理中，自動再送一次，請不要關閉畫面…" : "連線不穩，自動重試中…", "", e.server ? 4e3 : 2e3);
    var w = waits[i++];
@@ -1791,7 +1812,7 @@ function refreshMe() {
  }));
 }
 
-var LITE_PAGES = [ "menu", "sign", "guide", "login", "url" ];
+var LITE_PAGES = [ "menu", "sign", "guide", "login", "url", "privacy" ];
 
 function meRetry() {
  S.meErr = "";
@@ -1931,7 +1952,7 @@ function render() {
    p = "proxy";
    S.page = p;
   }
- } else if (!gasUrl()) p = "url"; else if (!lsGet(LS.TOKEN, "") && p !== "login") p = "login"; else if (p !== "login" && p !== "sign" && S.me && !(S.me.signature && S.me.signature.imageV)) {
+ } else if (!gasUrl()) p = "url"; else if (!lsGet(LS.TOKEN, "") && p !== "login" && p !== "privacy") p = "login"; else if (p !== "login" && p !== "sign" && S.me && !(S.me.signature && S.me.signature.imageV)) {
   p = "sign";
   if (S.page !== "sign") {
    S.page = "sign";
@@ -2163,6 +2184,7 @@ PAGES.login = function() {
  var sel = a.i != null ? ps[a.i] : null;
  if (sel && sel.needPin) h += step(3, false, '<label for="pin">輸入啟用碼</label>') + '<input id="pin" class="field pin" inputmode="numeric" autocomplete="one-time-code" placeholder="環安衛中心給您的啟用碼">';
  h += '<div id="loginErr"></div>';
+ h += '<div class="muted sm" style="text-align:center;margin:18px 0 8px"><button class="lnk" onclick="go(\'privacy\')">隱私與資料使用說明</button></div>';
  $("app").innerHTML = h;
  if (sel) bar('<button class="btn" id="bindBtn" onclick="doBind()">確認，我是 ' + esc(sel.name) + "</button>");
 };
