@@ -345,7 +345,7 @@ PAGES.pick = function() {
    open = true;
   }
   if (a.missingEquip) {
-   h += '<div class="li"><span class="mn"><span class="mt">後台還沒建立這個部門的' + esc(a.missingEquip) + "編號，請洽環安衛中心。</span></span></div>";
+   h += '<div class="li"><span class="mn"><span class="mt">後台還沒建立這個部門的' + esc(a.missingEquip) + "編號，請洽環安衛中心。</span></span>" + supAsk("後台還沒建立" + a.missingEquip + "編號") + "</div>";
    return;
   }
   h += '<button class="li" onclick="' + (a.due && a.due.state === "ok" && a.due.last && !/每年|每兩年/.test(a.freq || "") ? "perDoneAsk(" + jsq(a.key) + ")" : "openFill(" + jsq(a.key) + ")") + '"><span class="mn"><span class="nm">' + esc([ a.object ? a.object + (a.objectName ? " " + a.objectName : "") : "", a.kind ].filter(String).join("｜") || f.name) + "</span>" + '<span class="mt">' + esc((a.vendor ? "廠商檢查：報告交到您手上後點這裡登錄｜" : "") + dueMeta(a)) + "</span></span>" + duePill(a) + "</button>";
@@ -1172,7 +1172,7 @@ function guideFaq() {
   return hideF.indexOf(k) < 0;
  })).map((function(q) {
   return '<div class="card gfaq"><b>' + esc(q[0]) + "</b><p>" + esc(q[1]) + "</p></div>";
- })).join("") + '<div class="muted upnote">還有問題請洽環安衛中心。</div>';
+ })).join("") + '<div class="muted upnote">還有問題請洽環安衛中心。' + supAsk("") + "</div>";
  bar('<button class="btn ghost" onclick="back()">回教學目錄</button>');
 }
 
@@ -2078,7 +2078,7 @@ PAGES.mine = function() {
    h += '<div class="sec">定期檢查<small>期限內找時間做</small></div><div class="list">' + picks.map((function(a) {
     var f = F(a.form);
     if (!f) return "";
-    if (a.missingEquip) return '<div class="li"><span class="mn"><span class="nm">' + esc(f.name) + '</span><span class="mt">後台還沒建立' + esc(a.missingEquip) + "編號，請洽環安衛中心</span></span></div>";
+    if (a.missingEquip) return '<div class="li"><span class="mn"><span class="nm">' + esc(f.name) + '</span><span class="mt">後台還沒建立' + esc(a.missingEquip) + "編號，請洽環安衛中心</span></span>" + supAsk(f.name + "：後台還沒建立" + a.missingEquip + "編號") + "</div>";
     var ttl = f.name + (a.object ? "・" + a.object + (a.objectName ? " " + a.objectName : "") : "") + (a.kind ? "・" + a.kind : "");
     return '<button class="li" onclick="openFill(' + jsq(a.key) + ')"><span class="mn"><span class="nm">' + esc(ttl) + '</span><span class="mt">' + esc(dueMeta(a)) + "</span>" + (f.evidence ? '<span class="mt inf">要到現場逐項檢查，送出前附' + (f.evidence.photos ? " " + f.evidence.photos + " 張照片" : "") + (f.evidence.summary ? "＋檢查過程紀要" : "") + "</span>" : "") + "</span>" + duePill(a) + "</button>";
    })).join("") + "</div>";
@@ -3357,7 +3357,7 @@ function dayAction(x, period, d) {
  var v = S.view, date = period + "-" + pad(d), t = today();
  if (isEhs() || !(v.status === "填寫中" || v.status === "退回") || date > t || demoDept(v.dept) && date !== t) return "";
  var minD = fillMin() + "-01";
- if (date < minD) return '<div class="muted">超過補填期限（只能補到 ' + Number(minD.slice(5, 7)) + " 月 1 日），要更正請洽環安衛中心。</div>";
+ if (date < minD) return '<div class="muted">超過補填期限（只能補到 ' + Number(minD.slice(5, 7)) + " 月 1 日），要更正請洽環安衛中心。" + supAsk("要更正 " + date + " 的紀錄（已超過補填期限）") + "</div>";
  var a = (S.me.assigns || []).filter((function(y) {
   return y.daily && y.dept === v.dept && y.form === x.form;
  }))[0];
@@ -4805,7 +4805,7 @@ PAGES.mailPref = function() {
  if (!S.mailOff) S.mailOff = (S.me.mailOff || []).slice();
  var boss = isMgr() || isEhs();
  var h = '<div class="box info"><div class="r">' + ic("info", 22) + '<div class="bt"><b>這裡只管要不要寄 Email 到公司信箱</b><div class="m">App 裡的「通知」照常都會收到，不能關。打勾＝要寄，取消打勾＝不寄。</div></div></div></div>';
- if (S.me.hasEmail === false) h += '<div class="box warn"><div class="r">' + ic("warn", 22) + '<div class="bt"><div class="m">名單上沒有登記您的 Email，目前本來就不會收到信；要收信請洽環安衛中心。</div></div></div></div>';
+ if (S.me.hasEmail === false) h += '<div class="box warn"><div class="r">' + ic("warn", 22) + '<div class="bt"><div class="m">名單上沒有登記您的 Email，目前本來就不會收到信；要收信請洽環安衛中心。' + supAsk("名單上沒有我的 Email，請幫我登記：") + "</div></div></div></div>";
  h += MAIL_KINDS.filter((function(k) {
   return boss || k[0] !== "status";
  })).map((function(k) {
@@ -6438,7 +6438,7 @@ function sfPeriodic() {
   }));
   if (picks.length) h += '<div class="sec">我負責的定期檢查<small>每月、每年這類一次一張的表：點一下逐項填，附照片用電腦選檔案即可</small></div><div class="list sfplist">' + picks.map((function(a) {
    var f = F(a.form), ttl = f.name + (a.object ? "・" + a.object + (a.objectName ? " " + a.objectName : "") : "") + (a.kind ? "・" + a.kind : "");
-   if (a.missingEquip) return '<div class="li"><span class="mn"><span class="nm">' + esc(f.name) + '</span><span class="mt">後台還沒建立' + esc(a.missingEquip) + "編號，請洽環安衛中心</span></span></div>";
+   if (a.missingEquip) return '<div class="li"><span class="mn"><span class="nm">' + esc(f.name) + '</span><span class="mt">後台還沒建立' + esc(a.missingEquip) + "編號，請洽環安衛中心</span></span>" + supAsk(f.name + "：後台還沒建立" + a.missingEquip + "編號") + "</div>";
    return '<button class="li" onclick="openFill(' + jsq(a.key) + ')"><span class="mn"><span class="nm">' + esc(ttl) + '</span><span class="mt">' + esc(dueMeta(a)) + "</span></span>" + duePill(a) + "</button>";
   })).join("") + "</div>";
  }
@@ -6557,7 +6557,7 @@ function tmxHtml(tm) {
  })).concat(tm.targets.filter((function(x) {
   return x.kind === "equip";
  })));
- if (!ops.length) return '<div class="empty">這一課還沒有檢點人員，人員新增請洽環安衛中心。</div>';
+ if (!ops.length) return '<div class="empty">這一課還沒有檢點人員，人員新增請洽環安衛中心。' + supAsk("這一課要新增檢點人員：") + "</div>";
  var nf = cols.filter((function(x) {
   return x.kind === "form";
  })).length;
@@ -6974,7 +6974,7 @@ function teqForms(gp) {
 
 function teqListHtml(tm) {
  var gs = teqGroups(tm), desk = isDesk(), ehs = isEhs(), h = "";
- h += '<div class="muted upnote">' + (desk ? "把左邊的同仁拖到設備卡上，就交給他負責；" : "") + "點一台設備可以換負責人、每日和定期分給不同人、或多人一起負責。" + (ehs ? "" : "新增或停用設備請洽環安衛中心。") + "</div>";
+ h += '<div class="muted upnote">' + (desk ? "把左邊的同仁拖到設備卡上，就交給他負責；" : "") + "點一台設備可以換負責人、每日和定期分給不同人、或多人一起負責。" + (ehs ? "" : "新增或停用設備請洽環安衛中心。" + supAsk("要新增或停用設備：")) + "</div>";
  if (ehs) h += '<button class="btn ghost" onclick="go(\'eqNew\',{dept:' + jsq(tm.dept) + '})">' + ic("plus", 18, 2.4) + "新增設備</button>";
  var cats = [];
  gs.forEach((function(x) {

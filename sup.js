@@ -60,6 +60,22 @@ function supQRun() {
  if (el) el.innerHTML = String(S.supQ || "").trim() ? gHitsHtml(S.supQ, "教學裡沒找到，可以問小恩或直接問環安衛") : "";
 }
 
+function supAsk(pre) {
+ return '<button type="button" class="btn sm line supask" onclick="event.stopPropagation();supAskGo(' + jsq(String(pre || "")) + ')">' + ic("chat", 16, 2.4) + "問環安衛</button>";
+}
+
+function supAskGo(pre) {
+ S.sn = {
+  cat: "",
+  text: pre ? pre + "\n" : "",
+  pics: [],
+  from: supFrom(),
+  rid: newId(),
+  ok: false
+ };
+ go("supportNew");
+}
+
 PLAT_PAGES.supportNew = function() {
  setTitle("問題回報");
  if (!S.sn) S.sn = {

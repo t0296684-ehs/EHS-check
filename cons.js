@@ -1264,6 +1264,10 @@ function cnFixGo() {
  }));
 }
 
+function cnLangBar() {
+ return typeof I18N !== "undefined" && I18N.picker ? '<div class="cnlang">' + I18N.picker() + "</div>" : "";
+}
+
 function cnWkKey() {
  return "cons_wk:" + S.cpub.w.slice(0, 16);
 }
@@ -1318,7 +1322,7 @@ function cnSign() {
   var left = d.workers.filter((function(w) {
    return !w.signed;
   }));
-  $("app").innerHTML = '<div class="steps"><div class="cur"><i></i><span>1 選您的名字</span></div><div><i></i><span>2 危害告知・簽名</span></div></div>' + (left.length ? '<div class="list">' + left.map((function(w) {
+  $("app").innerHTML = cnLangBar() + '<div class="steps"><div class="cur"><i></i><span>1 選您的名字</span></div><div><i></i><span>2 危害告知・簽名</span></div></div>' + (left.length ? '<div class="list">' + left.map((function(w) {
    return '<button class="li" onclick="S.cpub.seq=' + w.seq + ";S.cpub.nm=" + jsq(w.name) + ";S.cpub.supOk=" + (w.sup ? "true" : "false") + ';S.cpub.f.useSup=null;render()"><span class="mn"><span class="nm">' + esc(w.name) + "</span></span>" + ic("chev", 18, 2.6) + "</button>";
   })).join("") + "</div>" : '<div class="empty">名單上的施工人員都簽好了</div>') + '<button class="btn line" onclick="S.cpub.other=true;S.cpub.nm=\'\';render()">' + ic("plus", 18, 2.6) + "名單上沒有我（現場臨時人員）</button>";
   bar("");
@@ -1329,7 +1333,7 @@ function cnSign() {
    return "<li>" + esc(x) + "</li>";
   })).join("") + "</ul></div>";
  })).join("");
- $("app").innerHTML = '<div class="steps"><div class="done"><i></i><span>' + ic("check", 14, 3.2) + esc(P.other ? "現場補充" : P.nm) + '</span></div><div class="cur"><i></i><span>2 危害告知・簽名</span></div></div>' + (P.other ? cnField("csName", "您的姓名", P.f.csName, {
+ $("app").innerHTML = cnLangBar() + '<div class="steps"><div class="done"><i></i><span>' + ic("check", 14, 3.2) + esc(P.other ? "現場補充" : P.nm) + '</span></div><div class="cur"><i></i><span>2 危害告知・簽名</span></div></div>' + (P.other ? cnField("csName", "您的姓名", P.f.csName, {
   max: 20,
   hint: "名單上有您的名字請按「不是我」回上一步從名單選"
  }) : "") + '<div class="sec">危害告知<small>請看完再簽名</small></div>' + notice + '<label class="cnagree"><input type="checkbox" id="csRead"' + (P.f.read ? " checked" : "") + ' onchange="S.cpub.f.read=this.checked"><span>我已了解上述危害與規定，會遵守</span></label>' + cnField("csId4", "身分證（居留證）末 4 碼", P.f.csId4, {
