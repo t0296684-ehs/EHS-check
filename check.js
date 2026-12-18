@@ -1342,26 +1342,32 @@ function perLine(x) {
 PAGES.team = function() {
  setTitle("設備與分工");
  var ds = teamDepts();
- var allOk = ds.length > 1 && !isEhs();
- if (!S.arg.dept || S.arg.dept === "*" && !allOk) S.arg.dept = allOk ? "*" : ds[0];
+ var allOk = ds.length > 1;
+ if (!S.arg.dept) {
+  var sv = teamSel(ds, lsGet("chk_team_sel", null));
+  S.arg.dept = sv.length > 1 ? "*" : sv.length ? sv[0] : !isEhs() && allOk ? "*" : ds[0];
+  if (sv.length > 1) S.arg.sel = sv;
+ }
+ if (S.arg.dept === "*" && !allOk) S.arg.dept = ds[0];
  if (!S.arg.tab || S.arg.tab === "grid" && !isDesk()) S.arg.tab = "ov";
  var tm = S.team && S.team.dept === S.arg.dept ? S.team : null;
  var h = "";
- if (ds.length > 1) h += '<div class="chips">' + (allOk ? [ "*" ] : []).concat(ds).map((function(d) {
-  return '<button class="chip' + (d === S.arg.dept ? " on" : "") + '" onclick="teamDept(' + jsq(d) + ')">' + esc(d === "*" ? "全部" : d) + "</button>";
- })).join("") + "</div>";
+ if (ds.length > 1) h += teamPickHtml(ds);
  if (S.arg.dept === "*") {
-  var all = S.teamAll && Date.now() - S.teamAll.at < 6e4 ? S.teamAll.list : null;
+  var pick = teamSel(ds, S.arg.sel);
+  if (!pick.length) pick = isEhs() ? [ ds[0] ] : ds;
+  var pk = pick.join("|"), all = S.teamAll && S.teamAll.key === pk && Date.now() - S.teamAll.at < 6e4 ? S.teamAll.list : null;
   if (!all) {
-   $("app").innerHTML = h + loading("讀取您管理的各課…");
-   Promise.all(ds.map((function(d) {
+   $("app").innerHTML = h + loading("讀取 " + pick.length + " 個課…");
+   Promise.all(pick.map((function(d) {
     return apiR("team", {
      deptId: d
     });
    }))).then((function(rs) {
     S.teamAll = {
      at: Date.now(),
-     list: rs
+     list: rs,
+     key: pk
     };
     if (S.page === "team") render();
    })).catch((function(e) {
@@ -1899,7 +1905,107 @@ function tovMobile(list) {
 function teamDept(d) {
  S.arg = {
   dept: d,
+  sel: [ d ],
   tab: S.arg.dept === "*" ? "ov" : S.arg.tab,
+  ov: S.arg.ov
+ };
+ S.team = null;
+ S.tpk = null;
+ lsSet("chk_team_sel", [ d ]);
+ render();
+}
+
+function teamSel(ds, sel) {
+ return (sel || []).filter((function(d) {
+  return ds.indexOf(d) >= 0;
+ }));
+}
+
+function teamGrp(d) {
+ var m = /^(BU|PU)/.exec(d);
+ return m ? m[1] : "其他";
+}
+
+function teamCur(ds) {
+ var s = teamSel(ds, S.arg.sel);
+ return S.arg.dept === "*" ? s.length ? s : isEhs() ? [ ds[0] ] : ds : [ S.arg.dept ];
+}
+
+function teamPickHtml(ds) {
+ var cur = teamCur(ds), open = !!S.tpk;
+ var lab = cur.length === ds.length ? "全部 " + ds.length + " 個課" : cur.length === 1 ? cur[0] : cur.length + " 個課：" + cur.join("、");
+ var h = '<div class="tpk"><button class="tpkb' + (open ? " on" : "") + '" onclick="teamPickOpen()" aria-expanded="' + open + '"><span class="tpkl">顯示</span><b data-raw>' + esc(lab) + "</b>" + ic("chev", 16, 2.6) + "</button>";
+ if (open) {
+  var sel = S.tpk.sel, gs = [], by = {};
+  ds.forEach((function(d) {
+   var g = teamGrp(d);
+   if (!by[g]) {
+    by[g] = [];
+    gs.push(g);
+   }
+   by[g].push(d);
+  }));
+  h += '<div class="tpkp">' + gs.map((function(g) {
+   var n = by[g].filter((function(d) {
+    return sel[d];
+   })).length;
+   return '<div class="tpkg"><label class="tpkh"><input type="checkbox"' + (n === by[g].length ? " checked" : "") + ' onchange="teamPickGrp(' + jsq(g) + ',this.checked)"><b>' + esc(g === "其他" ? "其他單位" : g + " 全部") + "</b><small data-raw>" + n + " / " + by[g].length + "</small></label>" + '<div class="tpki">' + by[g].map((function(d) {
+    return '<label class="tpkc' + (sel[d] ? " on" : "") + '"><input type="checkbox"' + (sel[d] ? " checked" : "") + ' onchange="teamPickOne(' + jsq(d) + ',this.checked)"><span data-raw>' + esc(d) + "</span></label>";
+   })).join("") + "</div></div>";
+  })).join("") + '<div class="tpkf"><button class="btn ghost sm" onclick="teamPickAll(true)">全選</button><button class="btn ghost sm" onclick="teamPickAll(false)">清除</button><span class="tpksp"></span>' + '<button class="btn sm" onclick="teamPickGo()"' + (ds.some((function(d) {
+   return sel[d];
+  })) ? "" : " disabled") + ">看這些課</button></div></div>";
+ }
+ return h + "</div>";
+}
+
+function teamPickOpen() {
+ if (S.tpk) {
+  S.tpk = null;
+  render();
+  return;
+ }
+ var sel = {};
+ teamCur(teamDepts()).forEach((function(d) {
+  sel[d] = true;
+ }));
+ S.tpk = {
+  sel
+ };
+ render();
+}
+
+function teamPickOne(d, on) {
+ S.tpk.sel[d] = on;
+ render();
+}
+
+function teamPickGrp(g, on) {
+ teamDepts().forEach((function(d) {
+  if (teamGrp(d) === g) S.tpk.sel[d] = on;
+ }));
+ render();
+}
+
+function teamPickAll(on) {
+ teamDepts().forEach((function(d) {
+  S.tpk.sel[d] = on;
+ }));
+ render();
+}
+
+function teamPickGo() {
+ var ds = teamDepts(), pick = ds.filter((function(d) {
+  return S.tpk.sel[d];
+ }));
+ if (!pick.length) return;
+ S.tpk = null;
+ lsSet("chk_team_sel", pick);
+ if (pick.length === 1) return teamDept(pick[0]);
+ S.arg = {
+  dept: "*",
+  sel: pick,
+  tab: "ov",
   ov: S.arg.ov
  };
  S.team = null;
@@ -7764,10 +7870,15 @@ function flowWhere(d) {
    k: "me"
   };
  }
- if (d.at === 3) return {
-  t: "主管、環安衛都核准了，整課 PDF 產生中",
-  k: "info"
- };
+ if (d.at === 3) {
+  var ehsAny = cr.some((function(c) {
+   return c.st === "環安衛已核准";
+  }));
+  return {
+   t: (ehsAny ? "全部核准了（主管核准，需要環安衛的也已核准）" : "主管都核准了（這些表不用環安衛審核）") + "，整課 PDF 產生中",
+   k: "info"
+  };
+ }
  if (d.at === 4 && d.unitWait) return {
   t: "已歸檔" + (d.nasAt ? "、NAS 已存" : "") + "；單位歸檔信等 " + d.unitWait.join("、") + " 歸檔後一起寄",
   k: "info"
