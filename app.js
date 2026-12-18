@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.58.23";
+var APP_VERSION = "0.58.24";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
@@ -245,7 +245,8 @@ var ICON = {
  refresh: '<path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 4v4.5h4.5"/>',
  logout: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/>',
  wifioff: '<path d="M3 3l18 18"/><path d="M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5-2.7M14.5 10.4A10 10 0 0 1 19 13M2 9.5a15 15 0 0 1 4.5-2.8M12 20h.01"/>',
- trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'
+ trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+ gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>'
 };
 
 Object.assign(ICON, window.PLAT_ICON || {});
@@ -1727,6 +1728,8 @@ function normMe(m) {
     freq: x.freq,
     pick: true,
     vendor: !!x.vendor,
+    aux: !!x.aux,
+    cat: x.cat || "",
     warnDays: 30,
     due: {
      last: x.last,
@@ -3673,6 +3676,9 @@ PAGES.home = function() {
   return !demoDept(d.id) && !d.mgr;
  })) && mineOnlyMe()) tl += tile("up", "送審進度", "S.mfPer=null;go('flow')", sc_ ? pill("ng", "", "上個月還沒送審") : "", "每張表填了幾天、送審走到哪");
  if (mgr || ehs) tl += tile("review", "審核", "go('packages')", m.pendingReview ? pill("warn", "", m.pendingReview + " 份等您" + (ehs ? "核准" : "審核")) : "", ehs ? "單位負責人核准後，環安衛核准歸檔" : "同仁送審的紀錄");
+ if (mgr || ehs || m.assigns.some((function(a) {
+  return a.object;
+ }))) tl += tile("gear", mgr || ehs ? "設備明細" : "我的設備", "S.eq=null;go('equips')", "", "每台設備的資料、表單、紀錄；記保養維修");
  if (mgr || ehs) tl += tile("swap", "設備與分工", "S.team=null;go('team')", "", "哪台設備、哪張表由誰負責");
  if (mgr && !ehs) tl += tile("pdf", "登錄廠商檢查", "S.vd=null;go('vendor')", "", "廠商報告交給您時，一次登錄多台設備");
  if (ehs) tl += tile("bell", "廣播", "S.bc=null;go('bc')", "", "發通知給指定的人");
@@ -3750,7 +3756,7 @@ function splashDone() {
 
 var SW_RELOAD = false;
 
-var SAFE_PAGES = [ "home", "menu", "edu", "eduItem", "eduQuiz", "eduRead", "eduStats", "chem", "cons", "envMonth", "patrol", "login", "url", "notice", "months", "claim", "claimReview", "pick", "mine", "team", "track", "guide", "settings", "remind", "packages", "vendor" ];
+var SAFE_PAGES = [ "home", "menu", "equips", "edu", "eduItem", "eduQuiz", "eduRead", "eduStats", "chem", "cons", "envMonth", "patrol", "login", "url", "notice", "months", "claim", "claimReview", "pick", "mine", "team", "track", "guide", "settings", "remind", "packages", "vendor" ];
 
 function appUpdate() {
  if (S.updating) return;

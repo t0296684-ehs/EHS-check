@@ -332,7 +332,7 @@ PAGES.pick = function() {
  setTitle("其他檢查表");
  var dept = S.arg.dept;
  var list = S.me.assigns.filter((function(a) {
-  return a.dept === dept && (a.pick || a.missingEquip);
+  return a.dept === dept && (a.pick || a.missingEquip) && !a.aux;
  }));
  var h = '<div class="box info"><div class="r">' + ic("info", 22) + '<div class="bt"><div class="m">需要做的時候從這裡選一張來填。快到期、已到期的會標出來。</div></div></div></div>', last = null, open = false;
  list.forEach((function(a) {
@@ -2067,7 +2067,7 @@ PAGES.mine = function() {
    return a.dept === d.id && a.daily && F(a.form);
   }));
   var picks = m.assigns.filter((function(a) {
-   return a.dept === d.id && (a.pick || a.missingEquip);
+   return a.dept === d.id && (a.pick || a.missingEquip) && !a.aux;
   }));
   if (!daily.length && !picks.length) return;
   if (multi) h += '<div class="sec"><b>' + esc(d.id) + "</b></div>";
@@ -8668,4 +8668,85 @@ function hubHomeHtml() {
  return head + '<div class="kpis">' + k.map((function(x) {
   return '<button class="kpi ' + x.tone + '" onclick="' + go1 + '"><span class="kl">' + esc(x.l) + '</span><span class="kn" data-raw>' + esc(String(x.n)) + '</span><span class="ks">' + esc(x.s) + "</span></button>";
  })).join("") + "</div>";
+}
+
+PAGES.equips = function() {
+ var mg = isMgr() || isEhs();
+ setTitle(mg ? "設備明細" : "我的設備");
+ var ds = S.me.depts.map((function(d) {
+  return d.id;
+ })), dept = S.arg.dept && ds.indexOf(S.arg.dept) >= 0 ? S.arg.dept : S.eqDept && ds.indexOf(S.eqDept) >= 0 ? S.eqDept : ds[0];
+ S.eqDept = dept;
+ var h = ds.length > 1 ? '<select class="field" onchange="S.eq=null;S.arg.dept=this.value;render()">' + ds.map((function(d) {
+  return '<option value="' + esc(d) + '"' + (d === dept ? " selected" : "") + ">" + esc(d) + "</option>";
+ })).join("") + "</select>" : "";
+ var E = S.eq && S.eq.dept === dept ? S.eq : null;
+ if (!E) {
+  $("app").innerHTML = h + loading("讀取中…");
+  apiR("equips", {
+   deptId: dept
+  }).then((function(r) {
+   S.eq = r;
+   if (S.page === "equips") render();
+  })).catch((function(e) {
+   if (S.page === "equips") $("app").innerHTML = h + errBox("讀不到設備清單", e.message);
+  }));
+  return;
+ }
+ h += '<div class="muted upnote">' + (mg ? "本課全部設備。" : "您負責的設備。") + "點一台看資料、用哪些表、最近紀錄；有保養、維修或異常時在裡面按「記錄保養維修」。</div>";
+ var grp = null, q = (S.eqQ || "").trim().toLowerCase();
+ if (E.list.length > 8) h += '<input class="field" type="search" placeholder="搜尋編號、名稱、類別" value="' + esc(S.eqQ || "") + '" oninput="S.eqQ=this.value;clearTimeout(S.eqT);S.eqT=setTimeout(render,250)">';
+ var list = E.list.filter((function(x) {
+  return !q || (x.no + " " + x.name + " " + x.cat + " " + x.who.join(" ")).toLowerCase().indexOf(q) >= 0;
+ }));
+ h += list.length ? list.map((function(x) {
+  var i = E.list.indexOf(x), head = "";
+  if (x.cat !== grp) {
+   head = (grp === null ? "" : "</div>") + '<div class="sec">' + esc(x.cat) + '</div><div class="list">';
+   grp = x.cat;
+  }
+  var fs = x.forms.filter((function(f) {
+   return !f.any;
+  })), last = x.recs[0];
+  return head + '<button class="li" onclick="eqOpen(' + i + ')"><span class="mn"><span class="nm">' + esc(x.no + (x.name ? " " + x.name : "")) + "</span>" + '<span class="mt">' + esc(fs.length ? fs.map((function(f) {
+   return f.freq;
+  })).filter((function(v, k, a) {
+   return a.indexOf(v) === k;
+  })).join("・") + " 檢點" : "不需檢點・有保養或異常再記") + (mg ? "｜負責：" + (x.who.join("、") || "沒有人") : "") + "</span>" + (last ? '<span class="mt">上次紀錄 ' + esc(md(last.date)) + "</span>" : "") + "</span>" + (x.open.length ? pill("ng", "warn", x.open.length + " 件異常") : "") + ic("chev", 18, 2.6) + "</button>";
+ })).join("") + "</div>" : '<div class="empty">' + (q ? "找不到「" + esc(S.eqQ) + "」" : mg ? "本課沒有設備" : "目前沒有指派給您的設備") + "</div>";
+ $("app").innerHTML = h;
+};
+
+function eqKey(x) {
+ var a = (S.me.assigns || []).filter((function(a) {
+  var f = F(a.form);
+  return a.dept === S.eq.dept && a.pick && f && f.equip === "全部設備" && a.object === x.aid;
+ }))[0];
+ return a ? a.key : "";
+}
+
+function eqOpen(i) {
+ var x = S.eq && S.eq.list[i];
+ if (!x) return;
+ var dd = document.createElement("div");
+ dd.id = "pDlg";
+ dd.className = "dlg";
+ var row = function(k, v) {
+  return v ? '<div class="chr"><b>' + esc(k) + "</b><span>" + esc(v) + "</span></div>" : "";
+ };
+ var nm = function(fid) {
+  var f = F(fid);
+  return f ? f.name : fid;
+ }, k = eqKey(x);
+ dd.innerHTML = '<div class="bx chd"><button class="chclose" aria-label="關閉" onclick="$(\'pDlg\').remove()">' + ic("x", 26, 2.8) + "</button>" + '<div class="mr"><b class="chn">' + esc(x.no + (x.name ? " " + x.name : "")) + '</b></div><div class="muted">' + esc(S.eq.dept + "・" + x.cat) + "</div>" + '<div class="chsec">基本資料</div>' + row("規格", x.spec) + row("購入年月", x.buy) + row("負責人", x.who.join("、") || "沒有人") + row("定期檢查負責人", x.whoP.join("、")) + row("備註", x.note) + '<div class="chsec">用哪些表</div>' + (x.forms.length ? x.forms.map((function(f) {
+  return row(f.freq, f.name);
+ })).join("") : '<div class="muted">本課沒有開這台設備的表</div>') + (x.open.length ? '<div class="chsec">還沒改善的異常</div>' + x.open.map((function(o) {
+  return row(o.dates.split(",")[0] ? md(o.dates.split(",")[0]) : "", o.item + (o.note ? "：" + o.note : "") + "（" + o.state + "）");
+ })).join("") : "") + '<div class="chsec">最近紀錄</div>' + (x.recs.length ? x.recs.map((function(r) {
+  return row(md(r.date), nm(r.form) + "・" + r.by + (r.sum ? "：" + r.sum : ""));
+ })).join("") : '<div class="muted">還沒有定期檢查或保養維修紀錄（每日檢點看月曆）</div>') + (k ? '<button class="btn" onclick="$(\'pDlg\').remove();openFill(' + jsq(k) + ')">' + ic("pen", 20, 2.6) + '記錄保養維修</button><div class="tip">保養、維修、發現異常都用這張記：勾檢查結果、寫做了什麼、拍照。勾異常的會進「異常追蹤」直到改善結案。</div>' : "") + "</div>";
+ document.body.appendChild(dd);
+ dd.addEventListener("click", (function(e) {
+  if (e.target === dd) dd.remove();
+ }));
 }
