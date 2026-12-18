@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.58.22";
+var APP_VERSION = "0.58.23";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
@@ -2914,6 +2914,7 @@ function dueChip(state, due) {
  if (state === "overdue") return pill("ng", "warn", n != null ? "逾時 " + Math.max(1, -n) + " 天" : "已到期");
  if (state === "soon") return pill("warn", "clock", n == null ? "快到期" : n <= 0 ? "今天到期" : "剩 " + n + " 天");
  if (state === "never") return pill("na", "", "尚無紀錄");
+ if (state === "free") return pill("na", "", "有保養或異常再填");
  return state === "ok" ? pill("ok", "check", "期限內") : "";
 }
 
