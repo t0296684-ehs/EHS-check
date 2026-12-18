@@ -3260,6 +3260,8 @@ function monthRender() {
   bar('<button class="btn redline" onclick="withdrawMonth()">' + ic("ret", 20, 2.4) + "撤回送審，改好再送（主管審核前才能撤回）</button>");
  } else if ((v.status === "填寫中" || v.status === "退回") && !ehs && v.who && !v.nSend) {
   bar('<button class="btn" disabled>這個月沒有要由您送審的表（代填的日子由負責人一起送）</button>');
+ } else if ((v.status === "填寫中" || v.status === "退回") && !ehs && subBusy(v.dept, v.period)) {
+  bar('<button class="btn" disabled><span class="spin"></span>已送出，系統處理中，好了會通知您</button>');
  } else if ((v.status === "填寫中" || v.status === "退回") && !ehs) {
   bar(v.problems.length ? '<button class="btn" disabled>補完 ' + v.problems.length + " 個地方，才能送單位負責人</button>" : '<button class="btn" id="smBtn" onclick="submitMonth()">' + ic("check", 22, 2.8) + (v.who ? "送出我的 " + (v.nSend || 0) + " 份，鎖定送單位負責人" : "本月完成，鎖定送單位負責人") + "</button>");
  } else if (v.status === "待主管審核" && boss && !ehs) {
@@ -3563,6 +3565,11 @@ function sheetHtml(f, r) {
 
 function submitMonth() {
  var v = S.view;
+ if (subBusy(v.dept, v.period)) {
+  toast("這個月已經送出，系統處理中，好了會通知您，不用再按", "ok", 4e3);
+  monthRender();
+  return;
+ }
  if (S.obErr) {
   S.mErr = {
    t: "還不能送審",
