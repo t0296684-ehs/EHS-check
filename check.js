@@ -1336,7 +1336,7 @@ function perPill(x) {
 }
 
 function perLine(x) {
- return x.freq + (x.last ? "・上次 " + x.last + (x.due ? "・下次 " + x.due : "") : "") + (x.evidence ? "・需照片＋紀要" : "");
+ return x.freq + (x.state === "free" ? "・有保養或異常再填" : "") + (x.last ? "・上次 " + x.last + (x.due ? "・下次 " + x.due : "") : "") + (x.evidence ? "・需照片＋紀要" : "");
 }
 
 PAGES.team = function() {
@@ -1460,6 +1460,8 @@ PAGES.team = function() {
    })).join("");
    var worst = (x.periodic || []).map((function(y) {
     return y.state;
+   })).filter((function(k) {
+    return TOV_ST[k];
    })).sort((function(a, b) {
     return [ "overdue", "never", "soon", "ok" ].indexOf(a) - [ "overdue", "never", "soon", "ok" ].indexOf(b);
    }))[0];
@@ -1562,12 +1564,12 @@ function tovCells(x) {
   c[tovCol(y.freq)].push({
    name: y.name,
    freq: y.freq,
-   st: y.state,
+   st: TOV_ST[y.state] ? y.state : "",
    sub: perLine(y)
   });
  }));
  (x.periodic || []).forEach((function(y) {
-  if ([ "overdue", "never", "soon", "ok" ].indexOf(y.state) < [ "overdue", "never", "soon", "ok", "" ].indexOf(worst || "")) worst = y.state;
+  if (TOV_ST[y.state] && [ "overdue", "never", "soon", "ok" ].indexOf(y.state) < [ "overdue", "never", "soon", "ok", "" ].indexOf(worst || "")) worst = y.state;
  }));
  return {
   c,

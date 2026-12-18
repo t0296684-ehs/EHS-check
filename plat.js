@@ -1,4 +1,4 @@
-var PLAT_VER = "0.58.24";
+var PLAT_VER = "0.58.25";
 
 function platHeal() {
  if (!navigator.onLine) return;
@@ -2801,10 +2801,93 @@ PLAT_PAGES.eduRead = function() {
  };
 };
 
+function rdLabel(x) {
+ if (!x || !x.course) return "我已完成閱讀";
+ if (x.quiz && x.quiz.length) return "我已完成閱讀，去考試";
+ return "我已完成閱讀（帶入簽名）";
+}
+
 function rdBar() {
  var r = S.rd;
  if (!r) return;
- if (r.done) bar('<button class="btn" onclick="back()">' + ic("check", 22, 3) + "已看完，回上一頁</button>"); else bar('<div class="rdbar"><div class="rdpg"><i style="width:' + Math.round(100 * rdSeen() / Math.max(1, r.n)) + '%"></i></div><span>看到第 ' + rdSeen() + " / " + r.n + " 頁，滑到最後一頁才算看完</span></div>");
+ var x = S.eduItem && S.eduItem.id === r.id ? S.eduItem : null;
+ if (r.done && (!x || !x.course || x.done)) {
+  bar('<div class="donebar">' + ic("check", 20, 3) + (x && x.course ? "已完成・已簽到" : "已閱讀") + "</div>");
+  return;
+ }
+ if (r.done || r.atEnd) {
+  bar('<button class="btn" id="rdFin" onclick="rdFinish()">' + ic("check", 22, 3) + esc(rdLabel(x)) + "</button>");
+  return;
+ }
+ bar('<div class="rdbar"><div class="rdpg"><i style="width:' + Math.round(100 * rdSeen() / Math.max(1, r.n)) + '%"></i></div><span>看到第 ' + rdSeen() + " / " + r.n + " 頁，滑到最後一頁就可以按完成</span></div>");
+}
+
+function rdFinish() {
+ var r = S.rd, x = S.eduItem;
+ if (!r || !x || r.saving) return;
+ var after = function() {
+  if (!x.course) {
+   toast("已記錄閱讀，謝謝", "ok", 3e3);
+   back();
+   return;
+  }
+  var left = eduLeft(x);
+  if (left) {
+   toast(eduLockTxt(x, left), "warn", 4e3);
+   back();
+   return;
+  }
+  if (x.quiz && x.quiz.length) {
+   S.stack.pop();
+   S.page = "eduItem";
+   S.arg = {
+    id: x.id
+   };
+   eduQuizGo();
+   return;
+  }
+  eduDone(false, true);
+ };
+ if (r.done) return after();
+ if (r.ehsOnly) {
+  toast("已看到最後（環安衛預覽，不記錄）", "ok", 3e3);
+  back();
+  return;
+ }
+ r.saving = true;
+ var bt = $("rdFin");
+ if (bt) {
+  bt.disabled = true;
+  bt.innerHTML = '<span class="spin"></span>送出中…';
+ }
+ api("eduRead", {
+  id: r.id,
+  lang: r.lang
+ }).then((function(o) {
+  r.saving = false;
+  r.done = true;
+  x.readDone = o.at || now16();
+  if (!x.course) {
+   if (!x.acked && x.needAck && !o.ehs && !o.dev) eduDec();
+   x.acked = true;
+   x.ackAt = o.ackAt || x.ackAt;
+  }
+  if (S.edu) S.edu.list.forEach((function(y) {
+   if (y.id === r.id && !y.course) y.acked = true;
+  }));
+  var end = $("rdEnd");
+  if (end) end.textContent = "已看完";
+  if (o.ehs || o.dev) {
+   toast(o.ehs ? "已看到最後（環安衛預覽，不記錄）" : "開發者模式不記錄", "ok", 3e3);
+   back();
+   return;
+  }
+  after();
+ })).catch((function(e) {
+  r.saving = false;
+  rdBar();
+  toast(esc(e.message), "err", 4e3);
+ }));
 }
 
 function rdSeen() {
@@ -2848,37 +2931,16 @@ function rdLoad() {
 
 function rdCheck() {
  var r = S.rd;
- if (!r || r.done || r.saving) return;
+ if (!r || r.done || r.atEnd) {
+  if (r && !r.done) rdBar();
+  return;
+ }
  rdBar();
  var end = $("rdEnd");
- if (!end || r.got < r.n || !r.moved) return;
+ if (!end || r.got < r.n) return;
  if (end.getBoundingClientRect().top > window.innerHeight) return;
- r.saving = true;
- api("eduRead", {
-  id: r.id,
-  lang: r.lang
- }).then((function(o) {
-  r.done = true;
-  r.saving = false;
-  var x = S.eduItem;
-  if (x) {
-   x.readDone = o.at || now16();
-   if (!x.course) {
-    if (!x.acked && x.needAck && !o.ehs && !o.dev) eduDec();
-    x.acked = true;
-    x.ackAt = o.ackAt || x.ackAt;
-   }
-  }
-  if (S.edu) S.edu.list.forEach((function(y) {
-   if (y.id === r.id && !y.course) y.acked = true;
-  }));
-  end.textContent = "已看完";
-  toast(o.ehs ? "已看到最後（環安衛預覽，不記錄）" : x && x.course ? "已看完，可以回去作答／按完成" : "已看完，已記錄閱讀", "ok", 3500);
-  rdBar();
- })).catch((function(e) {
-  r.saving = false;
-  toast(esc(e.message), "err", 4e3);
- }));
+ r.atEnd = true;
+ rdBar();
 }
 
 function now16() {
@@ -2993,7 +3055,7 @@ function eduAck() {
  }));
 }
 
-function eduDone(dry) {
+function eduDone(dry, quick) {
  var x = S.eduItem, q = S.eq || {
   ans: []
  }, sig = S.me.signature;
@@ -3032,7 +3094,7 @@ function eduDone(dry) {
   go("sign");
  }, "" ] ]);
  if (S.dev) return devBlock("教育訓練完成簽到");
- dlg("<b>完成這堂教育訓練？</b><p>" + esc(x.title) + (x.hours ? "（" + eduDur(x.hours) + "）" : "") + '</p><img class="sigprev" src="' + esc(sig.image) + '" alt="我的簽名"><p class="sm">會用您的簽名寫進教育訓練簽到表。</p>', [ [ "確認完成", function() {
+ var send = function() {
   busyOn("送出中…");
   api("eduDone", {
    id: x.id,
@@ -3071,14 +3133,17 @@ function eduDone(dry) {
     };
     render();
    } else {
-    toast("已完成並簽到，謝謝", "ok", 3500);
-    render();
+    toast("已完成，簽名已帶入簽到表，謝謝", "ok", 3500);
+    if (S.page === "eduRead") back(); else render();
    }
   })).catch((function(e) {
    busyOff();
+   if (S.page === "eduRead") rdBar();
    toast(esc(e.message), "err", 4500);
   }));
- }, "" ] ]);
+ };
+ if (quick) return send();
+ dlg("<b>完成這堂教育訓練？</b><p>" + esc(x.title) + (x.hours ? "（" + eduDur(x.hours) + "）" : "") + '</p><img class="sigprev" src="' + esc(sig.image) + '" alt="我的簽名"><p class="sm">會用您的簽名寫進教育訓練簽到表。</p>', [ [ "確認完成", send, "" ] ]);
 }
 
 var EDU_TOPICS = [ "一般安全衛生教育訓練", "危害辨識教育訓練", "呼吸防護教育訓練", "安全防災教育訓練", "環安衛教育訓練", "堆高機回訓", "新進人員教育訓練" ];
