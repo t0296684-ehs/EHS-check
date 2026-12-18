@@ -1455,7 +1455,7 @@ function cnHSign() {
   return '<div class="cnwk"><span>' + esc(w.name) + "</span>" + (w.signed ? pill("ok", "check", "已簽") : pill("warn", "", "未簽")) + "</div>";
  })).join("") + "</div>" + (d.permits.length ? '<div class="sec">特殊作業許可</div>' + cnPmList(d.permits, false) : "");
  if (d.handlerSigned) {
-  h = cnStCard("ok", "承辦人員已簽名（" + d.handlerSignedBy + "）", d.status === "待審核" ? "已提交，環安衛審核中。這個畫面可以關閉。" : d.canSubmit ? "可以提交審核了。" : "") + h;
+  h = cnStCard("ok", "承辦人員已簽名（" + d.handlerSignedBy + "）", d.status === "待審核" ? "已提交，環安衛審核中。這個畫面可以關閉。" : d.canSubmit ? "可以提交審核了。" : "") + cnSiteHtml(d, true) + h;
   if (d.status === "施工人員簽名中" && !d.canSubmit) h += cnStCard(left.length && d.supSigned && !(d.pmMissing && d.pmMissing.length) ? "info" : "warn", "還不能送審", !d.supSigned ? "施工負責人還沒簽名。" : d.pmMissing && d.pmMissing.length ? "廠商還沒申請「" + esc(d.pmMissing.join("、")) + "」作業許可，請施工負責人在案件頁申請。" : left.length ? esc("施工人員還有 " + left.length + " 位沒簽：" + left.map((function(w) {
    return w.name;
   })).join("、") + "。全部簽完系統會自動送環安衛審核，您不用再按。") : "");
@@ -1771,11 +1771,11 @@ function cnCaseStaff(d) {
  if (d.canSign) bar('<button class="btn" id="cnBtn" onclick="cnHandlerSign()">' + ic("pen", 20, 2.4) + "簽名並提交審核</button>"); else if (d.canSubmit) bar('<button class="btn" id="cnBtn" onclick="cnSubmit()">' + ic("up", 20, 2.6) + "提交審核</button>"); else if (d.canReview) bar('<button class="btn ghost" onclick="cnReview(\'return\')">退回補件</button><button class="btn ghost" onclick="cnReview(\'reject\')">駁回</button><button class="btn" id="cnBtn" onclick="cnReview(\'approve\')">' + ic("check", 20, 3) + "核准</button>"); else if (d.canClose) bar('<button class="btn" id="cnBtn" onclick="cnCloseAsk()">' + ic("check", 20, 3) + "施工完成，結案</button>"); else bar("");
 }
 
-function cnSiteHtml(d) {
+function cnSiteHtml(d, ro) {
  if ([ "已核准", "已結案" ].indexOf(d.status) < 0) return "";
  var ms = d.meets || [], mt = d.meetToday, h = '<div class="sec">施工紀錄<small>每天開工前的工具箱會議，完成後自動記在這裡</small></div><div class="card">';
  if (d.closed) h += '<div class="box ok"><div class="r">' + ic("check", 20) + '<div class="bt"><b>施工完成，已結案</b><div class="m">' + esc(d.closed.at.slice(5) + "　" + d.closed.who) + "<br>" + esc(d.closed.note || "") + "</div></div></div></div>";
- if (d.canMeet) {
+ if (d.canMeet && !ro) {
   if (mt && mt.status === "進行中") h += '<button class="btn" onclick="go(\'meetRoom\',{id:' + jsq(mt.id) + '})">' + ic("helmet", 20, 2.4) + "回到今天的工具箱會議</button>"; else if (mt) h += '<div class="muted" style="margin-bottom:6px">' + ic("check", 16, 2.6) + " 今天的工具箱會議：" + esc(mt.status) + "</div>"; else h += '<button class="btn" onclick="meetStart(' + jsq(d.id) + ',this)">' + ic("helmet", 20, 2.4) + '開始今天的工具箱會議</button><div class="muted sm" style="margin:4px 0 8px">施工當天、開工前在現場開。施工人員掃 QR、看完簡報後簽名。</div>';
  }
  h += ms.length ? ms.map((function(m) {
@@ -1785,7 +1785,7 @@ function cnSiteHtml(d) {
   var meta = live && m.expect ? "主持 " + m.host + "・已簽 " + m.n + "／申請 " + m.expect + " 人" : "主持 " + m.host + (m.n ? "・出席 " + m.n + " 人" : "");
   var who = (m.names && m.names.length ? line("已簽：" + m.names.join("、")) : "") + (m.late && m.late.length ? line("補簽：" + m.late.join("、")) : "") + (m.reading && m.reading.length ? line("看簡報中：" + m.reading.join("、")) : "") + (live && m.missing && m.missing.length ? line("還沒簽：" + m.missing.join("、"), "color:var(--orange);font-weight:700") : "");
   var st = m.stale ? " " + pill("ng", "warn", "沒有完成") : m.pdf ? "" : " " + pill(live ? "warn" : "ok", "", m.status);
-  return '<div class="cnwk"><span><b>' + esc(m.date.slice(5).replace("-", "/") + " 工具箱會議") + "</b>" + st + line(meta) + who + "</span>" + '<span style="display:flex;gap:6px;flex-shrink:0;align-self:flex-start">' + (m.status === "紙本完成" ? "" : '<button class="btn ghost sm" onclick="go(\'meetRoom\',{id:' + jsq(m.id) + '})">' + ic("review", 16, 2.2) + "明細</button>") + (m.pdf ? '<button class="btn ghost sm" onclick="meetPdfOpen(' + jsq(m.id) + ')">' + ic("pdf", 16, 2.2) + "PDF</button>" : "") + "</span></div>";
+  return '<div class="cnwk"><span><b>' + esc(m.date.slice(5).replace("-", "/") + " 工具箱會議") + "</b>" + st + line(meta) + who + "</span>" + (ro ? "" : '<span style="display:flex;gap:6px;flex-shrink:0;align-self:flex-start">' + (m.status === "紙本完成" ? "" : '<button class="btn ghost sm" onclick="go(\'meetRoom\',{id:' + jsq(m.id) + '})">' + ic("review", 16, 2.2) + "明細</button>") + (m.pdf ? '<button class="btn ghost sm" onclick="meetPdfOpen(' + jsq(m.id) + ')">' + ic("pdf", 16, 2.2) + "PDF</button>" : "") + "</span>") + "</div>";
  })).join("") : '<div class="muted">還沒有工具箱會議紀錄</div>';
  return h + "</div>";
 }
