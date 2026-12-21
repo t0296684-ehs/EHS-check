@@ -1,4 +1,4 @@
-var PLAT_VER = "0.58.31";
+var PLAT_VER = "0.58.32";
 
 function platHeal() {
  if (!navigator.onLine) return;
@@ -4808,7 +4808,8 @@ function fileGo(kind) {
   from: "",
   to: "",
   dept: "",
-  form: ""
+  form: "",
+  mine: !fileBoss()
  };
  go("files", {});
 }
@@ -4820,7 +4821,13 @@ function fileForm(x) {
 function fileL() {
  var q = S.fq || {};
  return (S.fhist || []).filter((function(x) {
-  return (!q.dept || x.dept === q.dept) && (!q.form || fileForm(x) === q.form);
+  return (!q.mine || x.mine) && (!q.dept || x.dept === q.dept) && (!q.form || fileForm(x) === q.form);
+ }));
+}
+
+function fileBoss() {
+ return isEhs() || (S.me && S.me.depts || []).some((function(d) {
+  return d.mgr;
  }));
 }
 
@@ -4830,7 +4837,9 @@ PLAT_PAGES.files = function() {
   kind: "check",
   from: "",
   to: "",
-  dept: ""
+  dept: "",
+  form: "",
+  mine: !fileBoss()
  });
  S.fsel = S.fsel || {};
  var chips = '<div class="fchips">' + FILE_KINDS.map((function(k) {
@@ -4865,7 +4874,7 @@ PLAT_PAGES.files = function() {
   if (k && fnames.indexOf(k) < 0) fnames.push(k);
  }));
  fnames.sort();
- var h = chips + '<div class="card"><div class="muted">' + (q.kind === "mail" ? "要看哪幾個月（依寄出日期）" : "要看哪幾個月（依檢點月份）") + '</div><div class="mhq"><input type="month" class="field" id="fqF" min="' + fileMin() + '" max="' + cur + '" value="' + esc(q.from) + '"><span>到</span>' + '<input type="month" class="field" id="fqT" min="' + fileMin() + '" max="' + cur + '" value="' + esc(q.to) + '"><button class="btn ghost sm" onclick="fileQuery()">查詢</button></div>' + (fnames.length > 1 ? '<div class="mhq"><select class="field" id="fqM" onchange="S.fq.form=this.value;S.fsel={};render()"><option value="">全部表單（' + fnames.length + " 種）</option>" + fnames.map((function(d) {
+ var h = chips + '<div class="card"><div class="muted">' + (q.kind === "mail" ? "要看哪幾個月（依寄出日期）" : "要看哪幾個月（依檢點月份）") + '</div><div class="mhq"><input type="month" class="field" id="fqF" min="' + fileMin() + '" max="' + cur + '" value="' + esc(q.from) + '"><span>到</span>' + '<input type="month" class="field" id="fqT" min="' + fileMin() + '" max="' + cur + '" value="' + esc(q.to) + '"><button class="btn ghost sm" onclick="fileQuery()">查詢</button></div>' + (q.kind === "check" ? '<label class="ck" style="margin:0 0 8px;display:flex;gap:8px;align-items:center"><input type="checkbox" id="fqMine"' + (q.mine ? " checked" : "") + ' onchange="S.fq.mine=this.checked;S.fsel={};render()"><span>只看我負責的表</span></label>' : "") + (fnames.length > 1 ? '<div class="mhq"><select class="field" id="fqM" onchange="S.fq.form=this.value;S.fsel={};render()"><option value="">全部表單（' + fnames.length + " 種）</option>" + fnames.map((function(d) {
   return "<option" + (q.form === d ? " selected" : "") + ' value="' + esc(d) + '" data-raw="1">' + esc(d) + "</option>";
  })).join("") + "</select></div>" : "") + (depts.length > 1 ? '<div class="mhq"><select class="field" id="fqD" onchange="S.fq.dept=this.value;S.fsel={};render()"><option value="">全部單位（' + depts.length + " 課）</option>" + depts.map((function(d) {
   return "<option" + (q.dept === d ? " selected" : "") + ' value="' + esc(d) + '">' + esc(d) + "</option>";
