@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.58.28";
+var APP_VERSION = "0.58.29";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
@@ -555,7 +555,7 @@ function perfFlush() {
 
 var RC_ACT = [ "monthView", "packages", "tracks", "eduList", "eduStats", "team", "nextList", "envMe", "envMonth", "consCases", "chemList", "patrolInfo", "bcPeople", "bcList", "exportOpts", "supportMine" ];
 
-var RC_KEEP = RC_ACT.concat([ "exportPeople", "me", "overview", "bootstrap", "ping", "clientLog", "perfLog", "vendorInfo", "photoGet", "eduFile", "getPdf", "exportPdf", "dayView", "devLogs", "meetHome", "meetState", "meetDeck", "meetList", "meetPdf", "meetThumb", "meetChecks", "meetOpen", "meetPagesPub", "consHome", "consDetail", "consVendors", "consPubForm", "consPubCase", "consPubWorkerOpen", "consPubHandlerOpen", "consFile", "consDemo", "supportPic", "supportAll", "xeMine", "xeAll", "xeTicket" ]);
+var RC_KEEP = RC_ACT.concat([ "exportPeople", "me", "overview", "bootstrap", "ping", "clientLog", "perfLog", "vendorInfo", "photoGet", "eduFile", "getPdf", "exportPdf", "dayView", "devLogs", "meetHome", "meetState", "meetDeck", "meetList", "meetPdf", "meetThumb", "mailFile", "meetChecks", "meetOpen", "meetPagesPub", "consHome", "consDetail", "consVendors", "consPubForm", "consPubCase", "consPubWorkerOpen", "consPubHandlerOpen", "consFile", "consDemo", "supportPic", "supportAll", "xeMine", "xeAll", "xeTicket" ]);
 
 var RC = null, RC_FRESH = 2e4, RC_MAX = 40, RC_LS = "chk.rc";
 
@@ -4029,7 +4029,7 @@ function appInit() {
    history.replaceState(null, "", location.pathname + location.search);
   } catch (e) {}
  }
- var deep = new URLSearchParams(location.search).get("r");
+ var deep = new URLSearchParams(location.search).get("r"), deepF = new URLSearchParams(location.search).get("f");
  authRestore().then((function() {
   S.me = lsGet(LS.ME, null);
   if (S.me) S.me = normMe(S.me);
@@ -4053,6 +4053,12 @@ function appInit() {
    setTimeout((function() {
     if (cx) classSignAsk(cg, cx.topic); else toast("這堂課您已經簽到過，或名單上沒有您（請找講師）", "", 4e3);
    }), 300);
+  }
+  if (deepF && S.me && typeof mailFileOpen === "function") {
+   try {
+    history.replaceState(null, "", location.pathname);
+   } catch (e) {}
+   mailFileOpen(deepF);
   }
   if (deep && S.me) {
    return apiR("packages", {}).then((function(list) {

@@ -1,4 +1,4 @@
-var PLAT_VER = "0.58.28";
+var PLAT_VER = "0.58.29";
 
 function platHeal() {
  if (!navigator.onLine) return;
@@ -4784,6 +4784,34 @@ function meetPdfOpen(id) {
  })).catch((function(e) {
   if (w) w.close();
   toast(esc(e.message), "err", 4e3);
+ }));
+}
+
+function mailFileOpen(id) {
+ api("mailFile", {
+  id,
+  meta: 1
+ }).then((function(r) {
+  var kb = Math.max(1, Math.round((r.size || 0) / 1024)), sz = kb >= 1024 ? (kb / 1024).toFixed(1) + " MB" : kb + " KB";
+  dlg('<div class="dmsg"><b data-raw>' + esc(r.name) + "</b><br>" + esc(sz) + "</div>", [ [ "開啟 PDF", function() {
+   var w = window.open("", "_blank");
+   toast("PDF 下載中…");
+   api("mailFile", {
+    id
+   }).then((function(x) {
+    var bin = atob(x.data), u = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    var url = URL.createObjectURL(new Blob([ u ], {
+     type: "application/pdf"
+    }));
+    if (w) w.location = url; else location.href = url;
+   })).catch((function(e) {
+    if (w) w.close();
+    toast(esc(e.message), "err", 4e3);
+   }));
+  } ] ]);
+ })).catch((function(e) {
+  infoDlg(e.message);
  }));
 }
 
