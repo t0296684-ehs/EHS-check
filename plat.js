@@ -1,4 +1,4 @@
-var PLAT_VER = "0.58.27";
+var PLAT_VER = "0.58.28";
 
 function platHeal() {
  if (!navigator.onLine) return;
@@ -2634,6 +2634,9 @@ PLAT_PAGES.edu = function() {
  }
  var h = "";
  if (isEhs()) h += '<div class="btns"><button class="btn" onclick="S.ep=null;go(\'eduPost\')">' + ic("plus", 18, 2.4) + '發布教育訓練／文宣</button><button class="btn ghost" onclick="S.es=null;go(\'eduStats\')">' + ic("review", 18, 2.4) + "閱讀紀錄</button></div>" + '<button class="btn line" style="margin-top:10px" onclick="S.cn=null;go(\'classNew\')">' + ic("users", 18, 2.4) + "開實體課（勾選同仁，App 簽到、自動登記時數）</button>" + '<button class="btn line" style="margin-top:10px" onclick="go(\'meetNew\')">' + ic("helmet", 18, 2.4) + "新進人員教育訓練（現場掃碼簽到）</button>" + edDraftHtml();
+ if (isEhs() || (S.me.depts || []).some((function(d) {
+  return d.mgr;
+ }))) h += '<button class="btn line" style="margin-top:10px" onclick="meetHistGo(\'train\')">' + ic("pdf", 18, 2.4) + "簽到紀錄（預覽、勾選下載 PDF）</button>";
  h += '<button class="btn line" style="margin:10px 0 4px" onclick="S.eh=null;go(\'eduHours\')">' + ic("clock", 18, 2.4) + (isEhs() || (S.me.depts || []).some((function(d) {
   return d.mgr;
  })) ? "訓練時數（近三年）" : "我的訓練時數（近三年）") + "</button>";
@@ -4002,7 +4005,7 @@ PLAT_PAGES.meet = function() {
   if (c.todayStatus === "已完成" || c.todayStatus === "紙本完成") act = '<div class="right">' + meetStatusPill(c.todayStatus) + "</div>"; else if (c.todayStatus === "進行中") act = ""; else if (!c.ok) act = '<div class="muted" style="margin-top:6px">' + ic("warn", 16) + " 目前是「" + esc(c.status) + "」，核准後才能開工、開會</div>"; else act = '<div class="btns r12" style="margin-top:10px"><button class="btn ghost" onclick="meetPaper(' + jsq(c.id) + "," + jsq(c.vendor) + ')">已完成紙本簽署</button>' + '<button class="btn" onclick="meetStart(' + jsq(c.id) + ',this)">' + ic("check", 18, 2.6) + "開始工具箱會議</button></div>";
   return '<div class="card"><div class="fh"><b>' + esc(c.vendor) + '</b><span class="muted" style="margin-left:6px">' + esc(c.id) + '</span></div><div class="muted">' + meta + "</div>" + act + "</div>";
  })).join("");
- h += '<div class="btns" style="margin-top:12px"><button class="btn ghost" onclick="go(\'meetTemp\')">' + ic("plus", 18, 2.4) + "臨時工具箱會議</button>" + "<button class=\"btn ghost\" onclick=\"S.mhist=null;go('meetHist',{kind:'toolbox'})\">" + ic("review", 18, 2.4) + "會議紀錄</button></div>";
+ h += '<div class="btns" style="margin-top:12px"><button class="btn ghost" onclick="go(\'meetTemp\')">' + ic("plus", 18, 2.4) + "臨時工具箱會議</button>" + '<button class="btn ghost" onclick="meetHistGo(\'toolbox\')">' + ic("review", 18, 2.4) + "會議紀錄</button></div>";
  var past = tbl.filter((function(x) {
   return x.status !== "進行中";
  }));
@@ -4111,7 +4114,7 @@ PLAT_PAGES.meetNew = function() {
  var top = liveN.length ? '<div class="sec">進行中<small>點一下回到 QR Code 與簽到名單</small></div><div class="list">' + liveN.map((function(x) {
   return '<button class="li" onclick="go(\'meetRoom\',{id:' + jsq(x.id) + '})"><span class="mn"><span class="nm">' + esc(x.topic) + '</span><span class="mt">' + esc(md(x.date) + " " + x.start + "～" + x.end + "・已簽 " + x.signed + " 人、完成 " + x.finished + " 人") + "</span></span>" + pill("warn", "clock", "回到會議") + "</button>";
  })).join("") + "</div>" : "";
- top += '<button class="btn ghost" style="margin:6px 0 4px" onclick="S.mhist=null;go(\'meetHist\',{kind:\'newhire\'})">' + ic("review", 18, 2.4) + "新進人員簽到紀錄</button>";
+ top += '<button class="btn ghost" style="margin:6px 0 4px" onclick="meetHistGo(\'train\')">' + ic("review", 18, 2.4) + "教育訓練簽到紀錄（預覽、下載 PDF）</button>";
  var h = top + '<div class="sec">開新的一堂課</div><div class="lead">新人用手機掃 QR Code：先看完簡報，再簽名，就完成簽到。課程結束按「完成會議」，系統產生 P-05-01-A 內訓簽到表，寄給環安衛並存 NAS。</div>' + '<label class="nl req" for="mnT">課程名稱</label><input class="field" id="mnT" maxlength="40" value="新進人員一般安全衛生教育訓練">' + '<label class="nl req" for="mnD">上課日期</label><input class="field" id="mnD" type="date" max="' + t + '" value="' + t + '">' + '<div class="mr2"><div><label class="nl req" for="mnS">開始</label><input class="field" id="mnS" type="time" value="13:00"></div>' + '<div><label class="nl req" for="mnE">結束</label><input class="field" id="mnE" type="time" value="16:00"></div></div>' + '<div class="muted">一般安全衛生教育訓練新僱勞工至少 3 小時。</div>' + '<label class="nl" for="mnP">地點</label><input class="field" id="mnP" maxlength="30" value="會議室"><div id="mnErr"></div>';
  $("app").innerHTML = h;
  bar('<button class="btn" id="mnBtn" onclick="meetNewGo()">' + ic("check", 22, 2.6) + "開始，顯示 QR Code</button>");
@@ -4567,26 +4570,203 @@ function meetFinishGo() {
  }));
 }
 
+function meetHistGo(kind) {
+ S.mhist = null;
+ S.mhq = null;
+ S.msel = {};
+ go("meetHist", {
+  kind
+ });
+}
+
+function meetHistL() {
+ var k = S.arg.kind;
+ return (S.mhist || []).filter((function(x) {
+  return !k || (k === "train" ? x.kind !== "toolbox" : x.kind === k);
+ }));
+}
+
+function meetHistTitle() {
+ return S.arg.kind === "train" ? "教育訓練簽到紀錄" : S.arg.kind === "newhire" ? "新進人員簽到紀錄" : "會議紀錄";
+}
+
+function meetHistName(x) {
+ return x.kind === "toolbox" ? (x.vendor || "") + " " + (x.caseId || "臨時") : x.topic || MEET_KIND_NAME[x.kind];
+}
+
 PLAT_PAGES.meetHist = function() {
- setTitle("會議紀錄");
+ setTitle(meetHistTitle());
+ var q = S.mhq || (S.mhq = {
+  from: "",
+  to: ""
+ });
+ S.msel = S.msel || {};
  if (!S.mhist) {
   $("app").innerHTML = loading("讀取紀錄…");
-  api("meetList", {}).then((function(r) {
+  api("meetList", {
+   from: q.from,
+   to: q.to
+  }).then((function(r) {
    S.mhist = r.list;
+   S.mhMore = !!r.more;
    if (S.page === "meetHist") render();
   })).catch((function(e) {
    $("app").innerHTML = errBox("讀不到紀錄", e.message);
   }));
   return;
  }
- var L = S.mhist.filter((function(x) {
-  return !S.arg.kind || x.kind === S.arg.kind;
+ var L = meetHistL(), n = L.filter((function(x) {
+  return x.pdf;
+ })).length, cur = today().slice(0, 7);
+ var h = '<div class="card"><div class="muted">要看哪幾個月（依上課／會議日期）</div><div class="mhq"><input type="month" class="field" id="mhF" max="' + cur + '" value="' + esc(q.from) + '"><span>到</span>' + '<input type="month" class="field" id="mhT" max="' + cur + '" value="' + esc(q.to) + '"><button class="btn ghost sm" onclick="mhQuery()">查詢</button></div>' + '<div class="mt">' + (q.from ? esc(ymLabel(q.from) + (q.to && q.to !== q.from ? "～" + ymLabel(q.to) : "")) + "・" + L.length + ' 場 <button class="btn ghost sm" onclick="mhQuery(1)">回到最近 90 天</button>' : "目前顯示最近 90 天・" + L.length + " 場") + "</div>" + (S.mhMore ? '<div class="mt" style="color:#B45309">場次太多只列出最近 300 場，請把月份範圍縮小</div>' : "") + "</div>";
+ if (n) h += '<div class="sec"><span class="sl">點一下看預覽；勾選後可一次下載</span><button class="btn ghost sm" onclick="mhAll()">全選／全不選</button></div>';
+ h += L.length ? '<div class="list">' + L.map((function(x) {
+  var on = !!S.msel[x.id];
+  return '<div class="li' + (on ? " sel" : "") + '" id="mh_' + esc(x.id) + '">' + (x.pdf ? '<input type="checkbox" class="mhck" aria-label="選取這份 PDF"' + (on ? " checked" : "") + ' onchange="mhPick(' + jsq(x.id) + ',this.checked)">' : '<span class="mhck"></span>') + '<span class="mn"' + (x.pdf ? ' style="cursor:pointer" onclick="go(\'meetPv\',{id:' + jsq(x.id) + '})"' : "") + '><span class="mt">' + esc(md(x.date) + "・" + MEET_KIND_NAME[x.kind] + "・主持 " + x.host) + '</span><span class="nm">' + esc(meetHistName(x)) + "</span>" + '<span class="mhst">' + (x.stale ? pill("ng", "warn", "沒有完成") : meetStatusPill(x.status)) + (x.finished ? '<span class="mt">' + esc(x.finished + " 人完成") + "</span>" : "") + "</span></span>" + (x.pdf ? '<button class="btn ghost sm" onclick="go(\'meetPv\',{id:' + jsq(x.id) + '})">' + ic("pdf", 16, 2.2) + "預覽</button>" : x.status === "已完成" || x.status === "進行中" ? '<button class="btn ghost sm" onclick="go(\'meetRoom\',{id:' + jsq(x.id) + '})">' + (x.status === "進行中" && !x.stale ? "回到會議" : "明細") + "</button>" : "") + "</div>";
+ })).join("") + "</div>" : '<div class="empty">' + (q.from ? "這段期間沒有紀錄" : "最近 90 天沒有紀錄") + "</div>";
+ $("app").innerHTML = h + '<div class="muted upnote">PDF 也會存到 NAS 職安資料夾（工具箱會議：承攬管理\\備查資料\\工具箱會議；教育訓練：歷年教育訓練資料）。</div>';
+ mhBar();
+};
+
+function mhQuery(reset) {
+ var f = reset ? "" : ($("mhF") || {}).value || "", t = reset ? "" : ($("mhT") || {}).value || "";
+ if (!reset && !f && !t) return toast("請先選月份", "err");
+ if (!f) f = t;
+ if (!t) t = f;
+ if (f > t) {
+  var x = f;
+  f = t;
+  t = x;
+ }
+ S.mhq = {
+  from: f,
+  to: t
+ };
+ S.mhist = null;
+ S.msel = {};
+ render();
+}
+
+function mhSelIds() {
+ return meetHistL().filter((function(x) {
+  return x.pdf && S.msel[x.id];
+ })).map((function(x) {
+  return x.id;
  }));
- if (S.arg.kind === "newhire") setTitle("新進人員簽到紀錄");
- var h = L.length ? '<div class="list">' + L.map((function(x) {
-  return '<div class="li"><span class="mn"><span class="mt">' + esc(md(x.date) + "・" + MEET_KIND_NAME[x.kind] + "・主持 " + x.host) + '</span><span class="nm">' + esc(x.kind === "newhire" ? x.topic : x.vendor + " " + (x.caseId || "臨時")) + "</span>" + '<span class="mt">' + esc(x.finished ? x.finished + " 人完成" : "") + "</span></span>" + (x.stale ? pill("ng", "warn", "沒有完成") : meetStatusPill(x.status)) + (x.status === "已完成" || x.status === "進行中" ? '<button class="btn ghost sm" onclick="go(\'meetRoom\',{id:' + jsq(x.id) + '})">' + (x.status === "進行中" && !x.stale ? "回到會議" : "明細") + "</button>" : "") + (x.pdf ? '<button class="btn ghost sm" onclick="meetPdfOpen(' + jsq(x.id) + ')">' + ic("pdf", 16, 2.2) + "PDF</button>" : "") + "</div>";
- })).join("") + "</div>" : '<div class="empty">最近 90 天沒有會議紀錄</div>';
- $("app").innerHTML = h + '<div class="muted upnote">PDF 也會存到 NAS 職安資料夾（工具箱會議：承攬管理\\備查資料\\工具箱會議；新進人員：歷年教育訓練資料）。</div>';
+}
+
+function mhBar() {
+ if (S.page !== "meetHist") return;
+ var n = mhSelIds().length;
+ bar(n ? '<button class="btn ghost" onclick="S.msel={};render()">取消勾選</button><button class="btn" onclick="mhDl(mhSelIds())">' + ic("pdf", 22, 2.8) + "下載勾選的 " + n + " 份</button>" : "");
+}
+
+function mhPick(id, on) {
+ if (on) S.msel[id] = 1; else delete S.msel[id];
+ var r = $("mh_" + id);
+ if (r) r.classList.toggle("sel", !!on);
+ mhBar();
+}
+
+function mhAll() {
+ var L = meetHistL().filter((function(x) {
+  return x.pdf;
+ })), all = L.every((function(x) {
+  return S.msel[x.id];
+ }));
+ L.forEach((function(x) {
+  if (all) delete S.msel[x.id]; else S.msel[x.id] = 1;
+ }));
+ render();
+}
+
+function mhDl(ids) {
+ if (!ids.length) return;
+ var files = [], seen = {}, i = 0;
+ busyOn("下載 PDF 中…", "共 " + ids.length + " 份");
+ var step = function() {
+  if (i >= ids.length) return Promise.resolve();
+  var id = ids[i++], t = $("busy") && $("busy").querySelector("b");
+  if (t) t.textContent = "下載 PDF 中…（" + i + "/" + ids.length + "）";
+  return api("meetPdf", {
+   id
+  }).then((function(r) {
+   var nm = r.name || id + ".pdf", k = nm.toLowerCase();
+   if (seen[k]) {
+    seen[k]++;
+    nm = nm.replace(/(\.pdf)?$/i, "(" + seen[k] + ").pdf");
+   } else seen[k] = 1;
+   files.push({
+    name: nm,
+    bytes: b64bytes(r.data)
+   });
+   return step();
+  }));
+ };
+ step().then((function() {
+  busyOff();
+  var one = files.length === 1;
+  saveFile(one ? new Blob([ files[0].bytes ], {
+   type: "application/pdf"
+  }) : mkZip(files), one ? files[0].name : meetHistTitle() + "_" + today().replace(/-/g, "") + "_" + files.length + "份.zip");
+  toast("已下載 " + files.length + " 份" + (one ? "" : "（打包成 zip）"), "ok", 4e3);
+ })).catch((function(e) {
+  busyOff();
+  toast(esc(e.message), "err", 5e3);
+ }));
+}
+
+PLAT_PAGES.meetPv = function() {
+ var L = meetHistL().filter((function(x) {
+  return x.pdf;
+ })), id = S.arg.id, i = -1;
+ L.forEach((function(x, k) {
+  if (x.id === id) i = k;
+ }));
+ var x = L[i];
+ setTitle("PDF 預覽");
+ if (!x) {
+  $("app").innerHTML = '<div class="empty">找不到這份紀錄</div>';
+  return;
+ }
+ S.mthumb = S.mthumb || {};
+ var nav = function(k, label, icn) {
+  return L[k] ? '<button class="btn ghost sm" onclick="go(\'meetPv\',{id:' + jsq(L[k].id) + '},true)">' + label + "</button>" : "<span></span>";
+ };
+ $("app").innerHTML = '<div class="card"><div class="mt">' + esc(md(x.date) + "・" + MEET_KIND_NAME[x.kind] + "・主持 " + x.host + (x.finished ? "・" + x.finished + " 人完成" : "")) + "</div>" + '<div class="nm" style="font-size:17px;font-weight:700">' + esc(meetHistName(x)) + '</div><div class="mt" id="mpvInfo" data-raw="1"></div>' + '<button class="btn ghost sm" style="margin-top:6px" onclick="go(\'meetRoom\',{id:' + jsq(id) + '})">簽到明細</button></div>' + '<div class="mpvnav">' + nav(i - 1, "‹ 上一份") + '<span class="mt">' + (i + 1) + " / " + L.length + "</span>" + nav(i + 1, "下一份 ›") + "</div>" + '<div class="mpv" id="mpvImg" onclick="meetPdfOpen(' + jsq(id) + ')">' + loading("讀取預覽…") + "</div>" + '<label class="ck" style="margin-top:8px"><input type="checkbox"' + (S.msel && S.msel[id] ? " checked" : "") + ' onchange="S.msel=S.msel||{};if(this.checked)S.msel[' + jsq(id) + "]=1;else delete S.msel[" + jsq(id) + ']"><span>勾選這份（回列表一起下載）</span></label>';
+ bar('<button class="btn ghost" onclick="meetPdfOpen(' + jsq(id) + ')">' + ic("pdf", 20, 2.2) + '開啟完整 PDF</button><button class="btn" onclick="mhDl([' + jsq(id) + '])">下載這份</button>');
+ var paint = function(r) {
+  if (S.page !== "meetPv" || S.arg.id !== id) return;
+  var e = $("mpvImg"), inf = $("mpvInfo");
+  if (inf && r.size) inf.textContent = (r.name || "") + "・" + Math.max(1, Math.round(r.size / 1024)) + " KB";
+  if (!e) return;
+  e.innerHTML = r.img ? '<img alt="PDF 第一頁預覽" src="data:' + esc(r.type || "image/png") + ";base64," + r.img + '"><div class="mt">' + (r.small ? "預覽圖較小，" : "") + "這是第一頁；點一下開啟完整 PDF</div>" : '<div class="empty">雲端還在產生這份的預覽圖，請按下面「開啟完整 PDF」看</div>';
+ };
+ var pre = function(k) {
+  var y = L[k];
+  if (y && !S.mthumb[y.id]) api("meetThumb", {
+   id: y.id
+  }, {
+   quiet: true
+  }).then((function(r) {
+   S.mthumb[y.id] = r;
+  })).catch((function() {}));
+ };
+ if (S.mthumb[id]) {
+  paint(S.mthumb[id]);
+  pre(i + 1);
+  return;
+ }
+ api("meetThumb", {
+  id
+ }).then((function(r) {
+  if (!r.none) S.mthumb[id] = r;
+  paint(r);
+  pre(i + 1);
+ })).catch((function(e) {
+  var el = $("mpvImg");
+  if (el && S.arg.id === id) el.innerHTML = '<div class="empty">' + esc(e.message) + "</div>";
+ }));
 };
 
 function meetPdfOpen(id) {
