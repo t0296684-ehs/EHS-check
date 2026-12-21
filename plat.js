@@ -1,4 +1,4 @@
-var PLAT_VER = "0.58.29";
+var PLAT_VER = "0.58.30";
 
 function platHeal() {
  if (!navigator.onLine) return;
@@ -78,6 +78,13 @@ var MODS = [ {
  page: "patrol",
  color: "#9A3A06",
  hide: true
+}, {
+ key: "files",
+ name: "檔案查詢",
+ icon: "pdf",
+ page: "files",
+ color: "#475569",
+ hide: true
 } ];
 
 function plat() {
@@ -85,6 +92,9 @@ function plat() {
 }
 
 function modOn(k) {
+ if (k === "files") return !!(S.me && (isEhs() || (S.me.depts || []).some((function(d) {
+  return d.mgr;
+ }))));
  var p = plat();
  return p && p.mods ? !!p.mods[k] : k === "check" || k === "edu";
 }
@@ -112,6 +122,7 @@ function goMenu() {
 
 function goMod(k) {
  if (!modOn(k)) return permAsk(k);
+ if (k === "files") return fileGo("check");
  go(modOf(k).page);
 }
 
@@ -291,6 +302,7 @@ PLAT_PAGES.menu = function() {
   cons: p.consTodo ? p.consTodo + " 件等您處理" : "給廠商的申請連結・我承辦的案件",
   edu: p.eduReady ? p.eduReady + " 堂全員完成・待您確認匯入 NAS" : p.eduUnread ? (p.eduTodo || [])[0] && (!window.I18N || I18N.lang() === "zh") ? p.eduTodo[0].title + (p.eduUnread > 1 ? "・共 " + p.eduUnread + " 則" : "") : p.eduUnread + " 則待完成" : "教育訓練與衛教文宣",
   chem: "查作業現場的化學品與危害",
+  files: "作業檢點、教育訓練、工具箱會議 PDF・預覽、勾選下載",
   patrol: p.patrolN ? "本月已巡視 " + p.patrolN + " 次" : "本月還沒巡視（EF-00-012-B）"
  };
  var tc = window.todoCount ? todoCount() : 0;
@@ -4786,6 +4798,235 @@ function meetPdfOpen(id) {
   toast(esc(e.message), "err", 4e3);
  }));
 }
+
+var FILE_KINDS = [ [ "check", "作業檢點紀錄" ], [ "train", "教育訓練簽到" ], [ "toolbox", "工具箱會議" ], [ "mail", "寄給我的大檔案" ] ];
+
+function fileGo(kind) {
+ if (kind === "train" || kind === "toolbox") return meetHistGo(kind);
+ S.fhist = null;
+ S.fsel = {};
+ S.fq = {
+  kind: kind || "check",
+  from: "",
+  to: "",
+  dept: ""
+ };
+ go("files", {});
+}
+
+function fileL() {
+ var q = S.fq || {};
+ return (S.fhist || []).filter((function(x) {
+  return !q.dept || x.dept === q.dept;
+ }));
+}
+
+PLAT_PAGES.files = function() {
+ setTitle("檔案查詢");
+ var q = S.fq || (S.fq = {
+  kind: "check",
+  from: "",
+  to: "",
+  dept: ""
+ });
+ S.fsel = S.fsel || {};
+ var chips = '<div class="fchips">' + FILE_KINDS.map((function(k) {
+  return '<button class="btn ' + (q.kind === k[0] ? "" : "ghost ") + 'sm" onclick="fileGo(' + jsq(k[0]) + ')">' + esc(k[1]) + "</button>";
+ })).join("") + "</div>";
+ if (!S.fhist) {
+  $("app").innerHTML = chips + loading("讀取檔案…");
+  api("fileFind", {
+   kind: q.kind,
+   from: q.from,
+   to: q.to
+  }).then((function(r) {
+   S.fhist = r.list;
+   S.fMore = !!r.more;
+   S.fq.rf = r.from;
+   S.fq.rt = r.to;
+   if (S.page === "files") render();
+  })).catch((function(e) {
+   $("app").innerHTML = chips + errBox("讀不到檔案", e.message);
+  }));
+  return;
+ }
+ var all = S.fhist, L = fileL(), cur = today().slice(0, 7);
+ var depts = [];
+ all.forEach((function(x) {
+  if (x.dept && depts.indexOf(x.dept) < 0) depts.push(x.dept);
+ }));
+ depts.sort();
+ var h = chips + '<div class="card"><div class="muted">' + (q.kind === "mail" ? "要看哪幾個月（依寄出日期）" : "要看哪幾個月（依檢點月份）") + '</div><div class="mhq"><input type="month" class="field" id="fqF" max="' + cur + '" value="' + esc(q.from) + '"><span>到</span>' + '<input type="month" class="field" id="fqT" max="' + cur + '" value="' + esc(q.to) + '"><button class="btn ghost sm" onclick="fileQuery()">查詢</button></div>' + (depts.length > 1 ? '<div class="mhq"><select class="field" id="fqD" onchange="S.fq.dept=this.value;S.fsel={};render()"><option value="">全部單位（' + depts.length + " 課）</option>" + depts.map((function(d) {
+  return "<option" + (q.dept === d ? " selected" : "") + ' value="' + esc(d) + '">' + esc(d) + "</option>";
+ })).join("") + "</select></div>" : "") + '<div class="mt">' + esc(ymLabel(q.rf) + (q.rt !== q.rf ? "～" + ymLabel(q.rt) : "")) + "・" + L.length + " 份" + (q.from ? ' <button class="btn ghost sm" onclick="fileQuery(1)">回到最近 3 個月</button>' : "") + "</div>" + (S.fMore ? '<div class="mt" style="color:#B45309">檔案太多只列出前 400 份，請把月份範圍縮小</div>' : "") + "</div>";
+ if (L.length) h += '<div class="sec"><span class="sl">點一下看預覽；勾選後可一次下載</span><button class="btn ghost sm" onclick="fileAll()">全選／全不選</button></div>';
+ var last = "";
+ h += L.length ? '<div class="list">' + L.map((function(x) {
+  var on = !!S.fsel[x.id], grp = x.period ? ymLabel(x.period) + "・" + x.dept : "", g = "";
+  if (grp && grp !== last) {
+   last = grp;
+   g = '<div class="li fgrp"><b>' + esc(grp) + "</b></div>";
+  }
+  return g + '<div class="li' + (on ? " sel" : "") + '" id="fh_' + esc(x.id) + '"><input type="checkbox" class="mhck" aria-label="選取這份 PDF"' + (on ? " checked" : "") + ' onchange="filePick(' + jsq(x.id) + ',this.checked)">' + '<span class="mn" style="cursor:pointer" onclick="go(\'filePv\',{id:' + jsq(x.id) + '})"><span class="nm" data-raw="1">' + esc(x.name.replace(/\.pdf$/i, "")) + '</span><span class="mt">' + esc(x.whole ? "整份（單位負責人簽核）" : x.date ? md(x.date) + "・" + Math.max(1, Math.round(x.size / 1024)) + " KB" : "分表") + "</span></span>" + '<button class="btn ghost sm" onclick="go(\'filePv\',{id:' + jsq(x.id) + '})">' + ic("pdf", 16, 2.2) + "預覽</button></div>";
+ })).join("") + "</div>" : '<div class="empty">這段期間沒有檔案</div>';
+ $("app").innerHTML = h + (q.kind === "check" ? '<div class="muted upnote">已歸檔的 PDF 也存在 NAS 職安\\16項計畫\\02_機械設備或器具之管理\\作業檢點表\\檢點紀錄。</div>' : "");
+ fileBar();
+};
+
+function fileQuery(reset) {
+ var f = reset ? "" : ($("fqF") || {}).value || "", t = reset ? "" : ($("fqT") || {}).value || "";
+ if (!reset && !f && !t) return toast("請先選月份", "err");
+ if (!f) f = t;
+ if (!t) t = f;
+ if (f > t) {
+  var x = f;
+  f = t;
+  t = x;
+ }
+ S.fq.from = f;
+ S.fq.to = t;
+ S.fhist = null;
+ S.fsel = {};
+ render();
+}
+
+function fileSelIds() {
+ return fileL().filter((function(x) {
+  return S.fsel[x.id];
+ })).map((function(x) {
+  return x.id;
+ }));
+}
+
+function fileBar() {
+ if (S.page !== "files") return;
+ var n = fileSelIds().length;
+ bar(n ? '<button class="btn ghost" onclick="S.fsel={};render()">取消勾選</button><button class="btn" onclick="fileDl(fileSelIds())">' + ic("pdf", 22, 2.8) + "下載勾選的 " + n + " 份</button>" : "");
+}
+
+function filePick(id, on) {
+ if (on) S.fsel[id] = 1; else delete S.fsel[id];
+ var r = $("fh_" + id);
+ if (r) r.classList.toggle("sel", !!on);
+ fileBar();
+}
+
+function fileAll() {
+ var L = fileL(), all = L.every((function(x) {
+  return S.fsel[x.id];
+ }));
+ L.forEach((function(x) {
+  if (all) delete S.fsel[x.id]; else S.fsel[x.id] = 1;
+ }));
+ render();
+}
+
+function fileDl(ids) {
+ if (!ids.length) return;
+ var files = [], seen = {}, i = 0, kind = S.fq.kind;
+ busyOn("下載 PDF 中…", "共 " + ids.length + " 份");
+ var step = function() {
+  if (i >= ids.length) return Promise.resolve();
+  var id = ids[i++], t = $("busy") && $("busy").querySelector("b");
+  if (t) t.textContent = "下載 PDF 中…（" + i + "/" + ids.length + "）";
+  return api("fileGet", {
+   kind,
+   id
+  }).then((function(r) {
+   var nm = (r.name || id).replace(/(\.pdf)?$/i, ".pdf"), k = nm.toLowerCase();
+   if (seen[k]) {
+    seen[k]++;
+    nm = nm.replace(/(\.pdf)?$/i, "(" + seen[k] + ").pdf");
+   } else seen[k] = 1;
+   files.push({
+    name: nm,
+    bytes: b64bytes(r.data)
+   });
+   return step();
+  }));
+ };
+ step().then((function() {
+  busyOff();
+  var one = files.length === 1;
+  saveFile(one ? new Blob([ files[0].bytes ], {
+   type: "application/pdf"
+  }) : mkZip(files), one ? files[0].name : "檔案查詢_" + today().replace(/-/g, "") + "_" + files.length + "份.zip");
+  toast("已下載 " + files.length + " 份" + (one ? "" : "（打包成 zip）"), "ok", 4e3);
+ })).catch((function(e) {
+  busyOff();
+  toast(esc(e.message), "err", 5e3);
+ }));
+}
+
+function fileOpen(id) {
+ var w = window.open("", "_blank");
+ toast("PDF 下載中…");
+ api("fileGet", {
+  kind: S.fq.kind,
+  id
+ }).then((function(r) {
+  var url = URL.createObjectURL(new Blob([ b64bytes(r.data) ], {
+   type: "application/pdf"
+  }));
+  if (w) w.location = url; else location.href = url;
+ })).catch((function(e) {
+  if (w) w.close();
+  toast(esc(e.message), "err", 4e3);
+ }));
+}
+
+PLAT_PAGES.filePv = function() {
+ var L = fileL(), id = S.arg.id, i = -1;
+ L.forEach((function(x, k) {
+  if (x.id === id) i = k;
+ }));
+ var x = L[i];
+ setTitle("PDF 預覽");
+ if (!x) {
+  $("app").innerHTML = '<div class="empty">找不到這份檔案</div>';
+  return;
+ }
+ S.fthumb = S.fthumb || {};
+ var nav = function(k, label) {
+  return L[k] ? '<button class="btn ghost sm" onclick="go(\'filePv\',{id:' + jsq(L[k].id) + '},true)">' + label + "</button>" : "<span></span>";
+ };
+ $("app").innerHTML = '<div class="card"><div class="mt">' + esc(x.period ? ymLabel(x.period) + "・" + x.dept : x.date ? md(x.date) : "") + "</div>" + '<div class="nm" style="font-size:17px;font-weight:700" data-raw="1">' + esc(x.name.replace(/\.pdf$/i, "")) + '</div><div class="mt" id="fpvInfo" data-raw="1"></div></div>' + '<div class="mpvnav">' + nav(i - 1, "‹ 上一份") + '<span class="mt">' + (i + 1) + " / " + L.length + "</span>" + nav(i + 1, "下一份 ›") + "</div>" + '<div class="mpv" id="fpvImg" onclick="fileOpen(' + jsq(id) + ')">' + loading("讀取預覽…") + "</div>" + '<label class="ck" style="margin-top:8px"><input type="checkbox"' + (S.fsel && S.fsel[id] ? " checked" : "") + ' onchange="S.fsel=S.fsel||{};if(this.checked)S.fsel[' + jsq(id) + "]=1;else delete S.fsel[" + jsq(id) + ']"><span>勾選這份（回列表一起下載）</span></label>';
+ bar('<button class="btn ghost" onclick="fileOpen(' + jsq(id) + ')">' + ic("pdf", 20, 2.2) + '開啟完整 PDF</button><button class="btn" onclick="fileDl([' + jsq(id) + '])">下載這份</button>');
+ var paint = function(r) {
+  if (S.page !== "filePv" || S.arg.id !== id) return;
+  var e = $("fpvImg"), inf = $("fpvInfo");
+  if (inf && r.size) inf.textContent = Math.max(1, Math.round(r.size / 1024)) + " KB";
+  if (!e) return;
+  e.innerHTML = r.img ? '<img alt="PDF 第一頁預覽" src="data:' + esc(r.type || "image/png") + ";base64," + r.img + '"><div class="mt">' + (r.small ? "預覽圖較小，" : "") + "這是第一頁；點一下開啟完整 PDF</div>" : '<div class="empty">雲端還在產生這份的預覽圖，請按下面「開啟完整 PDF」看</div>';
+ };
+ var pre = function(k) {
+  var y = L[k];
+  if (y && !S.fthumb[y.id]) api("fileThumb", {
+   kind: S.fq.kind,
+   id: y.id
+  }, {
+   quiet: true
+  }).then((function(r) {
+   S.fthumb[y.id] = r;
+  })).catch((function() {}));
+ };
+ if (S.fthumb[id]) {
+  paint(S.fthumb[id]);
+  pre(i + 1);
+  return;
+ }
+ api("fileThumb", {
+  kind: S.fq.kind,
+  id
+ }).then((function(r) {
+  if (!r.none) S.fthumb[id] = r;
+  paint(r);
+  pre(i + 1);
+ })).catch((function(e) {
+  var el = $("fpvImg");
+  if (el && S.arg.id === id) el.innerHTML = '<div class="empty">' + esc(e.message) + "</div>";
+ }));
+};
 
 function mailFileOpen(id) {
  api("mailFile", {

@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.58.29";
+var APP_VERSION = "0.58.30";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
@@ -555,7 +555,7 @@ function perfFlush() {
 
 var RC_ACT = [ "monthView", "packages", "tracks", "eduList", "eduStats", "team", "nextList", "envMe", "envMonth", "consCases", "chemList", "patrolInfo", "bcPeople", "bcList", "exportOpts", "supportMine" ];
 
-var RC_KEEP = RC_ACT.concat([ "exportPeople", "me", "overview", "bootstrap", "ping", "clientLog", "perfLog", "vendorInfo", "photoGet", "eduFile", "getPdf", "exportPdf", "dayView", "devLogs", "meetHome", "meetState", "meetDeck", "meetList", "meetPdf", "meetThumb", "mailFile", "meetChecks", "meetOpen", "meetPagesPub", "consHome", "consDetail", "consVendors", "consPubForm", "consPubCase", "consPubWorkerOpen", "consPubHandlerOpen", "consFile", "consDemo", "supportPic", "supportAll", "xeMine", "xeAll", "xeTicket" ]);
+var RC_KEEP = RC_ACT.concat([ "exportPeople", "me", "overview", "bootstrap", "ping", "clientLog", "perfLog", "vendorInfo", "photoGet", "eduFile", "getPdf", "exportPdf", "dayView", "devLogs", "meetHome", "meetState", "meetDeck", "meetList", "meetPdf", "meetThumb", "mailFile", "fileFind", "fileGet", "fileThumb", "meetChecks", "meetOpen", "meetPagesPub", "consHome", "consDetail", "consVendors", "consPubForm", "consPubCase", "consPubWorkerOpen", "consPubHandlerOpen", "consFile", "consDemo", "supportPic", "supportAll", "xeMine", "xeAll", "xeTicket" ]);
 
 var RC = null, RC_FRESH = 2e4, RC_MAX = 40, RC_LS = "chk.rc";
 
