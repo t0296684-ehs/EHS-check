@@ -1,4 +1,4 @@
-var PLAT_VER = "0.58.30";
+var PLAT_VER = "0.58.31";
 
 function platHeal() {
  if (!navigator.onLine) return;
@@ -92,9 +92,7 @@ function plat() {
 }
 
 function modOn(k) {
- if (k === "files") return !!(S.me && (isEhs() || (S.me.depts || []).some((function(d) {
-  return d.mgr;
- }))));
+ if (k === "files") return !!S.me;
  var p = plat();
  return p && p.mods ? !!p.mods[k] : k === "check" || k === "edu";
 }
@@ -302,7 +300,7 @@ PLAT_PAGES.menu = function() {
   cons: p.consTodo ? p.consTodo + " 件等您處理" : "給廠商的申請連結・我承辦的案件",
   edu: p.eduReady ? p.eduReady + " 堂全員完成・待您確認匯入 NAS" : p.eduUnread ? (p.eduTodo || [])[0] && (!window.I18N || I18N.lang() === "zh") ? p.eduTodo[0].title + (p.eduUnread > 1 ? "・共 " + p.eduUnread + " 則" : "") : p.eduUnread + " 則待完成" : "教育訓練與衛教文宣",
   chem: "查作業現場的化學品與危害",
-  files: "作業檢點、教育訓練、工具箱會議 PDF・預覽、勾選下載",
+  files: "查自己課三年內的檢點紀錄 PDF・預覽、下載",
   patrol: p.patrolN ? "本月已巡視 " + p.patrolN + " 次" : "本月還沒巡視（EF-00-012-B）"
  };
  var tc = window.todoCount ? todoCount() : 0;
@@ -4809,15 +4807,20 @@ function fileGo(kind) {
   kind: kind || "check",
   from: "",
   to: "",
-  dept: ""
+  dept: "",
+  form: ""
  };
  go("files", {});
+}
+
+function fileForm(x) {
+ return String(x.name || "").replace(/\.pdf$/i, "").replace(/[（(].*$/, "");
 }
 
 function fileL() {
  var q = S.fq || {};
  return (S.fhist || []).filter((function(x) {
-  return !q.dept || x.dept === q.dept;
+  return (!q.dept || x.dept === q.dept) && (!q.form || fileForm(x) === q.form);
  }));
 }
 
@@ -4856,7 +4859,15 @@ PLAT_PAGES.files = function() {
   if (x.dept && depts.indexOf(x.dept) < 0) depts.push(x.dept);
  }));
  depts.sort();
- var h = chips + '<div class="card"><div class="muted">' + (q.kind === "mail" ? "要看哪幾個月（依寄出日期）" : "要看哪幾個月（依檢點月份）") + '</div><div class="mhq"><input type="month" class="field" id="fqF" max="' + cur + '" value="' + esc(q.from) + '"><span>到</span>' + '<input type="month" class="field" id="fqT" max="' + cur + '" value="' + esc(q.to) + '"><button class="btn ghost sm" onclick="fileQuery()">查詢</button></div>' + (depts.length > 1 ? '<div class="mhq"><select class="field" id="fqD" onchange="S.fq.dept=this.value;S.fsel={};render()"><option value="">全部單位（' + depts.length + " 課）</option>" + depts.map((function(d) {
+ var fnames = [];
+ if (q.kind === "check") all.forEach((function(x) {
+  var k = fileForm(x);
+  if (k && fnames.indexOf(k) < 0) fnames.push(k);
+ }));
+ fnames.sort();
+ var h = chips + '<div class="card"><div class="muted">' + (q.kind === "mail" ? "要看哪幾個月（依寄出日期）" : "要看哪幾個月（依檢點月份）") + '</div><div class="mhq"><input type="month" class="field" id="fqF" min="' + fileMin() + '" max="' + cur + '" value="' + esc(q.from) + '"><span>到</span>' + '<input type="month" class="field" id="fqT" min="' + fileMin() + '" max="' + cur + '" value="' + esc(q.to) + '"><button class="btn ghost sm" onclick="fileQuery()">查詢</button></div>' + (fnames.length > 1 ? '<div class="mhq"><select class="field" id="fqM" onchange="S.fq.form=this.value;S.fsel={};render()"><option value="">全部表單（' + fnames.length + " 種）</option>" + fnames.map((function(d) {
+  return "<option" + (q.form === d ? " selected" : "") + ' value="' + esc(d) + '" data-raw="1">' + esc(d) + "</option>";
+ })).join("") + "</select></div>" : "") + (depts.length > 1 ? '<div class="mhq"><select class="field" id="fqD" onchange="S.fq.dept=this.value;S.fsel={};render()"><option value="">全部單位（' + depts.length + " 課）</option>" + depts.map((function(d) {
   return "<option" + (q.dept === d ? " selected" : "") + ' value="' + esc(d) + '">' + esc(d) + "</option>";
  })).join("") + "</select></div>" : "") + '<div class="mt">' + esc(ymLabel(q.rf) + (q.rt !== q.rf ? "～" + ymLabel(q.rt) : "")) + "・" + L.length + " 份" + (q.from ? ' <button class="btn ghost sm" onclick="fileQuery(1)">回到最近 3 個月</button>' : "") + "</div>" + (S.fMore ? '<div class="mt" style="color:#B45309">檔案太多只列出前 400 份，請把月份範圍縮小</div>' : "") + "</div>";
  if (L.length) h += '<div class="sec"><span class="sl">點一下看預覽；勾選後可一次下載</span><button class="btn ghost sm" onclick="fileAll()">全選／全不選</button></div>';
@@ -4872,6 +4883,11 @@ PLAT_PAGES.files = function() {
  $("app").innerHTML = h + (q.kind === "check" ? '<div class="muted upnote">已歸檔的 PDF 也存在 NAS 職安\\16項計畫\\02_機械設備或器具之管理\\作業檢點表\\檢點紀錄。</div>' : "");
  fileBar();
 };
+
+function fileMin() {
+ var t = today(), y = Number(t.slice(0, 4)) - 3;
+ return y + t.slice(4, 7);
+}
 
 function fileQuery(reset) {
  var f = reset ? "" : ($("fqF") || {}).value || "", t = reset ? "" : ($("fqT") || {}).value || "";
@@ -5026,6 +5042,95 @@ PLAT_PAGES.filePv = function() {
   var el = $("fpvImg");
   if (el && S.arg.id === id) el.innerHTML = '<div class="empty">' + esc(e.message) + "</div>";
  }));
+};
+
+function pubOpen(id, sig, dl) {
+ var w = dl ? null : window.open("", "_blank");
+ toast("PDF 下載中…");
+ api("pubFile", {
+  id,
+  sig
+ }).then((function(r) {
+  var bl = new Blob([ b64bytes(r.data) ], {
+   type: "application/pdf"
+  }), nm = (r.name || id).replace(/(\.pdf)?$/i, ".pdf");
+  if (dl) return saveFile(bl, nm);
+  var url = URL.createObjectURL(bl);
+  if (w) w.location = url; else location.href = url;
+ })).catch((function(e) {
+  if (w) w.close();
+  toast(esc(e.message), "err", 5e3);
+ }));
+}
+
+function pubAll() {
+ var L = S.pubR && S.pubR.list || [], files = [], i = 0;
+ busyOn("下載 PDF 中…", "共 " + L.length + " 份");
+ var step = function() {
+  if (i >= L.length) return Promise.resolve();
+  var x = L[i++];
+  return api("pubFile", {
+   id: x.id,
+   sig: x.sig
+  }).then((function(r) {
+   files.push({
+    name: (r.name || x.name).replace(/(\.pdf)?$/i, ".pdf"),
+    bytes: b64bytes(r.data)
+   });
+   return step();
+  }));
+ };
+ step().then((function() {
+  busyOff();
+  saveFile(mkZip(files), S.pubR.dept + "_" + S.pubR.period + "_" + files.length + "份.zip");
+  toast("已下載 " + files.length + " 份（打包成 zip）", "ok", 4e3);
+ })).catch((function(e) {
+  busyOff();
+  toast(esc(e.message), "err", 5e3);
+ }));
+}
+
+PLAT_PAGES.pubDoc = function() {
+ var P = S.pub;
+ setTitle("員和環安衛系統・檔案");
+ var fail = function(e) {
+  var old = /有效期限/.test(e.message);
+  $("app").innerHTML = '<div class="card"><div class="dmsg">' + esc(e.message) + "</div>" + (old ? '<button class="btn" style="margin-top:10px" onclick="location.href=location.pathname+' + jsq("?" + P.k + "=" + P.id) + '">登入 App 查看</button>' : "") + "</div>";
+ };
+ if (P.k === "f") {
+  if (!S.pubF) {
+   $("app").innerHTML = loading("讀取檔案…");
+   api("pubFile", {
+    id: P.id,
+    sig: P.sig,
+    meta: 1
+   }).then((function(r) {
+    S.pubF = r;
+    render();
+   })).catch(fail);
+   return;
+  }
+  var kb = Math.max(1, Math.round((S.pubF.size || 0) / 1024));
+  $("app").innerHTML = '<div class="card"><div class="nm" style="font-size:17px;font-weight:700" data-raw="1">' + esc(S.pubF.name) + '</div><div class="mt">' + esc(kb >= 1024 ? (kb / 1024).toFixed(1) + " MB" : kb + " KB") + "</div></div>" + '<div class="muted upnote">這個連結只看得到這一份檔案，不能修改。</div>';
+  bar('<button class="btn ghost" onclick="pubOpen(' + jsq(P.id) + "," + jsq(P.sig) + ',1)">下載這份</button><button class="btn" onclick="pubOpen(' + jsq(P.id) + "," + jsq(P.sig) + ')">' + ic("pdf", 20, 2.2) + "開啟 PDF</button>");
+  return;
+ }
+ if (!S.pubR) {
+  $("app").innerHTML = loading("讀取檔案…");
+  api("pubPack", {
+   id: P.id,
+   sig: P.sig
+  }).then((function(r) {
+   S.pubR = r;
+   render();
+  })).catch(fail);
+  return;
+ }
+ var R = S.pubR;
+ $("app").innerHTML = '<div class="card"><div class="mt">' + esc(ymLabel(R.period)) + '</div><div class="nm" style="font-size:17px;font-weight:700">' + esc(R.dept) + '</div><div class="mt">' + esc("作業檢點紀錄・" + R.list.length + " 份 PDF") + "</div></div>" + (R.list.length ? '<div class="list">' + R.list.map((function(x) {
+  return '<div class="li"><span class="mn"><span class="nm" data-raw="1">' + esc(x.name.replace(/\.pdf$/i, "")) + '</span><span class="mt">' + esc(x.whole ? "整份（單位負責人簽核）" : "分表") + "</span></span>" + '<button class="btn ghost sm" onclick="pubOpen(' + jsq(x.id) + "," + jsq(x.sig) + ')">' + ic("pdf", 16, 2.2) + "開啟</button></div>";
+ })).join("") + "</div>" : '<div class="empty">這份紀錄還沒有 PDF</div>') + '<div class="muted upnote">這個連結只看得到這一課這個月的紀錄，不能修改。</div>';
+ bar(R.list.length > 1 ? '<button class="btn" onclick="pubAll()">' + ic("pdf", 22, 2.8) + "全部下載（" + R.list.length + " 份 zip）</button>" : "");
 };
 
 function mailFileOpen(id) {

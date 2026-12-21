@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.58.30";
+var APP_VERSION = "0.58.31";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
@@ -555,7 +555,7 @@ function perfFlush() {
 
 var RC_ACT = [ "monthView", "packages", "tracks", "eduList", "eduStats", "team", "nextList", "envMe", "envMonth", "consCases", "chemList", "patrolInfo", "bcPeople", "bcList", "exportOpts", "supportMine" ];
 
-var RC_KEEP = RC_ACT.concat([ "exportPeople", "me", "overview", "bootstrap", "ping", "clientLog", "perfLog", "vendorInfo", "photoGet", "eduFile", "getPdf", "exportPdf", "dayView", "devLogs", "meetHome", "meetState", "meetDeck", "meetList", "meetPdf", "meetThumb", "mailFile", "fileFind", "fileGet", "fileThumb", "meetChecks", "meetOpen", "meetPagesPub", "consHome", "consDetail", "consVendors", "consPubForm", "consPubCase", "consPubWorkerOpen", "consPubHandlerOpen", "consFile", "consDemo", "supportPic", "supportAll", "xeMine", "xeAll", "xeTicket" ]);
+var RC_KEEP = RC_ACT.concat([ "exportPeople", "me", "overview", "bootstrap", "ping", "clientLog", "perfLog", "vendorInfo", "photoGet", "eduFile", "getPdf", "exportPdf", "dayView", "devLogs", "meetHome", "meetState", "meetDeck", "meetList", "meetPdf", "meetThumb", "mailFile", "pubFile", "pubPack", "fileFind", "fileGet", "fileThumb", "meetChecks", "meetOpen", "meetPagesPub", "consHome", "consDetail", "consVendors", "consPubForm", "consPubCase", "consPubWorkerOpen", "consPubHandlerOpen", "consFile", "consDemo", "supportPic", "supportAll", "xeMine", "xeAll", "xeTicket" ]);
 
 var RC = null, RC_FRESH = 2e4, RC_MAX = 40, RC_LS = "chk.rc";
 
@@ -1955,6 +1955,9 @@ function render() {
    p = "proxy";
    S.page = p;
   }
+ } else if (S.pub) {
+  p = "pubDoc";
+  S.page = p;
  } else if (!gasUrl()) p = "url"; else if (!lsGet(LS.TOKEN, "") && p !== "login" && p !== "privacy") p = "login"; else if (p !== "login" && p !== "sign" && S.me && !(S.me.signature && S.me.signature.imageV)) {
   p = "sign";
   if (S.page !== "sign") {
@@ -1963,7 +1966,7 @@ function render() {
   }
  }
  var fn = PAGES[p] || PAGES.home;
- if (S.me && S.me.loading && !S.cpub && !S.meet && !S.share && lsGet(LS.TOKEN, "") && LITE_PAGES.indexOf(p) < 0) fn = meLoadingPage;
+ if (S.me && S.me.loading && !S.cpub && !S.meet && !S.share && !S.pub && lsGet(LS.TOKEN, "") && LITE_PAGES.indexOf(p) < 0) fn = meLoadingPage;
  if (window.trailPush) trailPush(p);
  S.cur = p;
  S.hero = null;
@@ -4008,6 +4011,21 @@ function appInit() {
   render();
   splashDone();
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) swReg();
+  return;
+ }
+ var pq = new URLSearchParams(location.search), pubM = function(k) {
+  var v = pq.get(k) || "", i = v.indexOf(".");
+  return i > 0 ? {
+   k,
+   id: v.slice(0, i),
+   sig: v.slice(i + 1)
+  } : null;
+ };
+ S.pub = pubM("f") || pubM("r");
+ if (S.pub) {
+  S.page = "pubDoc";
+  render();
+  splashDone();
   return;
  }
  var sm = /[#&]share=([0-9a-fA-F]{64})/.exec(location.hash);
