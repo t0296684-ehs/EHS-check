@@ -8034,9 +8034,73 @@ function flowDeptHtml(d, per, open) {
  }
  var sent = d.early ? d.early.sent : [];
  if (d.early && !d.mid) h += '<div class="flr"><b>' + esc("先寄") + '</b><span class="flw ok">' + segs([ sent.length ? "已寄 " + sent.join("、") + "；" : "", "之後每核准一人，自動寄他的 PDF 一封信（收件：本人、單位負責人；副本：環安衛）" ]) + "</span></div>";
- h += '<div class="flact">' + (d.at >= 0 || d.trial ? '<button class="btn ghost sm" onclick="' + goMonth(d.id, per).replace(/"/g, "&quot;") + '">' + ic("cal", 18, 2.2) + esc("看月曆") + "</button>" : "") + (d.mid ? '<button class="btn ghost sm" onclick="openPdf(' + jsq(d.mid) + ')">' + ic("pdf", 18, 2.2) + esc("看整課 PDF") + "</button>" : "") + "</div>";
+ h += '<div class="flact">' + (d.at >= 0 || d.trial ? '<button class="btn ghost sm" onclick="' + goMonth(d.id, per).replace(/"/g, "&quot;") + '">' + ic("cal", 18, 2.2) + esc("看月曆") + "</button>" : "") + (d.mid ? '<button class="btn ghost sm" onclick="openPdf(' + jsq(d.mid) + ')">' + ic("pdf", 18, 2.2) + esc("看整課 PDF") + "</button>" : "") + (d.mid || (d.crew || []).some((function(c) {
+  return c.mid;
+ })) ? '<button class="btn ghost sm" onclick="go(\'trail\',{dept:' + jsq(d.id).replace(/"/g, "&quot;") + ",per:" + jsq(per).replace(/"/g, "&quot;") + '})">' + ic("clock", 18, 2.2) + esc("完整歷程") + "</button>" : "") + "</div>";
  return h + "</div></div>";
 }
+
+PAGES.trail = function() {
+ var a = S.arg || {}, k = a.dept + "|" + a.per;
+ setTitle("完整歷程");
+ if (!S.trail || S.trail.k !== k) {
+  S.trail = {
+   k
+  };
+  $("app").innerHTML = loading("讀取完整歷程…");
+  api("monthTrail", {
+   deptId: a.dept,
+   period: a.per
+  }).then((function(r) {
+   S.trail = {
+    k,
+    r
+   };
+   if (S.page === "trail") render();
+  }), (function(e) {
+   S.trail = {
+    k,
+    err: e.message
+   };
+   if (S.page === "trail") render();
+  }));
+  return;
+ }
+ if (S.trail.err) {
+  $("app").innerHTML = '<div class="box warn"><div class="r">' + ic("warn", 22) + '<div class="bt"><div class="m">' + esc(S.trail.err) + "</div></div></div></div>";
+  return;
+ }
+ if (!S.trail.r) {
+  $("app").innerHTML = loading("讀取完整歷程…");
+  return;
+ }
+ var r = S.trail.r, h = '<div class="card"><div class="nm">' + segs([ {
+  raw: r.dept
+ }, "　" + ymLabel(r.period) ]) + "</div></div>";
+ h += '<div class="sec">' + esc("每一步") + '</div><div class="card">' + (r.events.length ? r.events.map((function(x) {
+  return '<div class="flr"><b>' + esc(mdT(x.at) + " " + x.at.slice(11, 16)) + "</b><span>" + segs([ {
+   raw: x.what
+  }, x.by && x.what.indexOf(x.by) < 0 ? "（" + x.by + "）" : "" ]) + "</span></div>";
+ })).join("") : '<div class="muted">' + esc("還沒有紀錄") + "</div>") + "</div>";
+ if (r.people.length) h += '<div class="sec">' + esc("每個人的送審") + '</div><div class="card">' + r.people.map((function(x) {
+  return '<div class="flr"><b data-raw>' + esc(x.name) + "</b><span>" + segs([ x.st, x.mgr ? "・主管 " + x.mgr + " " + mdT(x.mgrAt) : "", x.ehs && x.ehs !== "不需環安衛審核" ? "・環安衛 " + x.ehs + " " + mdT(x.ehsAt) : "" ]) + "</span></div>";
+ })).join("") + "</div>";
+ if (r.files.length) h += '<div class="sec">' + esc("產出的 PDF") + '</div><div class="card">' + r.files.map((function(f) {
+  return '<div class="flr"><b>' + esc(f.ver > 1 ? "第 " + f.ver + " 版" : "原版") + "</b><span>" + segs([ {
+   raw: f.name
+  } ]) + (f.why ? "<br><small>" + segs([ "重產原因：", {
+   raw: f.why
+  }, f.by ? "（" + f.by + "）" : "" ]) + "</small>" : "") + '<br><small class="sel">' + esc(f.sha ? "SHA-256 " + f.sha : "（12/22 以前產生，沒有記指紋）") + "</small>" + (f.opens.length ? "<br><small>" + segs([ "開過：", {
+   raw: f.opens.join("、")
+  } ]) + "</small>" : "") + "</span></div>";
+ })).join("") + "</div>";
+ h += '<div class="sec">' + esc("存放與寄送") + '</div><div class="card">' + '<div class="flr"><b>NAS</b><span>' + (r.nas ? segs([ {
+  raw: r.nas.split("｜").slice(0, -1).join("・")
+ } ]) : esc("還沒存")) + "</span></div>" + '<div class="flr"><b>' + esc("歸檔信") + "</b><span>" + (r.mails ? segs([ {
+  raw: r.mails.replace(/\n/g, "；")
+ } ]) : esc("—")) + "</span></div></div>";
+ $("app").innerHTML = h;
+};
 
 function flowUnitHtml(x, per) {
  var o = flowOpen(), k = "g:" + per + ":" + x.g, open = k in o ? o[k] : true;
