@@ -896,6 +896,8 @@ function tkTitle(x) {
  return (x.formName || "").replace(/（[^）]*）$/, "") + (x.object ? "・" + x.object : x.form.indexOf("@") > 0 ? "・" + x.form.split("@")[1] : "");
 }
 
+var HIST_RATE = false;
+
 PAGES.track = function() {
  setTitle("異常追蹤");
  if (!S.tk) {
@@ -8574,7 +8576,16 @@ function hubCards(h) {
  if (h.cons.err) out.push(hubErrCard("施工申請", "helmet", h.cons)); else out.push(hubCard(h.cons.todo ? "warn" : "ok", "helmet", "施工申請", String(h.cons.todo), "件等您處理", [ hubLine(h.cons.todo ? "審核、承諾書確認或補件" : "沒有等您處理的案件", "m") ], "看施工申請", "go('cons')"));
  var s = h.sys;
  if (s.err) out.push(hubErrCard("寄信與存檔", "mail", s)); else {
-  var SL = [ hubLine([ "近 7 天已寄 " + s.sent + " 封", s.queued ? "・寄送中 " + s.queued + " 封" : "" ], "m") ];
+  var SL = [], hc = s.health, hOld = !hc || String(hc.at || "").slice(0, 10) < (h.today || today()) && new Date(h.today || today()).getDay() % 6 !== 0;
+  if (!hc) SL.push(hubLine("每日系統檢查：還沒有紀錄", "warn")); else {
+   SL.push(hubLine([ "每日系統檢查 " + mdTxt(String(hc.at).slice(0, 10)) + " " + String(hc.at).slice(11, 16) + "：", hc.total ? hc.total + " 項要處理" : "全部正常", hOld ? "（今天還沒檢查）" : "", hc.weekly ? "・" + hc.weekly : "" ], hc.total || hOld ? "warn" : "m"));
+   (hc.probs || []).slice(0, 4).forEach((function(x) {
+    SL.push(hubLine([ {
+     raw: x
+    } ], "ng"));
+   }));
+  }
+  SL.push(hubLine([ "近 7 天已寄 " + s.sent + " 封", s.queued ? "・寄送中 " + s.queued + " 封" : "" ], "m"));
   s.fail.forEach((function(x) {
    SL.push(hubLine([ "寄送失敗 " + x.at, "｜" + x.subj + (x.why ? "（" + x.why + "）" : "") ], "ng"));
   }));
@@ -8585,7 +8596,7 @@ function hubCards(h) {
   if (s.arch.length) SL.push(hubLine("歸檔 PDF 產生中：" + s.arch.join("、"), "warn"));
   SL.push(hubLine([ "程式錯誤（近 7 天、還沒處理）：" + s.errors + " 筆", s.errSample.length ? "・" + s.errSample.join("；") : "" ], s.errors ? "warn" : "m"));
   var bad = s.fail.length + s.hold.length;
-  out.push(hubCard(bad ? "ng" : s.nasQ || s.arch.length || s.errors ? "warn" : "ok", "mail", "寄信、存檔與系統", String(bad), "封沒寄出", SL, "", ""));
+  out.push(hubCard(bad ? "ng" : s.nasQ || s.arch.length || s.errors || hc && hc.total || hOld ? "warn" : "ok", "mail", "寄信、存檔與系統", String(bad), "封沒寄出", SL, "", ""));
  }
  return out;
 }
@@ -9017,11 +9028,16 @@ PAGES.eqHist = function() {
  var h = '<div class="card hcard"><div class="mr"><b class="chn">' + histRaw(ttl) + "</b>" + (r.on ? "" : pill("na", "minus", "已停用")) + '</div><div class="muted">' + histRaw(r.dept) + "</div>" + histRow("規格", r.spec ? histRaw(r.spec) : "") + histRow("購入年月", r.buy ? histRaw(r.buy) : "") + histRow("負責人", histRaw(r.who.join("、") || "—")) + histRow("定期檢查負責人", r.whoP.length ? histRaw(r.whoP.join("、")) : "") + histRow("用哪些表", r.forms.map((function(f) {
   return esc(f.name + "・" + f.freq);
  })).join("<br>")) + histRow("備註", r.note ? histRaw(r.note) : "") + '<div class="muted sm2">' + esc("期間 " + r.from + "～" + r.to) + "</div></div>" + histTools(mon, "eqHistMon");
- h += histKpis([ {
+ h += histKpis([ HIST_RATE ? {
   l: "上班日每日檢點",
   n: s.rate === null ? "—" : s.rate + "%",
   s: s.work ? esc(s.workDone + "／" + s.work + " 天・補登 " + s.late + " 天") : esc("沒有每日檢點"),
   tone: s.rate === null ? "ok" : s.rate >= 95 ? "ok" : s.rate >= 80 ? "warn" : "ng"
+ } : {
+  l: "每日檢點",
+  n: s.daily,
+  s: esc(s.daily ? "天有紀錄・補登 " + s.late + " 天" : "沒有每日檢點"),
+  tone: "ok"
  }, {
   l: "異常",
   n: s.defs,
@@ -9039,7 +9055,7 @@ PAGES.eqHist = function() {
   tone: "ok"
  } ]);
  if (r.daily.length) h += '<div class="sec">' + esc("每日檢點（每月）") + '</div><div class="card">' + r.daily.map((function(m) {
-  return histRow(ymLabel(m.p), esc(m.days + " 天（上班日 " + m.workDone + "／" + m.work + "）" + (m.late ? "・補登 " + m.late + " 天" : "")) + (m.by ? '<br><small class="muted">' + histRaw(m.by) + "</small>" : ""));
+  return histRow(ymLabel(m.p), esc(m.days + " 天" + (HIST_RATE ? "（上班日 " + m.workDone + "／" + m.work + "）" : "") + (m.late ? "・補登 " + m.late + " 天" : "")) + (m.by ? '<br><small class="muted">' + histRaw(m.by) + "</small>" : ""));
  })).join("") + "</div>";
  h += '<div class="sec">' + esc("保養、檢查、異常紀錄") + "</div>";
  var TT = {
@@ -9082,7 +9098,7 @@ PAGES.personHist = function() {
  }
  var r = c.r, s = r.sum;
  var h = '<div class="card hcard"><div class="mr"><b class="chn">' + histRaw(r.name) + "</b>" + (r.role ? '<span class="muted">' + histRaw(r.role) + "</span>" : "") + '</div><div class="muted">' + histRaw(r.depts.join("、")) + "</div>" + '<div class="muted sm2">' + esc("期間 " + r.from + "～" + r.to) + "</div></div>" + histTools(mon, "personHistMon");
- var k = [ {
+ var k = [ !HIST_RATE ? null : {
   l: "負責的每日表完成",
   n: s.rate === null ? "—" : s.rate + "%",
   s: esc("上班日有紀錄（誰填都算）"),
@@ -9103,6 +9119,7 @@ PAGES.personHist = function() {
   s: esc("發現／改善" + (s.fixAvg !== null ? "・平均 " + s.fixAvg + " 天" : "") + (s.open ? "・列管中 " + s.open : "")),
   tone: s.open ? "warn" : "ok"
  } ];
+ k = k.filter(Boolean);
  if (s.reviews) k.push({
   l: "審核別人的送審",
   n: s.reviews,
@@ -9114,7 +9131,7 @@ PAGES.personHist = function() {
   var t = (r.depts.length > 1 ? d.dept + "・" : "") + d.name;
   return d.eq ? '<button class="li" onclick="goEqHist(' + jsq(d.dept) + ",{cat:" + jsq(d.cat) + ",no:" + jsq(d.no) + '})"><span class="mn"><span class="nm">' + histRaw(t) + '</span><span class="mt">' + esc(d.freq + "・看設備履歷") + "</span></span>" + ic("chev", 18, 2.6) + "</button>" : histRow(d.freq, histRaw(t));
  })).join("") + "</div>";
- if (r.targets.length) h += '<div class="sec">' + esc("負責的每日表：上班日完成") + '</div><div class="card">' + r.targets.map((function(t) {
+ if (HIST_RATE && r.targets.length) h += '<div class="sec">' + esc("負責的每日表：上班日完成") + '</div><div class="card">' + r.targets.map((function(t) {
   return histRow(t.rate === null ? "—" : t.rate + "%", histRaw((r.depts.length > 1 ? t.dept + "・" : "") + t.name) + (t.work ? '<br><small class="muted">' + esc(t.done + "／" + t.work + " 天") + "</small>" : ""));
  })).join("") + "</div>";
  if (r.daily.length) h += '<div class="sec">' + esc("每月填寫") + '</div><div class="card">' + r.daily.map((function(m) {
