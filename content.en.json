@@ -1,5 +1,5 @@
 {
- "version": "0.58.32",
+ "version": "0.58.33",
  "chapters": [
   {
    "no": 1,
@@ -73,8 +73,9 @@
      ],
      "steps": [
       "<b>Dark blue box</b>: how many things are left today and the daily-check progress bar.",
-      "<b>To do</b>: today's forms, returned items to fix, periodic inspections due soon, monthly submission — <b>work from top to bottom</b>.",
-      "<b>Tiles below</b>: My forms, Ask a coworker, Notices, Calendar, Monthly records, Reminders, Settings.",
+      "<b>To do</b>: today's forms, returned items to fix, periodic inspections due soon, and last month's records not yet submitted — <b>work from top to bottom</b>.",
+      "<b>Last month not submitted</b>: the dark blue box says \"Month ○ inspection records not submitted yet\". From 2 days before the deadline, \"To do\" shows <b>\"Check and submit month ○\"</b>, and the first of the four steps below it (Submit → Supervisor review → EHS approval → Archive) is marked \"Stuck here\".",
+      "<b>Tiles below</b>: Fill in inspection forms, Ask a coworker to fill in, Submission progress, Issue tracking, Calendar · Fill in missed days, Reminders, Report a problem.",
       "<b>\"Online / Offline\"</b> at top right: you can still fill in offline; it uploads when the network is back."
      ],
      "tip": "",
@@ -119,7 +120,8 @@
       "On iPhone, first add the App to the Home Screen as in <b>1-5</b> and open it <b>from the Home Screen icon</b> (it does not work inside Safari). Android phones can use it directly.",
       "Tap \"<b>Notices</b>\" at the top right, then \"<b>Turn on phone notifications</b>\" at the top (also on the main menu).",
       "When the phone asks whether to allow notifications, tap <b>Allow</b>.",
-      "Shortly you will get \"<b>Phone notifications are on</b>\" — then you are done. Tapping a notice opens the App."
+      "Shortly you will get \"<b>Phone notifications are on</b>\" — then you are done. Tapping a notice opens the App.",
+      "Notices appear in the language you chose in the App (Chinese, English or Thai). On the \"Notices\" page, tapping a notice marks it as read, or tap <b>\"Mark all as read\"</b>."
      ],
      "tip": "Once on, the top of the \"Notices\" page shows \"Phone notifications are on\"; tap \"Send a test notice\" to try it. After changing phones, clearing browser data, or deleting the Home Screen App, turn it on again. If you tapped \"Don't Allow\" by mistake, turn it on in phone Settings → Notifications.",
      "warn": false
@@ -131,13 +133,13 @@
      "shots": [],
      "steps": [
       "On the computer, open the App address in Chrome or Edge and log in (bookmark it). On a wide enough screen it switches to the web version automatically.",
-      "The menu is fixed on the left: Workbench, Table entry, My forms, Calendar, Review, Issue tracking, other functions, plus Report a problem, Notices, User guide and Settings; click to switch pages. Click <b>\"Collapse menu\"</b> at the bottom to shrink it to icons and widen the content.",
+      "The menu on the left stays in place: Workbench, Fill in inspection forms, Calendar · Fill in missed days, Submission progress, Ask a coworker to fill in, Issue tracking, Other functions (contractor work requests, training, file search…), plus Report a problem, Notices, How to use and Settings. Click one to switch pages. Unit supervisors also have My section, Review, Equipment & assignments and Record vendor inspection. Click <b>\"Collapse menu\"</b> at the bottom to shrink it to icons and widen the content.",
       "The toolbar is at the top: in <b>Quick search</b> (or press <b>Ctrl+K</b>) type a form or function name, e.g. \"forklift\" or \"calendar\", and press Enter to open it; on the right you can switch language, see notices and open Settings.",
       "<b>Workbench</b>: the row of numbers at the top (today's daily checks, periodic checks due, issues to fix, unread notices; supervisors see awaiting review and no one assigned) takes you straight to that page. Below, the left side lists your to-dos, one per row; click the button on the right to start. The right side shows today's status for each daily check and periodic checks coming due; supervisors and EHS also see each section's progress.",
-      "<b>Daily checks</b>: use \"Table entry\" to fill a whole month at once (see 2-10). If today is fine, click \"Today: all normal\" and save.",
+      "<b>Daily checks</b>: click \"Fill in inspection forms\" in the left menu to fill in the whole month (see 2-10). If everything is fine today, click \"Today (○/○): all normal\", then \"Save and sign\".",
       "<b>Periodic inspections that need photos</b> use two columns: tick items on the left; write the summary and upload photos from the computer on the right.",
       "<b>Supervisor review</b>: use \"Review as a table\" to see the whole month at once (see 3-4).",
-      "<b>Calendar</b>: the calendar on the left, that day's record and the month status on the right. <b>Unit management</b> uses the \"Assignment table\": one row per inspector, one column per form or piece of equipment; tick and save everything at once (from today or from next month).",
+      "<b>Calendar</b>: calendar on the left, that day's records and the month status on the right. <b>Equipment & assignments</b> uses the \"Assignment table\": one row per inspector, one column per form or equipment; tick and save once (effective today or from next month).",
       "Keyboard: <b>Esc</b> goes back; <b>Alt+number</b> jumps to that item in the left menu."
      ],
      "tip": "On a narrower screen (for example a tablet held upright) it switches back to the phone layout automatically; the functions stay the same.",
@@ -150,9 +152,10 @@
      "shots": [],
      "steps": [
       "<b>Monthly periodic checks</b> (e.g. monthly forklift or crane checks): finish this month's check <b>by the 5th</b>.",
-      "<b>Submit last month's checks</b>: by the <b>5th</b> of each month, <b>each person sends the forms they are responsible for</b>, including days someone filled in for them; days you filled in for others are sent by that form's owner.",
+      "<b>Submitting last month's records</b>: by the <b>5th</b> of each month, <b>everyone submits the forms they are responsible for</b>, including days a coworker filled in for you; days you filled in for others are submitted by that form's owner. <b>Filling in every day is not the same as submitting</b> — you must tap \"Check and submit month ○\" (see 2-7).",
       "<b>Supervisor approval and sending to EHS</b>: <b>by the 15th</b> of each month.",
       "<b>Yearly and two-yearly periodic checks</b>: counted from the last check date; reminders start 30 days before.",
+      "2 days before the submission deadline, on the day, and after it, anyone who has not submitted last month's records (or has not resubmitted returned ones) gets an App notice on their phone.",
       "\"To do\" on the home page shows the date and days left; overdue items go to the top in red. Supervisors and EHS can see which sections are overdue."
      ],
      "tip": "The EHS Center can change these dates (back office \"Settings\").",
@@ -231,16 +234,17 @@
     },
     {
      "no": "2-3",
-     "title": "My forms",
+     "title": "Fill in inspection forms",
      "lead": "Every form assigned to you and periodic inspection deadlines, on one page.",
      "shots": [
       [
        "11_我的表單",
-       "My forms"
+       "Fill in inspection forms"
       ]
      ],
      "steps": [
-      "On Home tap <b>\"My forms\"</b>.",
+      "On Home tap <b>\"Fill in inspection forms\"</b> (on the computer it is in the left menu and opens the whole-month table; see 2-10).",
+      "If last month is not submitted yet, a red reminder appears at the top. Tap <b>\"Check and submit month ○\"</b> (see 2-7).",
       "<b>Daily checks</b>: whether today's is done.",
       "<b>Periodic inspections</b>: monthly, yearly and 2-yearly forms with last date and next deadline; Home reminds you 30 days before.",
       "Tap any form to start."
@@ -268,7 +272,7 @@
       "Tap <b>\"Take / choose photo\"</b> and take at least 2: the parts checked, meter readings or the nameplate. They upload right away (network needed); tap × at top right to remove a wrong one.",
       "When everything is in, the bottom button becomes \"Submit this form\". Supervisors see the notes and photos, and they are printed in the monthly PDF."
      ],
-     "tip": "",
+     "tip": "If this period's yearly or 2-yearly inspection has already been submitted, opening it again asks \"Did you have the contractor inspect or service it again this time?\" If so, tap \"Yes, record another one\" and fill it in as usual; if not, tap \"No, nothing more to fill in\".",
      "warn": false
     },
     {
@@ -293,26 +297,21 @@
     },
     {
      "no": "2-6",
-     "title": "Request forms",
-     "lead": "Forms or machines your supervisor assigns to you appear on your home page automatically; no need to claim them. To take on other forms or machines in your section, send a request.",
-     "shots": [
-      [
-       "15_領取表單",
-       "Request forms"
-      ]
-     ],
+     "title": "Taking on other forms or equipment",
+     "lead": "Forms and equipment your unit supervisor assigns to you appear on Home automatically. You do not need to apply.",
+     "shots": [],
      "steps": [
-      "On the home page, at the bottom of \"My forms\", tap <b>\"Request other forms or equipment in this section\"</b>.",
-      "Find the form or machine you want and tap <b>\"Request\"</b> to send it to your supervisor.",
-      "Once your supervisor approves, it appears on your home page; to cancel, ask your supervisor or the EHS Center."
+      "To be responsible for a machine or form long-term: ask your unit supervisor to add you in <b>\"Equipment & assignments\"</b>. It can take effect today.",
+      "Once added, you get an App notice and the form appears on Home and in \"Fill in inspection forms\".",
+      "If you fill in a form that is not assigned to you, the screen shows who it is assigned to. If you are only covering for a day or two, ask your unit supervisor to fill it in, or ask the owner to share it with you using \"Ask a coworker to fill in\" (see 2-5)."
      ],
-     "tip": "",
+     "tip": "If a monthly check is done in turns, ask your unit supervisor to add everyone in the rotation as periodic owners of that equipment. It counts as done when any one of them fills it in.",
      "warn": false
     },
     {
      "no": "2-7",
      "title": "Monthly submission (once a month)",
-     "lead": "After each month, each person sends <b>the forms they are responsible for</b> to the supervisor, including days someone filled in for them (the confirmation page lists which days and who). The section's PDF is filed only after every form is approved by EHS.",
+     "lead": "After each month ends, everyone sends the inspection forms they are responsible for to their unit supervisor for review. Days a coworker filled in for you go along with it (the confirmation page lists which days and who). Once every form in the section is approved by EHS, the whole section's PDF is made and archived.",
      "shots": [
       [
        "16_月份頁",
@@ -328,12 +327,14 @@
       ]
      ],
      "steps": [
-      "From the 1st of the next month, Home shows <b>\"Submit the records for month ○\"</b> (due by the 5th).",
+      "From the 1st of the next month, the top of Home says \"Month ○ inspection records not submitted yet\" and shows <b>\"Check and submit month ○\"</b> (deadline: the 5th). <b>Filling in every day is not the same as submitting</b> — you must do this step, or your unit supervisor will not receive it.",
       "Check the calendar: if you did a check but forgot to record it, tap that day to fill it in. Days with no operation need nothing. Then tap <b>\"Send my ○ forms to the supervisor\"</b>.",
-      "The check page lists how many days each form was done and how many have no record (no record = not used that day). Tick <b>\"I have checked the records for month ○\"</b> and tap <b>\"Confirm and submit\"</b>.",
-      "After sending it is locked and <b>cannot be changed</b>; to change it, the supervisor must <b>return</b> it. Before the supervisor reviews it, the sender can withdraw it."
+      "The confirmation page lists how many days each form was checked and how many have no record (no record = not used that day). Tick <b>\"I have checked the records for month ○ and want to send them to the unit supervisor\"</b> and tap <b>\"Confirm and submit\"</b>.",
+      "If the confirmation page says \"The ○ checklists you just filled in are still being saved\", you do not need to wait. Tap \"Confirm and submit\" anyway; the system submits for you once saving is done.",
+      "Once sent it is locked and <b>cannot be changed</b>; to change it, ask your unit supervisor to <b>return</b> it. Before your supervisor reviews it, you can tap <b>\"Withdraw, fix and resend (only before your supervisor reviews it)\"</b> yourself.",
+      "To see which step it has reached, open <b>\"Submission progress\"</b> (see 2-11)."
      ],
-     "tip": "",
+     "tip": "If you have not submitted 2 days before the deadline, on the day, or after it, you get an App notice on your phone. This month's forms are filled in as usual and are not affected.",
      "warn": false
     },
     {
@@ -354,7 +355,11 @@
       "EHS Center <b>announcements</b> appear in a red box at the top of Home. Tap <b>\"Read full text\"</b>.",
       "After you read it, it leaves Home; you can see it again in <b>\"Notices\"</b>.",
       "Changes to your forms or equipment and returned months are also explained in Notices.",
-      "Do not want some emails (for example the filed-record email with PDFs)? <b>\"Settings\" → \"Email settings\"</b>, uncheck it and save; you still get the notices in the app."
+      "On the \"Notices\" page, tapping a notice marks it as read, or tap <b>\"Mark all as read\"</b>.",
+      "Submissions, approvals and returns: you are notified in the App right away (it pops up on your phone if notices are on); no separate email is sent. Work still not handled is listed in one reminder email, \"Work not yet handled this week\", sent <b>every Friday at noon</b> to people with an email address on file.",
+      "When every section in a unit is archived, one email is sent saying the unit's inspections for that month are all archived (e.g. BU Production, November). It goes to coworkers who filled in forms and the unit supervisor, with EHS in copy. Coworkers with no email on the list do not receive it.",
+      "The archive email has no PDF attached. Tap the <b>\"Open ○○ inspection records PDF\"</b> button in the email to view it — no sign-in needed for 30 days. After that, sign in to the App and look in <b>\"File search\"</b> on the menu (see 5-5).",
+      "To stop some emails: <b>\"Settings\" → \"Email settings\"</b>, untick and tap <b>\"Save notification settings\"</b> (the Friday reminder is \"Review and return emails\"). Notices in the App still arrive."
      ],
      "tip": "",
      "warn": false
@@ -389,18 +394,47 @@
     },
     {
      "no": "2-10",
-     "title": "Table entry on a computer (fill a whole month like a spreadsheet)",
+     "title": "Filling in inspection forms on the computer (a whole month, like a spreadsheet)",
      "lead": "Open the App in a browser on a computer to fill in many days at once, just like a Google spreadsheet. No Google account is needed, and your e-signature is still added when you save.",
      "shots": [],
      "steps": [
-      "On the computer, open the App address in a browser and log in (the same address as on the phone; bookmark it). On the home page tap <b>\"Table entry (computer)\"</b>, or on the calendar page tap <b>\"Fill in as a table\"</b>.",
+      "Open the App link in a browser on the computer and sign in (same link as on the phone; we suggest a bookmark). Click <b>\"Fill in inspection forms\"</b> in the left menu, or on the calendar page click <b>\"Fill in as a table (computer – a whole month at once, like a spreadsheet)\"</b>.",
       "The tabs at the top are the daily checklists you are responsible for; click one to switch. In the grid, columns are dates and rows are check items.",
       "Click a cell and type: <b>1 or V</b> = normal, <b>2 or X</b> = abnormal, <b>3 or -</b> = not applicable; move with the arrow keys, Tab or Enter. Click a date to select the whole day, or drag to select a block, then type once to fill it all. You can also copy and paste from Excel; <b>Ctrl + Z</b> undoes.",
       "When you enter abnormal, a note box appears on the right. Describe the problem and the action taken, then press <b>Esc</b> to go back to the table.",
       "If there was no shift or no work all day, type 1 in the <b>\"No work\"</b> row at the bottom.",
       "Tap <b>\"Save and sign\"</b> at the bottom: each finished day is submitted as one record with your signature. Unfinished days stay as drafts and are not lost even if you close the page."
      ],
-     "tip": "Grey cells cannot be changed (future dates, days signed by someone else, months already submitted). For days filled in late, the time of entry is recorded and visible to the unit supervisor and EHS. At month end, still tap \"Month complete, lock and send to the unit supervisor\" on the calendar page.",
+     "tip": "Grey cells cannot be changed (future days, days someone else signed, months already submitted). Late entries record the time and are visible to unit supervisors and EHS. At month end you still need to submit: tap \"Check and submit month ○\" (see 2-7).",
+     "warn": false
+    },
+    {
+     "no": "2-11",
+     "title": "Submission progress (where your records are)",
+     "lead": "Each month's inspection records go through four steps: Submit → Supervisor review → EHS approval → Archive. \"Submission progress\" shows which step your records have reached.",
+     "shots": [],
+     "steps": [
+      "On Home tap <b>\"Submission progress\"</b> (on the computer, in the left menu). If last month is not submitted yet, the tile says \"Last month not submitted\".",
+      "Use the left and right arrows at the top to change month; it opens on last month. Below that are the submission deadline and the supervisor approval deadline.",
+      "Your row has four dots: Submit → Supervisor review → EHS approval → Archive. Steps already passed are ticked, and the current status is shown next to it, for example \"Not submitted yet (○ days filled this month)\", \"Waiting for supervisor\", \"Archived\".",
+      "Below, each form has one box per day, coloured for OK, abnormal, no work, no record and day off, with how many days were filled in and where that form is.",
+      "If it is not sent yet or was returned, the bottom has <b>\"Check and submit month ○\"</b> or <b>\"Fix and resubmit month ○\"</b>. After the whole section is archived you can tap <b>\"View section PDF\"</b>."
+     ],
+     "tip": "Unit supervisors do not have this tile; everyone's submission progress is in \"My section\" (see 3-7).",
+     "warn": false
+    },
+    {
+     "no": "2-12",
+     "title": "Recording last month's periodic inspection late",
+     "lead": "If a monthly periodic inspection has no record for last month, Home reminds you. Record it with a date in last month — not today's date.",
+     "shots": [],
+     "steps": [
+      "Under \"To do\" on Home, a red item \"Month ○: periodic check has no record\" appears. Tap <b>\"Record month ○ late\"</b>.",
+      "Pick a day in month ○ when you were at work: the screen lists the days you filled in daily checks that month — tap one. If none are listed, pick a date directly (only dates in that month).",
+      "Tap <b>\"Next: fill in the month ○ form\"</b>. The form for that day opens; fill it in and submit as usual.",
+      "This month's inspection is filled in from Home as usual — not here."
+     ],
+     "tip": "If that month has already been submitted, ask your unit supervisor to return it first. If the monthly check is done in turns, ask your unit supervisor to add everyone in the rotation as periodic owners of that equipment in \"Equipment & assignments\"; it counts as done when any one of them fills it in.",
      "warn": false
     }
    ]
@@ -428,6 +462,7 @@
      "steps": [
       "<b>To do</b>: months waiting for your review are listed here. Tap <b>\"Start review\"</b>.",
       "<b>My section</b>: a row of numbers at the top of the home page (today's daily checks, waiting for your review, open defects, training not completed). Tap one to open \"My section\" and see everything on one page: which checklists are not done today and who is in charge; last month who is waiting for your review, who has not submitted and who was returned; defects waiting for your confirmation; and who has not finished training. On the web version it is \"My section\" in the left menu.",
+      "Below My section is <b>\"Month ○: everyone's submission progress\"</b>, showing how far each person has got (see 3-7).",
       "<b>Section status</b>: one card per section; collapsed it shows today's progress, expanded it shows who did each form and how many days this month.",
       "Sections with issues are listed first."
      ],
@@ -454,7 +489,7 @@
     },
     {
      "no": "3-3",
-     "title": "Department",
+     "title": "Equipment & assignments",
      "lead": "Assign who handles which forms and equipment in your department; adjust here when staff change.",
      "shots": [
       [
@@ -471,10 +506,11 @@
       ]
      ],
      "steps": [
-      "On Home tap <b>\"Department\"</b>; it has three tabs: <b>People, Forms, Equipment</b>.",
+      "On Home tap <b>\"Equipment & assignments\"</b>. The tabs at the top are <b>Overview, People, Forms, Equipment</b> (the computer also has \"Assignment table\"). If you manage several sections, tap \"Show\" at the top to choose which ones to see (you can pick more than one).",
       "<b>People</b>: whether each person has logged in and signed, and what they are in charge of. Tap a person to tick their forms and equipment; for leave or resignation tap <b>\"Hand everything to someone else\"</b>.",
       "<b>Equipment</b>: one card per unit showing who does the daily and periodic checks. Tap a card to change people, share it, or tick <b>\"Give daily and periodic checks to different people\"</b> (e.g. robot arm: daily to the operator, monthly to maintenance); plate number and location are edited here too. On a computer, <b>drag a person onto a card</b> to give it to them.",
-      "Then tap <b>\"Effective today\"</b> (changes now) or <b>\"From next month\"</b> (no change this month, switches on the 1st). People involved are notified."
+      "Then tap <b>\"Effective today\"</b> (changes now) or <b>\"From next month\"</b> (no change this month, switches on the 1st). People involved are notified.",
+      "If a coworker should be responsible for a machine or form long-term, add them here — they no longer need to apply. If a monthly check is done in turns, add everyone in the rotation as periodic owners of that equipment."
      ],
      "tip": "Shared responsibility: done when any one person fills it in. Adding or retiring equipment, changing its type, and choosing which forms a section uses are set by EHS in the App.",
      "warn": false
@@ -485,7 +521,7 @@
      "lead": "Open the App in a browser on a computer to review: the screen looks like a spreadsheet and shows the whole month at once. Reviews are always done in the App on a phone or computer, not in Google Sheets.",
      "shots": [],
      "steps": [
-      "On the computer, open the App in a browser and log in, go to the month to review, and click <b>\"Review as a table\"</b>.",
+      "Open the App in a browser on the computer, sign in, go to the month to review and click <b>\"Review as a table (computer – see the whole month at once)\"</b>.",
       "The tabs at the top are each daily checklist of the unit; tabs with abnormal items show a red number. Above the table are the submitter and the counts of checked days, abnormal items and late entries.",
       "<b>\"Abnormal items\"</b> on the right lists every abnormal item with its note; click one to jump to that cell. Click any cell to see that day's inspector, result, note and late-entry time on the right.",
       "This month's periodic inspection records are below the table.",
@@ -497,10 +533,10 @@
     {
      "no": "3-5",
      "title": "Section overview: all equipment, forms and owners at a glance",
-     "lead": "Open \"Department\" on a computer and the first page is the overview: which machines your section has (or \"All\" if you manage several), which checklists each uses, who is responsible, and whether periodic checks are due, all in one table.",
+     "lead": "Open \"Equipment & assignments\" on the computer; the first page is the overview: all equipment in your section (or \"All\" if you manage several), the inspection forms each one uses, who is responsible, and whether periodic inspections are due — all in one table.",
      "shots": [],
      "steps": [
-      "Click <b>\"Department\"</b> in the left menu. The numbers at the top: inspectors, equipment, area checklists, not assigned, periodic checks overdue.",
+      "Click <b>\"Equipment & assignments\"</b> in the left menu. The numbers along the top: inspectors, equipment, area checklists, unassigned, periodic inspections overdue.",
       "<b>By equipment</b>: grouped by section and equipment type; columns are <b>daily / monthly / yearly / other intervals</b>, each cell is that form; periodic checks have a colored dot: red = overdue, orange = due soon, gray = no records yet. The right column is the owner; with no one assigned it shows \"Not assigned\" in red.",
       "<b>By person</b>: one row per person showing how many machines they handle and how many daily, monthly and yearly forms; click the row to expand the details, or \"Edit\" to change their forms and machines.",
       "Click <b>\"Not assigned\", \"Overdue\", \"No records yet\" or \"Due soon\"</b> at the top to see only those (each button shows a count); type equipment, form or a name in the search box to keep only matches. Click a group title to collapse it.",
@@ -523,6 +559,20 @@
       "Tap <b>\"Record vendor inspection for N machines\"</b> and confirm. Each machine gets its own record (results \"see attachment\", full report attached) signed by you as inspector; problems open a follow-up automatically. When you submit next month it skips the manager step and goes straight to EHS."
      ],
      "tip": "Made a mistake? Record again with the same form, date and machine; it replaces the earlier record.",
+     "warn": false
+    },
+    {
+     "no": "3-7",
+     "title": "Everyone's submission progress (My section)",
+     "lead": "How far each person in your section has got with last month's records — one line per person, so you can see at a glance who has not submitted and who was returned.",
+     "shots": [],
+     "steps": [
+      "On Home tap <b>\"My section\"</b> (on the computer, in the left menu) and scroll down to <b>\"Month ○: everyone's submission progress\"</b>. When Home says \"○ people have not submitted\", tap <b>\"See everyone's submission progress\"</b> to jump straight there.",
+      "One line per person: Submit → Supervisor review → EHS approval → Archive, with the current status next to it, for example \"Not yet submitted (filled ○ days this month)\" or \"Awaiting your review\".",
+      "Tap a name to expand it: what they filled in on each form, one box per day, and where each form is. For ones waiting for you, tap <b>\"Review ○○○\"</b>.",
+      "Ask anyone who has not submitted to open the App and tap \"Check and submit month ○\". 2 days before the deadline, on the day and after it, the system also sends them an App notice."
+     ],
+     "tip": "Filling in every day is not the same as submitting: if a coworker does not submit, you will not receive their records.",
      "warn": false
     }
    ]
@@ -552,9 +602,12 @@
      ],
      "steps": [
       "On Home under \"To do\" tap <b>\"View PDF and archive\"</b>.",
+      "When reviewing one at a time, <b>\"What to check\"</b> is at the top: who submitted and who approved as supervisor, and when; who the archive email will go to (people without an email address who will not receive it are listed); abnormal items and late entries; and each form's whole month, one box per day. To see everything, tap <b>\"View the full record (calendar, every day)\"</b>.",
+      "When two or more have been approved by unit supervisors, Home shows <b>\"Review all at once\"</b>: each person's abnormal items and fix status only. Untick any you do not want to approve now, tick the confirmation and tap <b>\"Approve ○\"</b>.",
       "Tap <b>\"Open PDF\"</b> to check; if fine tap <b>\"Approve and archive\"</b>, otherwise return it.",
       "PDFs are saved to Drive and the NAS automatically.",
-      "Menu <b>\"Inspection flow\"</b>: one line per section with 6 fixed steps (submit → supervisor review → EHS approval → make PDF → archive mail → save to NAS). See where each line stops and who it is waiting for; grouped by unit, and you get one summary mail when the whole unit is archived."
+      "Menu <b>\"Submission progress\"</b>: one line per section with 6 fixed steps (Submit → Supervisor review → EHS approval → Create PDF → Send archive email → Save to NAS). See which step each line has stopped at and who it is waiting on; grouped by unit.",
+      "When every section in a unit is archived, one email is sent saying the unit's inspections for that month are all archived: to coworkers who filled in forms and the unit supervisor, with EHS in copy. If only one or two people are missing and you do not want the whole unit held up, tap that unit's \"Send early\" button in Submission progress (the button shows who is still missing)."
      ],
      "tip": "",
      "warn": false
@@ -664,7 +717,8 @@
      "steps": [
       "<b>EHS training</b> → <b>\"New employee training (QR sign-in)\"</b> → fill in the course name, date, start and end time, place → <b>\"Start, show QR code\"</b>.",
       "New hires scan the QR code: <b>watch the slides first</b>, then enter name and unit and <b>sign</b> to finish. People without a phone sign on your phone via <b>\"Sign for someone without a phone\"</b>.",
-      "After you read the slides too, tap <b>\"Finish meeting\"</b>: form <b>P-05-01-A</b> is emailed to EHS and saved on the NAS under the training records folder."
+      "After you read the slides too, tap <b>\"Finish meeting\"</b>: form <b>P-05-01-A</b> is emailed to EHS and saved on the NAS under the training records folder.",
+      "Past classes: on the new-employee training page tap <b>\"Training sign-in records (preview, download PDF)\"</b> (see 6-5)."
      ],
      "tip": "General safety training for new workers is at least 3 hours; enter the real start and end times.",
      "warn": false
@@ -760,7 +814,8 @@
       "On the main menu tap <b>\"Report a problem\"</b>, then <b>\"Ask a question\"</b>. In Xiao-En, tapping <b>\"Still stuck? Send to EHS\"</b> brings your question over automatically.",
       "Choose the <b>problem type</b> and describe <b>what you were doing and what happened</b>. While you type, guide sections that may already answer it are shown; have a look first.",
       "Tap <b>\"+\"</b> to attach screenshots (up to 3), tick the confirmation and tap <b>\"Send question\"</b>.",
-      "When EHS replies you get a notification and the question shows <b>\"Closed\"</b>. Open it to read the reply; if it is not solved, <b>write back</b> and it reopens. Tap <b>\"User guide x-x\"</b> in a reply to open that section."
+      "When EHS replies you get a notification and the question shows <b>\"Closed\"</b>. Open it to read the reply; if it is not solved, <b>write back</b> and it reopens. Tap <b>\"User guide x-x\"</b> in a reply to open that section.",
+      "Wherever the screen says \"contact the EHS Center\", there is an <b>\"Ask EHS\"</b> button next to it. Tap it to write your question straight away; what you are asking about is filled in for you."
      ],
      "tip": "Screenshot: most phones press Power + Volume down; iPhone press Side button + Volume up. EHS handles questions on workday afternoons.",
      "warn": false
@@ -777,6 +832,22 @@
      ],
      "tip": "Xiao-En's answers are for reference only; for an official decision or company rules, ask EHS. Xiao-En answers on weekdays 6:00–18:00, 5 questions per person per day; common questions and the guide are always available.",
      "warn": true
+    },
+    {
+     "no": "5-5",
+     "title": "File search (find archived PDFs)",
+     "lead": "Archived inspection record PDFs are collected here. Find your section's records from the last 3 years, preview them and download the ones you tick.",
+     "shots": [],
+     "steps": [
+      "On the menu tap <b>\"File search\"</b> (on the computer, under \"Other functions\" in the left menu).",
+      "The buttons at the top are <b>Inspection records, Training sign-ins, Toolbox meeting, Large files sent to me</b>.",
+      "It opens with the last 3 months. For other months, pick the start and end month and tap <b>\"Search\"</b> (within 3 years). When there are many forms or sections, use the drop-down lists to show only one form or one section.",
+      "For inspectors, <b>\"Only forms I am responsible for\"</b> is ticked by default; untick it to see the whole section.",
+      "Tap a file to preview its first page; tap <b>\"‹ Previous\" / \"Next ›\"</b> to move between files, or <b>\"Open full PDF\"</b> to see all of it.",
+      "Tick the ones you want (or tap \"Select all / none\") and tap <b>\"Download ○ selected\"</b> at the bottom. One file is saved as a PDF; several are packed into a zip."
+     ],
+     "tip": "The \"Open ○○ inspection records PDF\" button in the email works without signing in for 30 days; after that, sign in to the App and find it here. The originals are also kept on the company NAS.",
+     "warn": false
     }
    ]
   },
@@ -838,7 +909,20 @@
      "warn": false
     },
     {
-     "no": "6-2",
+     "no": "6-3",
+     "title": "Training hours (last 3 years)",
+     "lead": "See your training hours for the last 3 years. Supervisors see their section; EHS sees the whole plant.",
+     "shots": [],
+     "steps": [
+      "<b>EHS Training</b> → <b>\"Training hours (last 3 years)\"</b>.",
+      "Each year is split into <b>App</b> (online, video and classroom courses completed in the App) and <b>Added by EHS</b> (earlier courses and external training). The 3-year total must be at least <b>3 hours</b>.",
+      "Tap a name to see each course with date and hours. Anyone below 3 hours is marked red with the hours still needed."
+     ],
+     "tip": "Only the last 3 years count, rolling forward each year.",
+     "warn": false
+    },
+    {
+     "no": "6-4",
      "title": "Video courses",
      "lead": "Video course time counts from when you first open the course. When the time is up you can take the quiz; you complete the course by reaching the pass mark.",
      "shots": [],
@@ -851,16 +935,17 @@
      "warn": false
     },
     {
-     "no": "6-3",
-     "title": "Training hours (last 3 years)",
-     "lead": "See your training hours for the last 3 years. Supervisors see their section; EHS sees the whole plant.",
+     "no": "6-5",
+     "title": "Sign-in records (unit supervisors, EHS)",
+     "lead": "Sign-in record PDFs for training, new-employee training and toolbox meetings: pick months to look back, preview, and download the ones you tick.",
      "shots": [],
      "steps": [
-      "<b>EHS Training</b> → <b>\"Training hours (last 3 years)\"</b>.",
-      "Each year is split into <b>App</b> (online, video and classroom courses completed in the App) and <b>Added by EHS</b> (earlier courses and external training). The 3-year total must be at least <b>3 hours</b>.",
-      "Tap a name to see each course with date and hours. Anyone below 3 hours is marked red with the hours still needed."
+      "<b>EHS training</b> → <b>\"Sign-in records (preview, pick and download PDF)\"</b>; on the new-employee training page tap <b>\"Training sign-in records (preview, download PDF)\"</b>; on the toolbox meeting page tap <b>\"Meeting records\"</b>. You can also find them in \"File search\" on the menu.",
+      "It opens with the last 90 days. For other months, pick the start and end month and tap <b>\"Search\"</b>.",
+      "Tap a session to preview its PDF; tap \"‹ Previous\" / \"Next ›\" to move between them.",
+      "Tick the ones you want (or tap \"Select all / none\") and tap <b>\"Download ○ selected\"</b> at the bottom; several files are packed into a zip."
      ],
-     "tip": "Only the last 3 years count, rolling forward each year.",
+     "tip": "The PDFs are also saved in the OSH folders on the NAS (toolbox meetings under contractor management, training under past training records).",
      "warn": false
     }
    ]
@@ -896,10 +981,11 @@
       "A <b>QR Code</b> appears. Workers scan it with their phone camera: <b>watch the slides first</b> to the last page, then <b>sign</b> and tap <b>\"Sign to complete check-in\"</b>. The list refreshes every 5 seconds.",
       "People without a phone: tap <b>\"Sign for someone without a phone\"</b> below the QR and have them sign on your phone in person, one after another. People on the application list who have not signed are listed below: tap <b>\"Sign in person\"</b> to fill in the name; people who signed on the work application can also use <b>\"Use application signature\"</b>, and the system asks again to confirm they are on site today. Remove a wrong entry with the trash icon.",
       "You also need to tap <b>\"View slides\"</b> and scroll to the last page. If you tap <b>\"Finish meeting\"</b> at the bottom without finishing the slides, the system asks whether you explained it on site, and the record notes this.",
-      "Tap <b>\"Finish meeting\"</b>: the record form (EF-45-011-A) is pre-ticked based on special work; adjust for the site and tap <b>\"Finish, create record and send\"</b>. The PDF is emailed right away to you, your section supervisor and EHS, saved to the NAS within 2 minutes, and recorded under the case's <b>\"Work records\"</b>.",
+      "Tap <b>\"Finish meeting\"</b>: the record form (EF-45-011-A) is pre-ticked based on special work; adjust for the site and tap <b>\"Finish, create record and send\"</b>. The PDF is emailed once to the case handler with EHS in copy (an ad-hoc toolbox meeting goes to EHS only), saved to the NAS within 2 minutes, and recorded under the case's <b>\"Work records\"</b>.",
       "Every meeting is listed under <b>\"Work records\"</b> on the case page: who signed and who on the application list has not; tap <b>\"Details\"</b> to open it any time. A meeting that was started but not finished is marked <b>\"Not finished\"</b> from the next day and appears in <b>\"Waiting for you\"</b>: open it, tap <b>\"Create today's late sign-in QR\"</b> and send it to the contractor (like a fill-in link, it works only that day and is different every day; if more people need to sign the next day, create a new one). Late signers still read the slides before signing, the record shows the date they signed, and then you tap <b>\"Finish meeting\"</b>. If the meeting did not happen that day or was done on paper, tap <b>\"Cancel this meeting\"</b>.",
       "Already held it on <b>paper</b> today: tap <b>\"Paper sign-in done\"</b> to keep a record, and hand the paper to EHS.",
-      "When all work is done: tap <b>\"Work completed, close case\"</b> at the bottom of the case page; the system records the actual completion date and the number of toolbox meeting days. If the work period has passed and the case is not closed, it shows <b>\"Awaiting close-out\"</b> to remind the case owner and EHS."
+      "When all work is done: tap <b>\"Work completed, close case\"</b> at the bottom of the case page; the system records the actual completion date and the number of toolbox meeting days. If the work period has passed and the case is not closed, it shows <b>\"Awaiting close-out\"</b> to remind the case owner and EHS.",
+      "Past meetings: on the toolbox meeting page tap <b>\"Meeting records\"</b> to pick months, preview and download the ones you tick (see 6-5)."
      ],
      "tip": "Scanners finish only after watching the slides and signing. For anyone on an older phone who signed but has not finished the slides, tick \"explained on site\" when you complete the meeting, or they are not counted. If the QR code is photographed and shared, tap \"New QR\"; the old one stops working at once.",
      "warn": false
@@ -948,6 +1034,7 @@
      ],
      "steps": [
       "Workers: scan QR ① with <b>their own phone</b>, choose their name, enter the last 4 digits of their ID, read the <b>hazard notice</b> and sign. Temporary workers not on the list tap <b>\"I am not on the list\"</b>. Poor signal is fine: the signature is saved on the phone and sent automatically. If the <b>site supervisor</b> is also on the list, they are asked whether to <b>use their application signature</b> instead of signing twice (the last 4 digits are still required). If the system is busy, the signature is also kept on the phone and resent automatically.",
+      "<b>Foreign workers</b>: after scanning the QR, <b>choose the language at the top first</b> (Chinese, English, Thai), then choose their name. Changing the language reloads the page, so anything already chosen has to be chosen again. Please remind the workers before they start.",
       "<b>You (person in charge)</b> can sign in two ways: ① scan the contractor's QR code ② (or tap the link they send on LINE) — <b>no App account needed</b>; type your name and sign with your finger; ② in the App, open the case under \"Construction requests\" and tap <b>\"Sign and submit for review\"</b> to use the signature saved in the App. You are notified (App + Email) when all workers have signed.",
       "<b>Returned for correction</b>: the contractor edits and adds files via the case link and resubmits. If the period, area or special work changes, you must <b>sign again</b>.",
       "The handler page has one button, <b>Sign and submit for review</b>, after ticking <b>I have confirmed the above is correct</b>. If the site supervisor has not signed or a required permit is missing, the signature is saved and the page explains what is missing; then tap <b>Submit for review</b>."
@@ -1153,7 +1240,7 @@
   ],
   [
    "Can't see a form?",
-   "It is not assigned to you. Go to \"My forms\" → \"Claim\", or ask your supervisor to assign it in \"Department\"."
+   "The form is not assigned to you. Ask your unit supervisor to assign it in \"Equipment & assignments\"; it then appears on Home automatically."
   ],
   [
    "Do yearly forms always need photos?",
@@ -1170,11 +1257,29 @@
   [
    "(EHS) A labor inspection or audit wants records for certain months or forms?",
    "After monthly approval the system still archives to the NAS automatically. To export some people before the whole section is done, go to \"Export & resend → By person\" and work from top to bottom: ① choose section and month ② tick the people (approved people are already ticked; people not yet approved can also be ticked, but their PDF has no supervisor signature) ③ choose NAS, Google Drive or download ④ choose whether to email. The button at the bottom states how many files will be created, where they go and who receives them."
+  ],
+  [
+   "I filled in every day — why does it say I have not submitted?",
+   "Filling in every day is not the same as submitting. After the month ends you must tap \"Check and submit month ○\", or your unit supervisor will not receive it. Home and \"Submission progress\" both show which step it is stuck at."
+  ],
+  [
+   "Why didn't I get an email about a review or return?",
+   "Submissions, approvals and returns are notified in the App right away (they pop up on your phone if notices are on); no email is sent at that moment. Anything still not handled is listed in a \"Work not yet handled this week\" reminder email every Friday at noon."
+  ],
+  [
+   "The PDF in the email won't open?",
+   "The button in the email opens that file without signing in for 30 days. After that the page shows \"Sign in to the App to view\"; once signed in you can also find it in \"File search\" on the menu."
+  ],
+  [
+   "What data does the system keep about me?",
+   "\"Settings\" → \"Privacy & data use\" (also at the bottom of the sign-in page) explains what is kept, for how long, and who can see it."
   ]
  ],
  "demoHide": {
   "secs": [
-   "2-2"
+   "2-2",
+   "2-11",
+   "2-12"
   ],
   "steps": {
    "2-7": [
@@ -1182,7 +1287,7 @@
    ]
   },
   "faq": [
-   4
+   5
   ]
  }
 }
