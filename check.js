@@ -934,7 +934,7 @@ PAGES.track = function() {
  }
  h += list.length ? list.map((function(x) {
   var head = '<div class="tkh"><span class="nm">' + esc(tkTitle(x)) + "</span>" + (x.state === "已結案" ? pill("ok", "check", "已結案") : x.state === "待主管確認" ? pill("info", "clock", "待主管確認") : pill("ng", "warn", x.mark || "異常")) + "</div>";
-  var body = (tab === "open" ? tkAgeHtml(x) : "") + '<div class="tki">' + esc(x.item.replace(/^\d+\.\s*/, "")) + "</div>" + (x.note ? '<div class="tkn">' + esc(x.note) + "</div>" : "") + '<span class="mt">' + esc((multi ? x.dept + "・" : "") + "發現：" + tkDates(x) + "・" + x.finder) + "</span>" + tkPhotos(x.photos, "異常照片");
+  var body = (tab === "open" ? tkAgeHtml(x) : "") + '<div class="tki">' + esc(x.item.replace(/^\d+\.\s*/, "")) + "</div>" + (x.note ? '<div class="tkn">' + esc(x.note) + "</div>" : "") + '<span class="mt">' + esc((multi ? x.dept + "・" : "") + "發現：" + tkDates(x) + "・" + x.finder) + "</span>" + tkPhotos(x.photos, "異常照片") + (x.object || x.form.indexOf("@") > 0 ? '<button class="lnk noprint" onclick="goEqHist(' + jsq(x.dept) + ",{form:" + jsq(x.form) + ",object:" + jsq(x.object || "") + '})">' + esc("看這台設備的履歷") + "</button>" : "");
   if (x.state === "已結案") body += '<div class="tkf"><b>改善：</b>' + esc(x.fix) + '<span class="mt">' + esc(md(x.fixDate) + " 完成・" + x.fixer + (x.conf ? "・" + x.conf + " 確認" : "")) + "</span>" + (x.closed ? '<span class="mt">' + esc("結案時間 " + x.closed) + "</span>" : "") + tkPhotos(x.fixPhotos, "改善照片") + "</div>"; else if (x.state === "待主管確認") {
    body += '<div class="tkf"><b>改善：</b>' + esc(x.fix) + '<span class="mt">' + esc(md(x.fixDate) + " 完成・" + x.fixer + " 回報") + "</span>" + tkPhotos(x.fixPhotos, "改善照片") + "</div>";
    if (x.can && S.tkBack === x.id) body += '<label class="nl req" for="tkWhy">退回原因（哪裡還沒改好、要補什麼）</label><textarea id="tkWhy" class="note plain" oninput="S.tkWhy=this.value">' + esc(S.tkWhy || "") + "</textarea>" + '<div class="flact"><button class="btn sm redline" onclick="tkConfirm(' + jsq(x.id) + ',false)">' + ic("ret", 18, 2.4) + '確定退回</button><button class="btn ghost sm" onclick="S.tkBack=null;keepY(render)">取消</button></div>'; else if (x.can) body += '<div class="flact"><button class="btn sm" onclick="tkConfirm(' + jsq(x.id) + ',true)">' + ic("check", 18, 2.8) + "確認結案</button>" + '<button class="btn line sm" onclick="S.tkBack=' + jsq(x.id) + ";S.tkWhy='';keepY(render)\">" + ic("ret", 18, 2.4) + "退回重改</button></div>"; else body += '<span class="mt inf">' + esc("已回報改善，等單位負責人確認後結案") + "</span>";
@@ -2167,7 +2167,7 @@ PAGES.teamPerson = function() {
   })).join("") + "</div>";
  };
  var mo = Number(tm.month.slice(5)) + " 月";
- $("app").innerHTML = '<div class="muted upnote">勾選 ' + esc(name) + " 負責的表單與設備。同一項可以多人一起負責；取消勾選不會影響其他人。</div>" + '<button class="btn ghost" onclick="teamHandover(' + jsq(tm.dept) + "," + jsq(name) + ')">' + ic("swap", 18, 2.4) + "全部轉給別人（請假、離職交接）</button>" + sec("form", "表單") + sec("equip", "設備");
+ $("app").innerHTML = '<div class="muted upnote">勾選 ' + esc(name) + " 負責的表單與設備。同一項可以多人一起負責；取消勾選不會影響其他人。</div>" + '<button class="btn ghost" onclick="go(\'personHist\',{name:' + jsq(name) + '})">' + ic("cal", 18, 2.2) + "看 " + esc(name) + " 的工作履歷</button>" + '<button class="btn ghost" onclick="teamHandover(' + jsq(tm.dept) + "," + jsq(name) + ')">' + ic("swap", 18, 2.4) + "全部轉給別人（請假、離職交接）</button>" + sec("form", "表單") + sec("equip", "設備");
  var n = teamPersonDiff().length;
  bar('<div class="btns r21"><button class="btn"' + (n ? "" : " disabled") + " onclick=\"teamPersonSave('now')\">" + ic("check", 22, 2.8) + (n ? "今天起生效（" + n + " 項）" : "沒有變更") + "</button>" + '<button class="btn ghost"' + (n ? "" : " disabled") + " onclick=\"teamPersonSave('next')\">" + "下月起（" + esc(mo) + "）</button></div>");
 };
@@ -5152,7 +5152,7 @@ PAGES.settings = function() {
  var m = S.me;
  $("app").innerHTML = (window.I18N ? '<div class="card"><div class="muted">語言</div>' + I18N.picker() + '<div class="mt" style="margin-top:6px">PDF 與試算表一律中文</div></div>' : "") + '<div class="card"><div class="kv"><div>姓名</div><div><b>' + esc(m.person.name) + "</b></div><div>身分</div><div>" + esc(m.person.role) + "</div><div>部門</div><div>" + esc(m.depts.map((function(d) {
   return d.id;
- })).join("、")) + "</div></div></div>" + '<div class="card"><div class="muted">我的簽名（送出時自動帶入）</div>' + (m.signature ? '<div class="sigimgs"><img src="' + esc(m.signature.image) + '" alt="橫式簽名"><img class="v" src="' + esc(m.signature.imageV) + '" alt="直式簽名"></div>' : "<div>尚未簽名</div>") + '<div><button class="btn ghost sm" onclick="go(\'sign\',{})">' + ic("pen", 18) + "重新簽名</button></div></div>" + '<div class="list">' + (isEhs() ? '<button class="li" onclick="go(\'exportData\')">' + ic("pdf", 22, 2.2) + '<span class="mn"><span class="nm">匯出與補發</span><span class="mt">挑人或部門匯出 PDF：下載、存 Drive／NAS、寄信補發</span></span><span class="chev">' + ic("right", 18) + "</span></button>" : "") + (isEhs() ? '<button class="li" onclick="sysReset()">' + ic("refresh", 22, 2.2) + '<span class="mn"><span class="nm">系統重新整理</span><span class="mt">後台試算表被動到、名單或資料讀不到時按（不刪資料）</span></span></button>' : "") + '<button class="li" onclick="go(\'mailPref\')">' + ic("mail", 22, 2.2) + '<span class="mn"><span class="nm">通知信設定</span><span class="mt">不想收的 Email 可以關掉</span></span><span class="chev">' + ic("right", 18) + "</span></button>" + '<button class="li" onclick="go(\'remind\')">' + ic("bell", 22, 2.2) + '<span class="mn"><span class="nm">提醒設定</span></span><span class="chev">' + ic("right", 18) + "</span></button>" + "<button class=\"li\" onclick=\"refreshMe().then(function(){toast('已更新','ok')})\">" + ic("refresh", 22, 2.2) + '<span class="mn"><span class="nm">重新讀取設定</span><span class="mt">環安衛中心改了表單或指派後按這裡</span></span></button>' + '<button class="li" onclick="go(\'privacy\')">' + ic("info", 22, 2.2) + '<span class="mn"><span class="nm">隱私與資料使用說明</span><span class="mt">系統存了您哪些資料、存多久、誰看得到</span></span><span class="chev">' + ic("right", 18) + "</span></button>" + '<button class="li" onclick="logout()" style="color:var(--ngT)">' + ic("logout", 22, 2.2) + '<span class="mn"><span class="nm">換人使用／登出這支手機</span><span class="mt">換別人抄表時用；手機裡沒上傳的檢點會先保留</span></span></button>' + '</div><div class="ver">v' + APP_VERSION + "</div>";
+ })).join("、")) + "</div></div></div>" + '<div class="card"><div class="muted">我的簽名（送出時自動帶入）</div>' + (m.signature ? '<div class="sigimgs"><img src="' + esc(m.signature.image) + '" alt="橫式簽名"><img class="v" src="' + esc(m.signature.imageV) + '" alt="直式簽名"></div>' : "<div>尚未簽名</div>") + '<div><button class="btn ghost sm" onclick="go(\'sign\',{})">' + ic("pen", 18) + "重新簽名</button></div></div>" + '<div class="list">' + (isEhs() ? '<button class="li" onclick="go(\'exportData\')">' + ic("pdf", 22, 2.2) + '<span class="mn"><span class="nm">匯出與補發</span><span class="mt">挑人或部門匯出 PDF：下載、存 Drive／NAS、寄信補發</span></span><span class="chev">' + ic("right", 18) + "</span></button>" : "") + (isEhs() ? '<button class="li" onclick="sysReset()">' + ic("refresh", 22, 2.2) + '<span class="mn"><span class="nm">系統重新整理</span><span class="mt">後台試算表被動到、名單或資料讀不到時按（不刪資料）</span></span></button>' : "") + '<button class="li" onclick="go(\'personHist\',{})">' + ic("cal", 22, 2.2) + '<span class="mn"><span class="nm">我的工作履歷</span><span class="mt">負責的表與設備、填寫、送審、異常紀錄</span></span><span class="chev">' + ic("right", 18) + "</span></button>" + '<button class="li" onclick="go(\'mailPref\')">' + ic("mail", 22, 2.2) + '<span class="mn"><span class="nm">通知信設定</span><span class="mt">不想收的 Email 可以關掉</span></span><span class="chev">' + ic("right", 18) + "</span></button>" + '<button class="li" onclick="go(\'remind\')">' + ic("bell", 22, 2.2) + '<span class="mn"><span class="nm">提醒設定</span></span><span class="chev">' + ic("right", 18) + "</span></button>" + "<button class=\"li\" onclick=\"refreshMe().then(function(){toast('已更新','ok')})\">" + ic("refresh", 22, 2.2) + '<span class="mn"><span class="nm">重新讀取設定</span><span class="mt">環安衛中心改了表單或指派後按這裡</span></span></button>' + '<button class="li" onclick="go(\'privacy\')">' + ic("info", 22, 2.2) + '<span class="mn"><span class="nm">隱私與資料使用說明</span><span class="mt">系統存了您哪些資料、存多久、誰看得到</span></span><span class="chev">' + ic("right", 18) + "</span></button>" + '<button class="li" onclick="logout()" style="color:var(--ngT)">' + ic("logout", 22, 2.2) + '<span class="mn"><span class="nm">換人使用／登出這支手機</span><span class="mt">換別人抄表時用；手機裡沒上傳的檢點會先保留</span></span></button>' + '</div><div class="ver">v' + APP_VERSION + "</div>";
 };
 
 var PRIV_SEC = [ [ "誰在使用您的資料", [ "員和工業股份有限公司 環安衛中心（ehs@ucicpu.com.tw）。" ] ], [ "為什麼要這些資料", [ "依職業安全衛生法與職業安全衛生管理辦法執行自動檢查、作業檢點、教育訓練與異常改善追蹤，並作為 ISO 14001、ISO 45001 的紀錄。" ] ], [ "系統存了什麼", [ "姓名、部門、身分；單位負責人與環安衛另存 Email，用來寄提醒。", "電子簽名：套印在您送出的檢點表、簽到表與核准文件。", "您填的檢點結果、異常說明、改善照片、上課與閱讀紀錄。", "登入的手機：只存這支手機登入代碼的加密值、登入時間與最後使用日。系統不會讀取手機裡的照片、通訊錄或位置。", "開啟通知時：瀏覽器給的推播位址，不含您的個人內容。", "App 出錯時：錯誤訊息、在哪一頁、App 版本，用來修正問題。", "問小恩時：問題會送到小恩的伺服器，由 Google Gemini 產生回答。請不要在問題裡寫個人資料或公司機密。" ] ], [ "存在哪裡", [ "公司的 Google 雲端試算表與雲端硬碟，以及公司 NAS。App 程式公開在 GitHub，但不含任何人員或公司資料。" ] ], [ "誰看得到", [ "您本人、您單位的單位負責人、環安衛中心與系統維護人員。主管機關檢查或 ISO 稽核時，依法提供相關紀錄。" ] ], [ "保存多久", [ "檢點紀錄、簽名與核准文件：屬法定與 ISO 紀錄，依員和工業紀錄管制規定保存（自動檢查紀錄依法至少保存 3 年）。", "App 通知保留 180 天、錯誤紀錄 90 天、操作紀錄 120 天，之後移到公司 NAS 的年度封存檔。" ] ], [ "帳號與手機", [ "離職或調離時，環安衛中心把您從人員名單移除，登入立即失效。手機超過 180 天沒用會自動登出。手機遺失請馬上通知環安衛中心停用。" ] ], [ "您的權利", [ "依個人資料保護法第 3 條，您可以向環安衛中心查詢、閱覽、複製、補充或更正您的資料，或請求停止使用、刪除；依法必須保存的紀錄除外。" ] ] ];
@@ -8026,7 +8026,7 @@ function flowDeptHtml(d, per, open) {
   })).map((function(c) {
    var s = c.st === "待主管審核" ? "待主管審核（" + mdT(c.at) + " 送審・" + c.n + " 份）" : c.st === "待環安衛審核" ? "待環安衛核准（主管 " + c.by + " " + mdT(c.byAt) + " 核准）" : c.st === "退回" ? "被退回，本人要改好重送（" + (c.by || "主管") + (c.byAt ? " " + mdT(c.byAt) : "") + "：" + (c.reason || "未寫原因") + "）" : !c.mid ? "本人還沒送審（這個月填了 " + c.days + " 天）" : c.st;
    var kk = c.st === "退回" ? "ng" : c.st === "待環安衛審核" ? "me" : /核准/.test(c.st) ? "ok" : c.mid ? "info" : "warn";
-   return '<div class="flr"><b>' + esc(c.name) + '</b><span class="flw ' + kk + '">' + esc(s) + "</span>" + (c.mid ? '<button class="lnk" onclick="' + goMonth(d.id, per, c.name).replace(/"/g, "&quot;") + '">' + esc(c.st === "待環安衛審核" ? "審核" : "看送審") + "</button>" : "") + "</div>";
+   return '<div class="flr"><b><button class="lnk" onclick="go(\'personHist\',{name:' + jsq(c.name).replace(/"/g, "&quot;") + '})" data-raw>' + esc(c.name) + '</button></b><span class="flw ' + kk + '">' + esc(s) + "</span>" + (c.mid ? '<button class="lnk" onclick="' + goMonth(d.id, per, c.name).replace(/"/g, "&quot;") + '">' + esc(c.st === "待環安衛審核" ? "審核" : "看送審") + "</button>" : "") + "</div>";
   })).join("");
   h += '<div class="flr"><b>NAS</b><span><small class="sel">' + esc(d.nas) + "</small></span></div>";
  }
@@ -8307,7 +8307,7 @@ function mfPersonBody(c, d, per) {
  })).join("");
  if (!all.length && !(c.per || []).length) h += '<div class="muted">' + esc("這個月沒有要送審的表") + "</div>";
  var own_ = d.mine !== "mgr" && (c.st === "尚未送審" || c.st === "退回") && !d.trial && !d.arch && per < today().slice(0, 7);
- if (own_) h += '<div class="flact"><button class="btn sm" onclick="' + goMonth(d.id, per).replace(/"/g, "&quot;") + '">' + ic("up", 18, 2.4) + esc((c.st === "退回" ? "改好重送 " : "檢查並送出 ") + Number(per.slice(5)) + " 月") + "</button></div>"; else h += '<div class="flact"><button class="btn ghost sm" onclick="' + goMonth(d.id, per, c.name).replace(/"/g, "&quot;") + '">' + ic("cal", 18, 2.2) + esc(c.st === "待主管審核" && d.mine === "mgr" ? "去審核 " + c.name : "看月曆") + "</button></div>";
+ if (own_) h += '<div class="flact"><button class="btn sm" onclick="' + goMonth(d.id, per).replace(/"/g, "&quot;") + '">' + ic("up", 18, 2.4) + esc((c.st === "退回" ? "改好重送 " : "檢查並送出 ") + Number(per.slice(5)) + " 月") + "</button></div>"; else h += '<div class="flact"><button class="btn ghost sm" onclick="' + goMonth(d.id, per, c.name).replace(/"/g, "&quot;") + '">' + ic("cal", 18, 2.2) + esc(c.st === "待主管審核" && d.mine === "mgr" ? "去審核 " + c.name : "看月曆") + "</button>" + '<button class="btn ghost sm" onclick="go(\'personHist\',{name:' + jsq(c.name).replace(/"/g, "&quot;") + '})">' + esc("工作履歷") + "</button></div>";
  return h + "</div>";
 }
 
@@ -8914,9 +8914,233 @@ function eqOpen(i) {
   return row(o.dates.split(",")[0] ? md(o.dates.split(",")[0]) : "", o.item + (o.note ? "：" + o.note : "") + "（" + o.state + "）");
  })).join("") : "") + '<div class="chsec">最近紀錄</div>' + (x.recs.length ? x.recs.map((function(r) {
   return row(md(r.date), nm(r.form) + "・" + r.by + (r.sum ? "：" + r.sum : ""));
- })).join("") : '<div class="muted">還沒有定期檢查或保養維修紀錄（每日檢點看月曆）</div>') + (k ? '<button class="btn" onclick="$(\'pDlg\').remove();openFill(' + jsq(k) + ')">' + ic("pen", 20, 2.6) + '記錄保養維修</button><div class="tip">保養、維修、發現異常都用這張記：勾檢查結果、寫做了什麼、拍照。勾異常的會進「異常追蹤」直到改善結案。</div>' : "") + "</div>";
+ })).join("") : '<div class="muted">還沒有定期檢查或保養維修紀錄（每日檢點看月曆）</div>') + '<button class="btn ghost" onclick="$(\'pDlg\').remove();goEqHist(' + jsq(S.eq.dept) + ",{cat:" + jsq(x.cat) + ",no:" + jsq(x.no) + '})">' + ic("cal", 20, 2.4) + "看完整設備履歷</button>" + (k ? '<button class="btn" onclick="$(\'pDlg\').remove();openFill(' + jsq(k) + ')">' + ic("pen", 20, 2.6) + '記錄保養維修</button><div class="tip">保養、維修、發現異常都用這張記：勾檢查結果、寫做了什麼、拍照。勾異常的會進「異常追蹤」直到改善結案。</div>' : "") + "</div>";
  document.body.appendChild(dd);
  dd.addEventListener("click", (function(e) {
   if (e.target === dd) dd.remove();
  }));
+}
+
+var HIST_MON = [ 6, 12, 24, 36 ];
+
+function histRaw(v) {
+ return "<span data-raw>" + esc(v) + "</span>";
+}
+
+function histRow(k, v) {
+ return v ? '<div class="chr"><b>' + esc(k) + "</b><span>" + v + "</span></div>" : "";
+}
+
+function histKpis(k) {
+ return '<div class="kpis hkpi">' + k.map((function(x) {
+  return '<div class="kpi ' + x.tone + '"><span class="kl">' + esc(x.l) + '</span><span class="kn">' + esc(String(x.n)) + '</span><span class="ks">' + (x.s || "") + "</span></div>";
+ })).join("") + "</div>";
+}
+
+function histTools(cur, fn) {
+ return '<div class="htools noprint"><select class="field" aria-label="期間" onchange="' + fn + '(Number(this.value))">' + HIST_MON.map((function(n) {
+  return '<option value="' + n + '"' + (n === cur ? " selected" : "") + ">" + esc("最近 " + n + " 個月") + "</option>";
+ })).join("") + "</select>" + '<button class="btn ghost sm" onclick="window.print()">' + ic("pdf", 18, 2.2) + esc("列印／存 PDF") + "</button></div>";
+}
+
+function histLoad(kind, args, render0) {
+ var k = kind + "|" + JSON.stringify(args), c = S.hist && S.hist.k === k ? S.hist : null;
+ if (c) return c;
+ S.hist = {
+  k,
+  busy: true
+ };
+ apiR(kind, args).then((function(r) {
+  if (S.hist && S.hist.k === k) {
+   S.hist = {
+    k,
+    r
+   };
+   render0();
+  }
+ })).catch((function(e) {
+  if (S.hist && S.hist.k === k) {
+   S.hist = {
+    k,
+    err: e.message
+   };
+   render0();
+  }
+ }));
+ return S.hist;
+}
+
+function histDef(d, showEq) {
+ var st = d.state === "已結案" ? pill("ok", "check", "已結案") : d.state === "待主管確認" ? pill("info", "clock", "待主管確認") : pill("ng", "warn", "列管中");
+ var h = '<div class="hev"><div class="hevh"><span class="hevd">' + esc(md(d.date)) + "</span>" + pill("ng", "warn", "異常") + st + (d.age !== null && d.age !== undefined ? '<span class="mt nbad">' + esc("已列管 " + d.age + " 天") + "</span>" : "") + "</div>" + (showEq ? '<div class="mt">' + histRaw(d.dept + "・" + (d.formName || d.form) + (d.obj ? " " + d.obj : "")) + "</div>" : "") + '<div class="tki">' + esc(d.item) + "</div>" + (d.note ? '<div class="tkn">' + histRaw(d.note) + "</div>" : "") + '<span class="mt">' + segs([ "發現：", {
+  raw: d.by
+ }, d.days > 1 ? "・異常 " + d.days + " 天" : "" ]) + "</span>";
+ if (d.fix) h += '<div class="tkf"><b>' + esc("改善：") + "</b>" + histRaw(d.fix) + '<span class="mt">' + segs([ d.fixDate ? md(d.fixDate) + " 完成・" : "", {
+  raw: d.fixBy
+ }, d.took !== null ? "・" + d.took + " 天改善" : "" ]) + "</span>" + (d.conf ? '<span class="mt">' + segs([ "確認：", {
+  raw: d.conf
+ }, d.confAt ? "・" + mdT(d.confAt) : "" ]) + "</span>" : "") + "</div>"; else if (d.plan) h += '<span class="mt">' + esc("預定 " + md(d.plan) + " 前完成改善") + "</span>";
+ return h + "</div>";
+}
+
+function goEqHist(dept, a) {
+ go("eqHist", Object.assign({
+  dept
+ }, a));
+}
+
+PAGES.eqHist = function() {
+ var a = S.arg, mon = a.months || 12, args = {
+  deptId: a.dept,
+  months: mon
+ };
+ if (a.cat) {
+  args.cat = a.cat;
+  args.no = a.no;
+ } else {
+  args.form = a.form;
+  args.object = a.object || "";
+ }
+ setTitle("設備履歷");
+ var c = histLoad("equipHist", args, (function() {
+  if (S.page === "eqHist") render();
+ }));
+ if (c.busy) {
+  $("app").innerHTML = loading("整理這台設備的紀錄…");
+  return;
+ }
+ if (c.err) {
+  $("app").innerHTML = errBox("讀不到設備履歷", c.err);
+  return;
+ }
+ var r = c.r, s = r.sum, ttl = r.cat + " " + r.no + (r.name ? "（" + r.name + "）" : "");
+ var h = '<div class="card hcard"><div class="mr"><b class="chn">' + histRaw(ttl) + "</b>" + (r.on ? "" : pill("na", "minus", "已停用")) + '</div><div class="muted">' + histRaw(r.dept) + "</div>" + histRow("規格", r.spec ? histRaw(r.spec) : "") + histRow("購入年月", r.buy ? histRaw(r.buy) : "") + histRow("負責人", histRaw(r.who.join("、") || "—")) + histRow("定期檢查負責人", r.whoP.length ? histRaw(r.whoP.join("、")) : "") + histRow("用哪些表", r.forms.map((function(f) {
+  return esc(f.name + "・" + f.freq);
+ })).join("<br>")) + histRow("備註", r.note ? histRaw(r.note) : "") + '<div class="muted sm2">' + esc("期間 " + r.from + "～" + r.to) + "</div></div>" + histTools(mon, "eqHistMon");
+ h += histKpis([ {
+  l: "上班日每日檢點",
+  n: s.rate === null ? "—" : s.rate + "%",
+  s: s.work ? esc(s.workDone + "／" + s.work + " 天・補登 " + s.late + " 天") : esc("沒有每日檢點"),
+  tone: s.rate === null ? "ok" : s.rate >= 95 ? "ok" : s.rate >= 80 ? "warn" : "ng"
+ }, {
+  l: "異常",
+  n: s.defs,
+  s: esc(s.open ? "列管中 " + s.open + " 件" : "都結案了"),
+  tone: s.open ? "ng" : "ok"
+ }, {
+  l: "平均改善天數",
+  n: s.fixAvg === null ? "—" : s.fixAvg,
+  s: esc("發現到改善完成"),
+  tone: s.fixAvg > 14 ? "warn" : "ok"
+ }, {
+  l: "定期檢查／保養維修",
+  n: s.per + s.maint,
+  s: esc("定期 " + s.per + "・保養維修 " + s.maint),
+  tone: "ok"
+ } ]);
+ if (r.daily.length) h += '<div class="sec">' + esc("每日檢點（每月）") + '</div><div class="card">' + r.daily.map((function(m) {
+  return histRow(ymLabel(m.p), esc(m.days + " 天（上班日 " + m.workDone + "／" + m.work + "）" + (m.late ? "・補登 " + m.late + " 天" : "")) + (m.by ? '<br><small class="muted">' + histRaw(m.by) + "</small>" : ""));
+ })).join("") + "</div>";
+ h += '<div class="sec">' + esc("保養、檢查、異常紀錄") + "</div>";
+ var TT = {
+  per: [ "info", "定期檢查" ],
+  vendor: [ "info", "廠商檢查" ],
+  maint: [ "ok", "保養維修" ]
+ };
+ h += r.events.length ? '<div class="card">' + r.events.map((function(e) {
+  if (e.t === "def") return histDef(e.d, false);
+  return '<div class="hev"><div class="hevh"><span class="hevd">' + esc(md(e.date)) + "</span>" + pill(TT[e.t][0], "", TT[e.t][1]) + (e.bad.length ? pill("ng", "warn", "異常 " + e.bad.length + " 項") : "") + "</div>" + '<div class="tki">' + esc(e.name + (e.kind ? "・" + e.kind : "")) + "</div>" + (e.sum ? '<div class="tkn">' + histRaw(e.sum) + "</div>" : "") + e.bad.map((function(b) {
+   return '<div class="tkn nbad">' + histRaw(b) + "</div>";
+  })).join("") + '<span class="mt">' + segs([ e.t === "vendor" ? "廠商：" : "檢查：", {
+   raw: e.vendor || e.by
+  }, e.photos ? "・照片 " + e.photos + " 張" : "" ]) + "</span>" + (e.next ? '<span class="mt' + (e.due ? " nbad" : "") + '">' + segs([ "・", "下次 " + md(e.next) + (e.due ? "（已到期）" : "") ]) + "</span>" : "") + "</div>";
+ })).join("") + "</div>" : '<div class="empty">' + esc("這段期間沒有定期檢查、保養維修或異常紀錄") + "</div>";
+ $("app").innerHTML = h;
+};
+
+function eqHistMon(n) {
+ S.arg.months = n;
+ render();
+}
+
+PAGES.personHist = function() {
+ var a = S.arg, mon = a.months || 12, nm = a.name || S.me.person.name;
+ setTitle(nm === S.me.person.name ? "我的工作履歷" : "工作履歷");
+ var c = histLoad("personHist", {
+  name: nm,
+  months: mon
+ }, (function() {
+  if (S.page === "personHist") render();
+ }));
+ if (c.busy) {
+  $("app").innerHTML = loading("整理工作紀錄…");
+  return;
+ }
+ if (c.err) {
+  $("app").innerHTML = errBox("讀不到工作履歷", c.err);
+  return;
+ }
+ var r = c.r, s = r.sum;
+ var h = '<div class="card hcard"><div class="mr"><b class="chn">' + histRaw(r.name) + "</b>" + (r.role ? '<span class="muted">' + histRaw(r.role) + "</span>" : "") + '</div><div class="muted">' + histRaw(r.depts.join("、")) + "</div>" + '<div class="muted sm2">' + esc("期間 " + r.from + "～" + r.to) + "</div></div>" + histTools(mon, "personHistMon");
+ var k = [ {
+  l: "負責的每日表完成",
+  n: s.rate === null ? "—" : s.rate + "%",
+  s: esc("上班日有紀錄（誰填都算）"),
+  tone: s.rate === null ? "ok" : s.rate >= 95 ? "ok" : s.rate >= 80 ? "warn" : "ng"
+ }, {
+  l: "當天填",
+  n: s.samePct === null ? "—" : s.samePct + "%",
+  s: esc("共 " + s.n + " 筆・補登 " + (s.n - s.same) + " 筆"),
+  tone: s.samePct === null || s.samePct >= 90 ? "ok" : s.samePct >= 70 ? "warn" : "ng"
+ }, {
+  l: "送審準時",
+  n: s.subs ? s.onTime + "／" + s.subs : "—",
+  s: esc("次月期限前送出"),
+  tone: !s.subs || s.onTime === s.subs ? "ok" : "warn"
+ }, {
+  l: "異常",
+  n: s.found + s.fixed ? s.found + "／" + s.fixed : "0",
+  s: esc("發現／改善" + (s.fixAvg !== null ? "・平均 " + s.fixAvg + " 天" : "") + (s.open ? "・列管中 " + s.open : "")),
+  tone: s.open ? "warn" : "ok"
+ } ];
+ if (s.reviews) k.push({
+  l: "審核別人的送審",
+  n: s.reviews,
+  s: esc(s.rvAvg !== null ? "平均 " + s.rvAvg + " 天核准" : ""),
+  tone: s.rvAvg > 5 ? "warn" : "ok"
+ });
+ h += histKpis(k);
+ if (r.duty.length) h += '<div class="sec">' + esc("現在負責") + '</div><div class="card">' + r.duty.map((function(d) {
+  var t = (r.depts.length > 1 ? d.dept + "・" : "") + d.name;
+  return d.eq ? '<button class="li" onclick="goEqHist(' + jsq(d.dept) + ",{cat:" + jsq(d.cat) + ",no:" + jsq(d.no) + '})"><span class="mn"><span class="nm">' + histRaw(t) + '</span><span class="mt">' + esc(d.freq + "・看設備履歷") + "</span></span>" + ic("chev", 18, 2.6) + "</button>" : histRow(d.freq, histRaw(t));
+ })).join("") + "</div>";
+ if (r.targets.length) h += '<div class="sec">' + esc("負責的每日表：上班日完成") + '</div><div class="card">' + r.targets.map((function(t) {
+  return histRow(t.rate === null ? "—" : t.rate + "%", histRaw((r.depts.length > 1 ? t.dept + "・" : "") + t.name) + (t.work ? '<br><small class="muted">' + esc(t.done + "／" + t.work + " 天") + "</small>" : ""));
+ })).join("") + "</div>";
+ if (r.daily.length) h += '<div class="sec">' + esc("每月填寫") + '</div><div class="card">' + r.daily.map((function(m) {
+  return histRow(ymLabel(m.p), esc(m.n + " 筆・當天填 " + m.same + (m.late ? "・補登 " + m.late + "（平均晚 " + m.lateAvg + " 天）" : "")));
+ })).join("") + (Object.keys(r.hows).length > 1 ? '<div class="muted sm2">' + Object.keys(r.hows).map((function(x) {
+  return esc(x + " " + r.hows[x]);
+ })).join("・") + "</div>" : "") + "</div>";
+ if (r.subs.length) h += '<div class="sec">' + esc("送審") + '</div><div class="card">' + r.subs.map((function(x) {
+  return histRow(ymLabel(x.p), (x.sent ? esc(mdT(x.sent) + " 送出") + (x.onTime ? "" : " " + pill("warn", "", "逾期")) : esc("還沒送")) + "・" + esc(x.st) + (x.mgr ? '<br><small class="muted">' + segs([ "主管 ", {
+   raw: x.mgr
+  }, x.mgrAt ? " " + mdT(x.mgrAt) : "", x.ehs ? "・環安衛 " : "", x.ehs ? {
+   raw: x.ehs
+  } : "", x.ehsAt ? " " + mdT(x.ehsAt) : "", x.backs ? "・退回 " + x.backs + " 次" : "" ]) + "</small>" : ""));
+ })).join("") + "</div>";
+ h += '<div class="sec">' + esc("異常（發現、改善、確認）") + "</div>" + (r.defs.length ? '<div class="card">' + r.defs.map((function(d) {
+  return histDef(d, true).replace('<div class="hevh">', '<div class="hevh"><span class="mt">' + esc(d.roles.join("・")) + "</span>");
+ })).join("") + "</div>" : '<div class="empty">' + esc("這段期間沒有異常紀錄") + "</div>");
+ if (r.reviews.length) h += '<div class="sec">' + esc("審核紀錄") + '</div><div class="card">' + r.reviews.slice(0, 60).map((function(x) {
+  return histRow(mdT(x.at), segs([ {
+   raw: x.who
+  }, " ", ymLabel(x.p) + "・" + x.as + "核准", x.took !== null ? "・送出後 " + x.took + " 天" : "" ]));
+ })).join("") + "</div>";
+ $("app").innerHTML = h;
+};
+
+function personHistMon(n) {
+ S.arg.months = n;
+ render();
 }
