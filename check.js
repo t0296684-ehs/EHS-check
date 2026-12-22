@@ -908,8 +908,21 @@ PAGES.track = function() {
   return;
  }
  var tab = S.arg.tab || "open", list = tab === "open" ? S.tk.open : S.tk.closed, multi = S.me.depts.length > 1 || isEhs();
- var h = '<div class="seg2" role="tablist"><button class="' + (tab === "open" ? "on" : "") + '" onclick="S.arg.tab=\'open\';render()">待改善 ' + S.tk.open.length + "</button>" + '<button class="' + (tab === "closed" ? "on" : "") + '" onclick="S.arg.tab=\'closed\';render()">已結案 ' + S.tk.closed.length + "</button></div>";
+ var h = '<div class="seg2" role="tablist"><button class="' + (tab === "open" ? "on" : "") + '" onclick="S.arg.tab=\'open\';render()">列管中 ' + S.tk.open.length + "</button>" + '<button class="' + (tab === "closed" ? "on" : "") + '" onclick="S.arg.tab=\'closed\';render()">歷史紀錄 ' + S.tk.closed.length + "</button></div>";
+ if (tab === "closed") {
+  var ds = list.map((function(x) {
+   return x.dept;
+  })).filter((function(d, i, a) {
+   return a.indexOf(d) === i;
+  })).sort();
+  h += '<div class="tkq"><input type="search" id="tkQ" class="field" placeholder="' + "找設備、項目、人名、改善內容" + '" value="' + esc(S.tkQ || "") + '" oninput="S.tkQ=this.value;tkFilter()">' + (multi && ds.length > 1 ? '<select id="tkD" class="field" onchange="S.tkD=this.value;tkFilter()"><option value="">' + "全部單位" + "</option>" + ds.map((function(d) {
+   return '<option value="' + esc(d) + '"' + (S.tkD === d ? " selected" : "") + ">" + esc(d) + "</option>";
+  })).join("") + "</select>" : "") + "</div>";
+ }
  if (tab === "open") h += '<div class="muted upnote">檢點時打了「異常」的項目會自動列在這裡。改善好了，點「填寫改善」寫處理方式、附改善後照片，送單位負責人確認後結案。同一個項目還沒結案前再異常，會記在同一件。</div>';
+ if (tab === "open") list = list.slice().sort((function(a, c) {
+  return tkAge(c) - tkAge(a);
+ }));
  var cf = S.tk.confirm || [];
  if (tab === "open" && cf.length) {
   h += '<div class="box info"><div class="r">' + ic("review", 22) + '<div class="bt"><b>' + esc("有 " + cf.length + " 件異常改善等您確認") + '</b><div class="m">' + esc("看改善措施和照片：改好了按「確認結案」，還沒改好按「退回重改」並寫原因。") + "</div></div></div></div>";
@@ -921,8 +934,8 @@ PAGES.track = function() {
  }
  h += list.length ? list.map((function(x) {
   var head = '<div class="tkh"><span class="nm">' + esc(tkTitle(x)) + "</span>" + (x.state === "已結案" ? pill("ok", "check", "已結案") : x.state === "待主管確認" ? pill("info", "clock", "待主管確認") : pill("ng", "warn", x.mark || "異常")) + "</div>";
-  var body = '<div class="tki">' + esc(x.item.replace(/^\d+\.\s*/, "")) + "</div>" + (x.note ? '<div class="tkn">' + esc(x.note) + "</div>" : "") + '<span class="mt">' + esc((multi ? x.dept + "・" : "") + "發現：" + tkDates(x) + "・" + x.finder) + "</span>" + tkPhotos(x.photos, "異常照片");
-  if (x.state === "已結案") body += '<div class="tkf"><b>改善：</b>' + esc(x.fix) + '<span class="mt">' + esc(md(x.fixDate) + " 完成・" + x.fixer + (x.conf ? "・" + x.conf + " 確認" : "")) + "</span>" + tkPhotos(x.fixPhotos, "改善照片") + "</div>"; else if (x.state === "待主管確認") {
+  var body = (tab === "open" ? tkAgeHtml(x) : "") + '<div class="tki">' + esc(x.item.replace(/^\d+\.\s*/, "")) + "</div>" + (x.note ? '<div class="tkn">' + esc(x.note) + "</div>" : "") + '<span class="mt">' + esc((multi ? x.dept + "・" : "") + "發現：" + tkDates(x) + "・" + x.finder) + "</span>" + tkPhotos(x.photos, "異常照片");
+  if (x.state === "已結案") body += '<div class="tkf"><b>改善：</b>' + esc(x.fix) + '<span class="mt">' + esc(md(x.fixDate) + " 完成・" + x.fixer + (x.conf ? "・" + x.conf + " 確認" : "")) + "</span>" + (x.closed ? '<span class="mt">' + esc("結案時間 " + x.closed) + "</span>" : "") + tkPhotos(x.fixPhotos, "改善照片") + "</div>"; else if (x.state === "待主管確認") {
    body += '<div class="tkf"><b>改善：</b>' + esc(x.fix) + '<span class="mt">' + esc(md(x.fixDate) + " 完成・" + x.fixer + " 回報") + "</span>" + tkPhotos(x.fixPhotos, "改善照片") + "</div>";
    if (x.can && S.tkBack === x.id) body += '<label class="nl req" for="tkWhy">退回原因（哪裡還沒改好、要補什麼）</label><textarea id="tkWhy" class="note plain" oninput="S.tkWhy=this.value">' + esc(S.tkWhy || "") + "</textarea>" + '<div class="flact"><button class="btn sm redline" onclick="tkConfirm(' + jsq(x.id) + ',false)">' + ic("ret", 18, 2.4) + '確定退回</button><button class="btn ghost sm" onclick="S.tkBack=null;keepY(render)">取消</button></div>'; else if (x.can) body += '<div class="flact"><button class="btn sm" onclick="tkConfirm(' + jsq(x.id) + ',true)">' + ic("check", 18, 2.8) + "確認結案</button>" + '<button class="btn line sm" onclick="S.tkBack=' + jsq(x.id) + ";S.tkWhy='';keepY(render)\">" + ic("ret", 18, 2.4) + "退回重改</button></div>"; else body += '<span class="mt inf">' + esc("已回報改善，等單位負責人確認後結案") + "</span>";
   } else {
@@ -930,10 +943,47 @@ PAGES.track = function() {
    if (isEhs() || mgrOf(x.dept)) body += '<div class="tkp"><label class="nl" for="pl_' + esc(x.id) + '">預定完成日（主管排定，印在檢點表上）</label>' + '<input type="date" id="pl_' + esc(x.id) + '" class="field" value="' + esc(x.plan || "") + '" min="' + esc(x.dates[0] || today()) + '" onchange="tkPlan(' + jsq(x.id) + ',this.value)"></div>'; else body += '<span class="mt">' + esc(x.plan ? "預定 " + md(x.plan) + " 前完成改善" : "預定完成日：等單位負責人排定") + "</span>";
    body += '<button class="btn line sm" onclick="go(\'trackFix\',{id:' + jsq(x.id) + '})">' + ic("pen", 18) + (x.back ? "重新填寫改善" : "填寫改善") + "</button>";
   }
-  return '<div class="card tk">' + head + body + "</div>";
- })).join("") : '<div class="empty">' + (tab === "open" ? "目前沒有待改善的異常" : "最近 90 天沒有結案的紀錄") + "</div>";
+  return '<div class="card tk" data-tk="' + esc(x.id) + '">' + head + body + "</div>";
+ })).join("") : '<div class="empty">' + (tab === "open" ? "目前沒有列管中的異常" : "目前沒有歷史紀錄") + "</div>";
  $("app").innerHTML = h;
+ if (tab === "closed" && list.length) tkFilter();
 };
+
+function tkAge(x) {
+ var d0 = x.dates[0] || String(x.created || "").slice(0, 10);
+ return d0 ? Math.max(0, Math.round((new Date(today()) - new Date(d0)) / 864e5)) : 0;
+}
+
+function tkAgeHtml(x) {
+ var n = tkAge(x), late = x.state === "待改善" && (x.plan ? x.plan < today() : n > 7);
+ return '<div class="mt' + (late ? " nbad" : "") + '"><b>' + esc("已列管 " + n + " 天") + "</b>" + (late ? esc(x.plan ? "・已超過預定完成日" : "・還沒排預定完成日") : "") + "</div>";
+}
+
+function tkHit(x) {
+ if (S.tkD && x.dept !== S.tkD) return false;
+ var q = String(S.tkQ || "").trim().toLowerCase();
+ if (!q) return true;
+ return [ x.dept, x.formName, x.object, x.form, x.item, x.note, x.fix, x.finder, x.fixer, x.conf ].join(" ").toLowerCase().indexOf(q) >= 0;
+}
+
+function tkFilter() {
+ var ok = 0;
+ [].forEach.call(document.querySelectorAll(".card.tk[data-tk]"), (function(el) {
+  var x = (S.tk.closed || []).filter((function(y) {
+   return y.id === el.getAttribute("data-tk");
+  }))[0], on = !!x && tkHit(x);
+  el.hidden = !on;
+  if (on) ok++;
+ }));
+ var em = document.getElementById("tkNone");
+ if (!ok && !em) {
+  var d = document.createElement("div");
+  d.id = "tkNone";
+  d.className = "empty";
+  d.textContent = "沒有符合的紀錄";
+  $("app").appendChild(d);
+ } else if (ok && em) em.remove();
+}
 
 PAGES.trackFix = function() {
  var x = S.tk && S.tk.open.filter((function(y) {

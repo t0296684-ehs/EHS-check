@@ -1,4 +1,4 @@
-var CACHE = "chk-v0.58.33";
+var CACHE = "chk-v0.58.34";
 
 var FILES = [ "./", "./index.html", "./qrcode.js", "./plat.js", "./sup.js", "./push.js", "./cons.js", "./app.js", "./check.js", "./manifest.json", "./icon-192.png", "./xiaoen.jpg", "./icon-512.png" ];
 
