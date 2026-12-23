@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.58.40";
+var APP_VERSION = "0.59.1";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
@@ -1769,7 +1769,8 @@ function normMe(m) {
      last: x.last,
      lastBy: x.lastBy || "",
      due: x.due,
-     state: x.state
+     state: x.state,
+     open: x.open || ""
     }
    });
   }));
@@ -2974,7 +2975,7 @@ function leftTxt(due) {
 
 function dueMeta(a) {
  var d = a.due || {};
- return (a.freq || "") + (d.due && d.state !== "ok" ? "｜" + mdTxt(d.due) + " 前要完成" : "") + (d.last ? "｜上次 " + d.last + (d.due && d.state === "ok" ? "｜下次 " + d.due : "") : "");
+ return (a.freq || "") + (d.due && d.state !== "ok" ? "｜" + (d.due.slice(0, 4) !== today().slice(0, 4) ? d.due : mdTxt(d.due)) + " 前要完成" : "") + (d.last ? "｜上次 " + d.last + (d.due && d.state === "ok" ? "｜下次 " + d.due : "") : "");
 }
 
 function goMonth(dept, period, who) {
@@ -3057,7 +3058,7 @@ function sendBar(compact) {
 }
 
 function taskHtml(x, i) {
- return '<div class="task' + (i === 0 ? " first" : "") + (x.red ? " red" : "") + '"><div class="tx"><span class="tg">' + esc(x.tag) + '</span><span class="tt">' + esc(x.title) + "</span>" + (x.loc ? '<span class="tloc">' + esc(x.loc) + "</span>" : "") + (x.meta ? '<span class="tm">' + esc(x.meta) + "</span>" : "") + taskProg(x) + (x.steps ? sendSteps(x.steps === "ret") : "") + "</div>" + '<button class="btn ' + (i === 0 ? "big" : "line") + '" onclick="' + x.on + '">' + esc(x.btn) + (i === 0 ? ic("arrow", 22, 2.6) : "") + "</button></div>";
+ return '<div class="task' + (i === 0 ? " first" : "") + (x.red ? " red" : "") + '"><div class="tx"><span class="tg">' + esc(x.tag) + '</span><span class="tt">' + esc(x.title) + "</span>" + (x.loc ? '<span class="tloc">' + esc(x.loc) + "</span>" : "") + (x.meta ? '<span class="tm">' + esc(x.meta) + "</span>" : "") + taskProg(x) + (x.steps ? sendSteps(x.steps === "ret") : "") + "</div>" + '<button class="btn ' + (i === 0 ? "big" : "line") + '" onclick="' + x.on + '">' + esc(x.btn) + (i === 0 ? ic("arrow", 22, 2.6) : "") + "</button>" + (x.x2 ? '<button class="lnk tx2" onclick="' + x.x2[1] + '">' + esc(x.x2[0]) + "</button>" : "") + "</div>";
 }
 
 function taskProg(x) {
@@ -3067,7 +3068,7 @@ function taskProg(x) {
 }
 
 function deskTask(x, i) {
- return '<div class="dtask' + (x.red ? " red" : "") + '"><span class="dtg">' + esc(x.tag) + '</span><div class="dtm"><b>' + esc(x.title) + "</b>" + (x.loc ? '<span class="tloc">' + esc(x.loc) + "</span>" : "") + (x.meta ? "<small>" + esc(x.meta) + "</small>" : "") + taskProg(x) + (x.steps ? sendSteps(x.steps === "ret") : "") + "</div>" + '<button class="btn sm' + (i === 0 ? "" : " ghost") + '" onclick="' + x.on + '">' + esc(x.btn) + "</button></div>";
+ return '<div class="dtask' + (x.red ? " red" : "") + '"><span class="dtg">' + esc(x.tag) + '</span><div class="dtm"><b>' + esc(x.title) + "</b>" + (x.loc ? '<span class="tloc">' + esc(x.loc) + "</span>" : "") + (x.meta ? "<small>" + esc(x.meta) + "</small>" : "") + taskProg(x) + (x.steps ? sendSteps(x.steps === "ret") : "") + "</div>" + '<button class="btn sm' + (i === 0 ? "" : " ghost") + '" onclick="' + x.on + '">' + esc(x.btn) + "</button>" + (x.x2 ? '<button class="btn sm ghost" onclick="' + x.x2[1] + '">' + esc(x.x2[0]) + "</button>" : "") + "</div>";
 }
 
 function deskKpis(m, o) {
@@ -3187,13 +3188,15 @@ function homeTasks(quiet) {
   return x.kind === "draft" || x.kind === "envd";
  })).forEach((function(x) {
   tasks.push({
-   red: true,
-   lb: true,
+   red: !x.per,
+   low: x.per,
+   lb: !x.per,
    tag: x.kind === "envd" ? "環保抄表・抄了還沒送出" : "填到一半・還沒送出",
    title: x.title,
    meta: x.sub,
    btn: x.btn,
-   on: x.on
+   on: x.on,
+   x2: x.kind === "draft" ? [ "不填了", "draftAsk(" + jsq(x.dk) + ")" ] : null
   });
  }));
  var eu = (plat() || {}).eduUnread || 0, et = ((plat() || {}).eduTodo || [])[0], eduTask = null;
@@ -3679,6 +3682,7 @@ PAGES.home = function() {
  if (ehs && window.flowHomeHtml) h += flowHomeHtml();
  if (mgr && !ehs && window.unitHomeHtml && !isDesk()) h += unitHomeHtml();
  if (mgr || ehs) h += overviewHtml();
+ if (window.eqRepCard) h += eqRepCard();
  var tl = "";
  if (!ehs) m.depts.forEach((function(d) {
   var picks = m.assigns.filter((function(a) {

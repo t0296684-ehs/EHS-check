@@ -1,4 +1,4 @@
-var PLAT_VER = "0.58.40";
+var PLAT_VER = "0.59.1";
 
 function platHeal() {
  if (!navigator.onLine) return;
@@ -182,8 +182,11 @@ function localItems() {
     gone++;
     return;
    }
+   if (d.mute) return;
    out.push({
     red: true,
+    dk: k,
+    per: !a.daily,
     title: "上次填到一半還沒送出：" + F(a.form).name + (a.object ? " " + a.object : ""),
     sub: md(d.date) + "（" + wk(d.date) + "）" + (d.date === t ? "・今天" : "・不是今天"),
     btn: "繼續填",
@@ -5818,6 +5821,7 @@ function drawSide() {
   }), 0));
   if (!ehs && !mgr && (m.claimable || []).length) h += sItem("claim", "plus", "申請表單", "go('claim',{},true)");
   if (!ehs && dd.length) h += sItem("share", "chat", "請人代填", "go('shareMake',{},true)");
+  if (window.eqRepList && eqRepList().length) h += sItem("eqrep", "gear", "設備保養維修紀錄", "eqRepGo()", 0);
   h += sItem("track", "warn", "異常追蹤", "S.tk=null;go('track',{},true)", (m.tracksOpen || 0) + (m.tracksConfirm || 0));
   if (ehs) h += sItem("bc", "bell", "廣播", "S.bc=null;go('bc',{},true)");
   if (ehs) h += sItem("exportData", "pdf", "匯出與補發", "go('exportData',{},true)");

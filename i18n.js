@@ -104,6 +104,7 @@ var I18N = function() {
    }
    return;
   }
+  if (/^(TEXTAREA|INPUT)$/.test(root.nodeName) && root.placeholder && root.parentNode && !skip(root.parentNode)) root.placeholder = tr(root.placeholder);
   if (root.nodeType !== 1 || skip(root)) return;
   [ "placeholder", "title", "aria-label", "alt" ].forEach((function(a) {
    var v = root.getAttribute && root.getAttribute(a);

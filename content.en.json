@@ -1,5 +1,5 @@
 {
- "version": "0.58.40",
+ "version": "0.59.1",
  "chapters": [
   {
    "no": 1,
@@ -268,7 +268,7 @@
      ],
      "steps": [
       "These forms have <b>no \"All OK\"</b> — <b>inspect each item on site and tick them one by one</b>.",
-      "Scroll to <b>\"Inspection evidence\"</b> at the bottom and write <b>inspection notes</b> (at least 15 characters: what you checked, how, and the readings).",
+      "Scroll to <b>\"Inspection evidence\"</b> at the bottom and write <b>inspection notes</b> (at least 8 characters: what you checked, how, and the readings).",
       "Tap <b>\"Take / choose photo\"</b> and take at least 2: the parts checked, meter readings or the nameplate. They upload right away (network needed); tap × at top right to remove a wrong one.",
       "When everything is in, the bottom button becomes \"Submit this form\". Supervisors see the notes and photos, and they are printed in the monthly PDF."
      ],
