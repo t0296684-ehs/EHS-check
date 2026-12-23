@@ -1,4 +1,4 @@
-var PLAT_VER = "0.58.38";
+var PLAT_VER = "0.58.39";
 
 function platHeal() {
  if (!navigator.onLine) return;
@@ -4853,6 +4853,7 @@ PLAT_PAGES.files = function() {
    to: q.to
   }).then((function(r) {
    S.fhist = r.list;
+   S.fwait = r.wait || [];
    S.fMore = !!r.more;
    S.fq.rf = r.from;
    S.fq.rt = r.to;
@@ -4879,6 +4880,7 @@ PLAT_PAGES.files = function() {
  })).join("") + "</select></div>" : "") + (depts.length > 1 ? '<div class="mhq"><select class="field" id="fqD" onchange="S.fq.dept=this.value;S.fsel={};render()"><option value="">全部單位（' + depts.length + " 課）</option>" + depts.map((function(d) {
   return "<option" + (q.dept === d ? " selected" : "") + ' value="' + esc(d) + '">' + esc(d) + "</option>";
  })).join("") + "</select></div>" : "") + '<div class="mt">' + esc(ymLabel(q.rf) + (q.rt !== q.rf ? "～" + ymLabel(q.rt) : "")) + "・" + L.length + " 份" + (q.from ? ' <button class="btn ghost sm" onclick="fileQuery(1)">回到最近 3 個月</button>' : "") + "</div>" + (S.fMore ? '<div class="mt" style="color:#B45309">檔案太多只列出前 400 份，請把月份範圍縮小</div>' : "") + "</div>";
+ if (q.kind === "check") h += fileWait();
  if (L.length) h += '<div class="sec"><span class="sl">點一下看預覽；勾選後可一次下載</span><button class="btn ghost sm" onclick="fileAll()">全選／全不選</button></div>';
  var last = "";
  h += L.length ? '<div class="list">' + L.map((function(x) {
@@ -4887,11 +4889,26 @@ PLAT_PAGES.files = function() {
    last = grp;
    g = '<div class="li fgrp"><b>' + esc(grp) + "</b></div>";
   }
-  return g + '<div class="li' + (on ? " sel" : "") + '" id="fh_' + esc(x.id) + '"><input type="checkbox" class="mhck" aria-label="選取這份 PDF"' + (on ? " checked" : "") + ' onchange="filePick(' + jsq(x.id) + ',this.checked)">' + '<span class="mn" style="cursor:pointer" onclick="go(\'filePv\',{id:' + jsq(x.id) + '})"><span class="nm" data-raw="1">' + esc(x.name.replace(/\.pdf$/i, "")) + '</span><span class="mt">' + esc(x.whole ? "整份（單位負責人簽核）" : x.date ? md(x.date) + "・" + Math.max(1, Math.round(x.size / 1024)) + " KB" : "分表") + "</span></span>" + '<button class="btn ghost sm" onclick="go(\'filePv\',{id:' + jsq(x.id) + '})">' + ic("pdf", 16, 2.2) + "預覽</button></div>";
+  return g + '<div class="li' + (on ? " sel" : "") + '" id="fh_' + esc(x.id) + '"><input type="checkbox" class="mhck" aria-label="選取這份 PDF"' + (on ? " checked" : "") + ' onchange="filePick(' + jsq(x.id) + ',this.checked)">' + '<span class="mn" style="cursor:pointer" onclick="go(\'filePv\',{id:' + jsq(x.id) + '})"><span class="nm" data-raw="1">' + esc(x.name.replace(/\.pdf$/i, "")) + '</span><span class="mt">' + (x.who ? '<span data-raw="1">' + esc(x.who) + "・</span>" : "") + esc(x.whole ? "整份（單位負責人簽核）" : x.who ? "已核准（整課歸檔前先提供）" : x.date ? md(x.date) + "・" + Math.max(1, Math.round(x.size / 1024)) + " KB" : "分表") + "</span></span>" + '<button class="btn ghost sm" onclick="go(\'filePv\',{id:' + jsq(x.id) + '})">' + ic("pdf", 16, 2.2) + "預覽</button></div>";
  })).join("") + "</div>" : '<div class="empty">這段期間沒有檔案</div>';
  $("app").innerHTML = h + (q.kind === "check" ? '<div class="muted upnote">已歸檔的 PDF 也存在 NAS 職安\\16項計畫\\02_機械設備或器具之管理\\作業檢點表\\檢點紀錄。</div>' : "");
  fileBar();
 };
+
+function fileWait() {
+ var q = S.fq || {}, W = (S.fwait || []).filter((function(x) {
+  return (!q.mine || x.mine) && (!q.dept || x.dept === q.dept);
+ }));
+ if (!W.length) return "";
+ var T = {
+  mgr: "已送審，等單位負責人審核；核准後才會產生 PDF",
+  ehs: "已送審，等環安衛核准；核准後才會產生 PDF",
+  arch: "整課歸檔中，整份 PDF 正在產生"
+ };
+ return '<div class="card fwait"><b>還沒產生好的檔案</b><div class="muted">系統會依核准先後自動產生，不用重送，晚點再來看</div><div class="list">' + W.map((function(x) {
+  return '<div class="li"><span class="mn"><span class="nm"><span data-raw="1">' + esc(x.who || x.dept) + "・</span>" + esc(ymLabel(x.period)) + '</span><span class="mt">' + esc(T[x.st] || (x.made ? "已核准，PDF 產生中（" + x.made + "/" + x.total + "）" : "已核准，尚未排到，共 " + x.total + " 份 PDF")) + "</span></span></div>";
+ })).join("") + "</div></div>";
+}
 
 function fileMin() {
  var t = today(), y = Number(t.slice(0, 4)) - 3;
