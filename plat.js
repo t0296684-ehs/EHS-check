@@ -1,4 +1,4 @@
-var PLAT_VER = "0.58.39";
+var PLAT_VER = "0.58.40";
 
 function platHeal() {
  if (!navigator.onLine) return;
@@ -285,7 +285,7 @@ PLAT_PAGES.menu = function() {
   $("app").innerHTML = loading("載入中…");
   return;
  }
- if (!S.pf && window.prefetch) setTimeout(prefetch, 1200);
+ if (!S.pf && window.prefetch) setTimeout(prefetch, pfWait());
  var p = plat() || {
   mods: {
    check: true,

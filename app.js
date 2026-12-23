@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.58.39";
+var APP_VERSION = "0.58.40";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
@@ -333,7 +333,25 @@ function toast(msg, type, ms) {
  }), ms || 2600);
 }
 
+var API_INF = {};
+
 function api(action, body, opt) {
+ if (/photo/i.test(action)) return apiSend(action, body, opt);
+ var o = opt || {}, b = Object.assign({}, body || {});
+ delete b.submitId;
+ delete b.op;
+ var k = [ action, JSON.stringify(b), o.token || "", o.noRetry ? 1 : 0, RC_GEN, S.dev ? S.dev.name : "" ].join("|");
+ if (API_INF[k]) return API_INF[k].then((function(d) {
+  return d === undefined ? d : JSON.parse(JSON.stringify(d));
+ }));
+ var p = API_INF[k] = apiSend(action, body, opt), done = function() {
+  if (API_INF[k] === p) delete API_INF[k];
+ };
+ p.then(done, done);
+ return p;
+}
+
+function apiSend(action, body, opt) {
  opt = opt || {};
  var url = gasUrl();
  if (!url) return Promise.reject(new Error("還沒設定系統網址"));
@@ -662,6 +680,10 @@ function apiR(action, body, opt) {
  return Promise.resolve(JSON.parse(c.js));
 }
 
+function pfWait(auto) {
+ return 1200 + ((auto === undefined ? navigator.webdriver : auto) ? 0 : Math.random() * 6e3);
+}
+
 function prefetch() {
  if (S.pf || !S.me || S.dev || S.share || !navigator.onLine || !(S.me.signature && S.me.signature.imageV)) return;
  S.pf = true;
@@ -675,6 +697,10 @@ function prefetch() {
  if (S.me.pendingReview) q.push([ "packages", {} ]);
  if (mods.edu) q.push([ "eduList", {} ]);
  if (S.me.tracksOpen) q.push([ "tracks", {} ]);
+ q = q.filter((function(x) {
+  var c = rcAll()[rcKey(x[0], x[1])];
+  return !c || !c.at || Date.now() - c.at > (x[0] === "monthView" ? 6e5 : 72e5);
+ }));
  var run = function() {
   var x = q.shift();
   if (x && !S.dev) apiR(x[0], x[1], {
@@ -1428,8 +1454,16 @@ function reviseBlock() {
  })).join("");
 }
 
+function ibGap() {
+ var r = S.ib, t = Date.now();
+ if (!r || r.pend || r.back && r.back.length || sentAll().some((function(x) {
+  return t - x.at < 9e5;
+ }))) return 3e4;
+ return 3e5;
+}
+
 function ibLoad() {
- if (!S.me || S.dev || !navigator.onLine || S.ibAt && Date.now() - S.ibAt < 3e4) return;
+ if (!S.me || S.dev || !navigator.onLine || S.ibAt && Date.now() - S.ibAt < ibGap()) return;
  S.ibAt = Date.now();
  api("inboxMine", {}, {
   quiet: true,
@@ -2211,7 +2245,7 @@ function doBind() {
  var btn = $("bindBtn");
  btn.disabled = true;
  btn.className = "btn busy";
- btn.innerHTML = '<span class="spin"></span>登入中…';
+ btn.innerHTML = '<span class="spin"></span>登入中，約 5～10 秒，請稍候…';
  var sel = (S.loginPs || [])[S.arg.i];
  var pin = $("pin") ? $("pin").value.trim() : "";
  $("loginErr").innerHTML = "";
@@ -3575,7 +3609,7 @@ PAGES.home = function() {
   $("app").innerHTML = loading("載入中…");
   return;
  }
- if (!S.pf) setTimeout(prefetch, 1200);
+ if (!S.pf) setTimeout(prefetch, pfWait());
  var t = today(), ehs = isEhs(), mgr = isMgr(), multi = m.depts.length > 1;
  var dn = function(d) {
   return multi ? d + "・" : "";
@@ -3741,7 +3775,7 @@ document.addEventListener("visibilitychange", (function() {
  APP_DAY = APP_DAY || today();
  if (stale && S.me && !document.querySelector("#busy")) appReset();
  flush();
- refreshMe();
+ if (!S.meAt || S.meErr || Date.now() - S.meAt > 9e4) refreshMe();
 }));
 
 function splashDone() {

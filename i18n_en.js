@@ -3787,6 +3787,7 @@ var I18N_DICT = {
   當面簽: "Signed in person",
   "登入 App 查看": "Sign in to the App to view",
   "登入中…": "Signing in…",
+  "登入中，約 5～10 秒，請稍候…": "Signing in, about 5–10 seconds, please wait…",
   登入沒有成功: "Sign-in failed",
   "登入的手機：只存這支手機登入代碼的加密值、登入時間與最後使用日。系統不會讀取手機裡的照片、通訊錄或位置。": "Your signed-in phone: only an encrypted value of its login code, the sign-in time and the last-used date. The system never reads your photos, contacts or location.",
   登入碼: "Login code",
