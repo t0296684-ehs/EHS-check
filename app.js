@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.59.1";
+var APP_VERSION = "0.60.3";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
@@ -212,6 +212,7 @@ function greet() {
 }
 
 var ICON = {
+ home: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-5.5h4V20"/>',
  chart: '<path d="M4 20h16"/><rect x="5.5" y="11" width="3.2" height="6" rx="1"/><rect x="10.4" y="6" width="3.2" height="11" rx="1"/><rect x="15.3" y="13" width="3.2" height="4" rx="1"/>',
  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
  x: '<path d="M6 6l12 12M18 6L6 18"/>',
@@ -1839,7 +1840,7 @@ function refreshMe() {
    var L = landing();
    if (S.page === "home" && !S.stack.length && L !== "home") return go(L, {}, true);
   }
-  if ([ "home", "menu", "settings", "pick", "months", "notice", "claim", "mine" ].indexOf(S.page) >= 0) render();
+  if ([ "home", "tabChk", "tabEq", "tabRef", "tabMore", "menu", "settings", "pick", "months", "notice", "claim", "mine" ].indexOf(S.page) >= 0) render();
  })).catch((function(e) {
   if (S.dev) return toast(esc(e.message), "err", 4e3);
   if (e.biz && AUTH_RE.test(e.message)) return kickToLogin(e.message);
@@ -2010,6 +2011,7 @@ function render() {
  $("bar").innerHTML = "";
  padBar();
  fn();
+ if (window.tabsHtml && !$("bar").firstChild) bar("");
  drawTop();
  if (window.drawSide) drawSide();
  if (window.xeFab) xeFab();
@@ -2029,8 +2031,20 @@ function bellBtn() {
  return '<button class="tact" aria-label="通知" onclick="go(\'notice\')">' + ic("bell", 22, 2.3) + "<small>通知</small>" + (n ? '<i class="tbadge">' + (n > 99 ? "99+" : n) + "</i>" : "") + "</button>";
 }
 
+function heroHead(t, s, find) {
+ return '<div class="thr"><div class="hn"><div class="h1">' + t + '</div><div class="hsub">' + s + "</div></div>" + netTag() + (find ? '<button class="tact" aria-label="找功能" onclick="palOpen()">' + ic("search", 22, 2.3) + "<small>找功能</small></button>" : "") + bellBtn() + "</div>";
+}
+
+function findHint() {
+ return window.guideDemo && guideDemo() ? "想做什麼？例：保養、異常、刪除" : "想做什麼？例：保養、補填、刪除";
+}
+
+function findBar() {
+ return '<button class="fbar" onclick="palOpen()">' + ic("search", 20, 2.4) + "<span>" + findHint() + "</span></button>";
+}
+
 function heroTop() {
- return '<div class="htop">' + netTag() + '<span class="htsp"></span>' + (window.menuBtn && S.cur !== "menu" ? menuBtn() : "") + '<button class="tact" aria-label="使用教學" onclick="go(\'guide\')">' + ic("info", 22, 2.3) + "<small>教學</small></button>" + '<button class="tact" aria-label="設定" onclick="go(\'settings\')">' + ic("sliders", 22, 2.3) + "<small>設定</small></button>" + bellBtn() + "</div>";
+ return '<div class="htop">' + netTag() + '<span class="htsp"></span>' + (window.menuBtn && S.cur !== "menu" ? menuBtn() : "") + (window.tabsCan && tabsCan() ? "" : '<button class="tact" aria-label="使用教學" onclick="go(\'guide\')">' + ic("info", 22, 2.3) + "<small>教學</small></button>" + '<button class="tact" aria-label="設定" onclick="go(\'settings\')">' + ic("sliders", 22, 2.3) + "<small>設定</small></button>") + bellBtn() + "</div>";
 }
 
 function drawTop() {
@@ -2058,7 +2072,7 @@ function setTitle(t) {
 }
 
 function bar(html) {
- $("bar").innerHTML = html ? '<div class="bar"><div class="in">' + html + "</div></div>" : "";
+ $("bar").innerHTML = html ? '<div class="bar"><div class="in">' + html + "</div></div>" : window.tabsHtml ? tabsHtml() : "";
  padBar();
  if (window.xeFab && $("xefab")) xeFab();
 }
@@ -2228,6 +2242,13 @@ PAGES.login = function() {
  h += '<div class="muted sm" style="text-align:center;margin:18px 0 8px"><button class="lnk" onclick="go(\'privacy\')">隱私與資料使用說明</button></div>';
  $("app").innerHTML = h;
  if (sel) bar('<button class="btn" id="bindBtn" onclick="doBind()">確認，我是 ' + esc(sel.name) + "</button>");
+ if (sel && $("pin")) {
+  var pw = function() {
+   $("bindBtn").classList.toggle("wait", $("pin").value.trim().length < 4);
+  };
+  $("pin").addEventListener("input", pw);
+  pw();
+ }
 };
 
 function gateGo() {
@@ -2276,7 +2297,7 @@ function doBind() {
   S.stack = [];
   S.pf = false;
   S.meErr = "";
-  lsSet("chk.coach.menu", "todo");
+  lsSet("chk.coach.tabs", "");
   S.landed = true;
   go(d.me.signature ? landing() : "sign", {}, true);
   toast("歡迎，" + esc(d.me.person.name), "ok");
@@ -2297,21 +2318,21 @@ function doBind() {
 
 PAGES.sign = function() {
  setTitle("我的簽名");
- var v = S.arg.step === "v";
+ var v = S.arg.step === "v", fr = sigForeign(), pv = v && SIG.h;
  var has = S.me && S.me.signature;
  var h = '<div class="steps"><div class="' + (v ? "done" : "cur") + '"><i></i><span>' + (v ? ic("check", 14, 3.2) + "1 橫式已完成" : "1 橫式簽名") + "</span></div>" + '<div class="' + (v ? "cur" : "") + '"><i></i><span>2 直式簽名</span></div></div>';
  if (v) {
-  h += '<div class="h2">在直的框裡，由上往下簽</div><div class="lead">每日檢點表的「檢查人員簽章」在每天那一格，很窄，所以要一個直的簽名。請<b>由上往下</b>簽全名。</div>' + '<div class="sigwrap"><div class="sigv"><div class="arw" aria-hidden="true"><span>由</span><span>上</span><span>往</span><span>下</span>' + '<svg class="ic" width="28" height="110" viewBox="0 0 28 110" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4v98M4 90l10 12 10-12"/></svg></div>' + '<canvas id="cv" class="sigbox" aria-label="直式簽名區，由上往下簽"></canvas><span class="sp"></span></div>';
-  if (SIG.h) h = h.replace('<div class="sigwrap">', '<div class="card vprev" id="vprev">' + loading("把橫式簽名轉成直式…") + '</div><div class="sigwrap">');
+  h += (pv ? '<div id="sigV" class="vpon"><div class="card vprev" id="vprev">' + loading("把橫式簽名轉成直式…") + "</div>" : "") + '<div class="h2">在直的框裡，由上往下簽</div><div class="lead">每日檢點表的「檢查人員簽章」在每天那一格，很窄，所以要一個直的簽名。請<b>由上往下</b>簽全名。</div>' + '<div class="sigwrap"><div class="sigv"><div class="arw" aria-hidden="true"><span>由</span><span>上</span><span>往</span><span>下</span>' + '<svg class="ic" width="28" height="110" viewBox="0 0 28 110" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4v98M4 90l10 12 10-12"/></svg></div>' + '<canvas id="cv" class="sigbox" aria-label="直式簽名區，由上往下簽"></canvas><span class="sp"></span></div>';
  } else {
-  h += '<div class="h2">請用手指簽全名</div><div class="lead">只要簽<b>這一次</b>，存在系統裡，之後每次送出都會自動帶入，不用每天簽。</div>' + '<div class="sigwrap"><canvas id="cv" class="sigbox" aria-label="橫式簽名區"></canvas>';
+  h += '<div class="h2">請用手指簽全名</div><div class="lead">只要簽<b>這一次</b>，存在系統裡，之後每次送出都會自動帶入，不用每天簽。</div>' + '<div class="sigwrap"><div class="sgbox"><canvas id="cv" class="sigbox" aria-label="橫式簽名區"></canvas>' + (fr ? sigTap() : "") + "</div>";
  }
- h += '<div class="right">' + (v && SIG.h ? '<button class="btn ghost sm" id="sigAuto" onclick="sigAutoV()">' + ic("refresh", 18) + "重新自動轉</button>" : "") + '<label class="btn ghost sm upl">' + ic("up", 18) + '上傳簽名照片<input type="file" accept="image/*" id="sigFile" onchange="sigUpload(this)" hidden></label>' + '<button class="btn ghost sm" onclick="sigClear()">' + ic("refresh", 18) + "清除重簽</button></div></div>" + '<div class="muted upnote">也可以在白紙上用黑筆' + (v ? "<b>由上往下</b>" : "") + "簽好、拍照上傳，系統會自動去掉背景。</div>";
- if (!v) h += '<div class="box info"><div class="r">' + ic("info", 22) + '<div class="bt"><div class="m">這個簽名用在定期檢查表與送審。下一步再簽一個直的，給每日檢點表用。</div></div></div></div>';
- if (has) h += '<div class="card"><div class="muted">目前的簽名（按儲存才會換掉）</div><div class="sigimgs"><img src="' + esc(has.image) + '" alt="目前的橫式簽名">' + (has.imageV ? '<img class="v" src="' + esc(has.imageV) + '" alt="目前的直式簽名">' : "") + "</div></div>";
+ h += '<div class="right">' + (v || fr ? "" : '<button class="btn ghost sm" onclick="sigBig()">' + ic("pen", 18) + "放大簽</button>") + (v && SIG.h ? '<button class="btn ghost sm" id="sigAuto" onclick="sigAutoV()">' + ic("refresh", 18) + "重新自動轉</button>" : "") + '<label class="btn ghost sm upl">' + ic("up", 18) + '上傳簽名照片<input type="file" accept="image/*" id="sigFile" onchange="sigUpload(this)" hidden></label>' + '<button class="btn ghost sm" onclick="sigClear()">' + ic("refresh", 18) + "清除重簽</button></div></div>" + '<div class="muted upnote">也可以在白紙上用黑筆' + (v ? "<b>由上往下</b>" : "") + "簽好、拍照上傳，系統會自動去掉背景。</div>" + (pv ? "</div>" : "");
+ if (!v) h += '<div class="box info"><div class="r">' + ic("info", 22) + '<div class="bt"><div class="m">' + (fr ? "簽一次就好。每日檢點表的格子很窄，要用直的，系統會自動轉，不用再簽一次。" : "這個簽名用在定期檢查表與送審。下一步再簽一個直的，給每日檢點表用。") + "</div></div></div></div>";
+ if (has && !pv) h += '<div class="card"><div class="muted">目前的簽名（按儲存才會換掉）</div><div class="sigimgs"><img src="' + esc(has.image) + '" alt="目前的橫式簽名">' + (has.imageV ? '<img class="v" src="' + esc(has.imageV) + '" alt="目前的直式簽名">' : "") + "</div></div>";
  $("app").innerHTML = h;
  var bk = v ? "上一步" : has && has.imageV ? "返回" : "重新選身分";
- bar('<div class="btns r12"><button class="btn ghost" onclick="sigBack()">' + ic("back", 20, 2.6) + bk + "</button>" + '<button class="btn" id="sigBtn" onclick="sigNext()">' + (v ? ic("check", 22, 2.8) + "儲存兩個簽名" : "下一步：簽直式" + ic("arrow", 20, 2.6)) + "</button></div>");
+ bar('<div class="btns r12"><button class="btn ghost" onclick="sigBack()">' + ic("back", 20, 2.6) + bk + "</button>" + '<button class="btn" id="sigBtn" onclick="sigNext()">' + (v ? ic("check", 22, 2.8) + "儲存兩個簽名" : (fr ? "下一步" : "下一步：簽直式") + ic("arrow", 20, 2.6)) + "</button></div>");
+ if (pv) $("sigBtn").hidden = true;
  sigInit();
  sigBtnSync();
  if (v && SIG.h) setTimeout(sigAutoV, 150); else if (!v && S.arg.keepH && SIG.h) setTimeout((function() {
@@ -2369,7 +2390,7 @@ function sigInit() {
   ctx.strokeStyle = "#111";
  }
  size();
- var down = false, last = null;
+ var down = false, last = null, mid = null, moved = false;
  function pt(e) {
   var r = cv.getBoundingClientRect();
   var t = e.touches ? e.touches[0] : e;
@@ -2381,23 +2402,46 @@ function sigInit() {
  function start(e) {
   e.preventDefault();
   size();
+  clearTimeout(SIG.ct);
+  document.body.classList.add("inking");
   down = true;
-  last = pt(e);
+  moved = false;
+  last = mid = pt(e);
  }
  function move(e) {
   if (!down) return;
   e.preventDefault();
-  var p = pt(e);
+  var p = pt(e), m = {
+   x: (last.x + p.x) / 2,
+   y: (last.y + p.y) / 2
+  };
   ctx.beginPath();
-  ctx.moveTo(last.x, last.y);
-  ctx.lineTo(p.x, p.y);
+  ctx.moveTo(mid.x, mid.y);
+  ctx.quadraticCurveTo(last.x, last.y, m.x, m.y);
   ctx.stroke();
+  mid = m;
   last = p;
-  SIG.drawn = true;
+  moved = SIG.drawn = true;
  }
  function end() {
-  if (down && SIG.drawn && !document.querySelector(".coach.cbar")) coachSign();
+  if (!down) return;
   down = false;
+  if (moved) {
+   ctx.beginPath();
+   ctx.moveTo(mid.x, mid.y);
+   ctx.lineTo(last.x, last.y);
+   ctx.stroke();
+  } else if (SIG.drawn) {
+   ctx.beginPath();
+   ctx.arc(last.x, last.y, 1.8, 0, 7);
+   ctx.fillStyle = "#111";
+   ctx.fill();
+  }
+  clearTimeout(SIG.ct);
+  SIG.ct = setTimeout((function() {
+   document.body.classList.remove("inking");
+   if (SIG.drawn && $("cv") === cv && !document.querySelector(".coach.cbar")) coachSign();
+  }), 900);
   sigBtnSync();
  }
  cv.addEventListener("mousedown", start);
@@ -2410,7 +2454,179 @@ function sigInit() {
   passive: false
  });
  cv.addEventListener("touchend", end);
+ cv.addEventListener("touchcancel", end);
  SIG.drawn = false;
+}
+
+function sigForeign() {
+ var p = S.me && S.me.person || {}, n = String(p.name || "").replace(/\s/g, "");
+ return !!p.alt || !!n && !/^[\u3400-\u9fff]+$/.test(n) || !!(window.I18N && I18N.lang() !== "zh");
+}
+
+function sigTap() {
+ return '<button type="button" class="sgtap" id="sgTap" onclick="sigBig()">' + ic("pen", 30, 2.4) + "<b>按這裡簽名</b><small>整個螢幕都是簽名框，名字長也寫得下</small></button>";
+}
+
+function sigPad() {
+ var fr = sigForeign();
+ return '<div class="sigwrap"><div class="sgbox"><canvas id="cv" class="sigbox" aria-label="簽名區"></canvas>' + (fr ? sigTap() : "") + '</div><div class="right">' + (fr ? "" : '<button type="button" class="btn ghost sm" onclick="sigBig()">' + ic("pen", 18) + "放大簽</button>") + '<button type="button" class="btn ghost sm" onclick="sigClear()">' + ic("refresh", 18) + "清除重簽</button></div></div>";
+}
+
+var SBIG = null;
+
+function sigBig() {
+ if (SBIG) return;
+ var d = document.createElement("div");
+ d.className = "sgb";
+ d.setAttribute("role", "dialog");
+ d.setAttribute("aria-label", "放大簽名");
+ d.innerHTML = '<div class="sgi"><div class="sgt">' + ic("refresh", 20, 2.4) + '<span>手機轉橫，在框裡簽全名</span></div><canvas aria-label="放大簽名區"></canvas><div class="sgk"><button class="btn ghost" onclick="sigBigEnd()">取消</button>' + '<button class="btn ghost" onclick="sigBigUndo()">退一筆</button><button class="btn ghost" onclick="sigBigUndo(1)">清除</button><button class="btn wait" id="sgOk" onclick="sigBigEnd(1)">' + ic("check", 22, 2.8) + "完成簽名</button></div></div>";
+ document.body.appendChild(d);
+ var cv = d.querySelector("canvas"), cur = null, pt = function(e) {
+  var r = cv.getBoundingClientRect();
+  return SBIG.rot ? [ e.clientY - r.top, r.right - e.clientX ] : [ e.clientX - r.left, e.clientY - r.top ];
+ };
+ SBIG = {
+  el: d,
+  cv,
+  st: [],
+  w: 0,
+  h: 0,
+  rot: false
+ };
+ cv.onpointerdown = function(e) {
+  e.preventDefault();
+  if (cur) return;
+  try {
+   cv.setPointerCapture(e.pointerId);
+  } catch (x) {}
+  cur = {
+   id: e.pointerId,
+   p: [ pt(e) ]
+  };
+  SBIG.st.push(cur.p);
+ };
+ cv.onpointermove = function(e) {
+  if (!cur || e.pointerId !== cur.id) return;
+  e.preventDefault();
+  var L = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+  (L.length ? L : [ e ]).forEach((function(x) {
+   cur.p.push(pt(x));
+  }));
+  sigBigDraw(cur.p);
+ };
+ cv.onpointerup = cv.onpointercancel = function(e) {
+  if (!cur || e.pointerId !== cur.id) return;
+  cur = null;
+  sigBigFit(true);
+ };
+ window.addEventListener("resize", sigBigFit);
+ sigBigFit();
+}
+
+function sigBigInk() {
+ return SBIG.st.reduce((function(n, p) {
+  return n + p.length;
+ }), 0) > 8;
+}
+
+function sigBigFit(same) {
+ if (!SBIG) return;
+ var W = window.innerWidth, H = window.innerHeight, rot = H > W, i = SBIG.el.firstChild, cv = SBIG.cv;
+ if (same !== true) {
+  SBIG.rot = rot;
+  i.style.width = (rot ? H : W) + "px";
+  i.style.height = (rot ? W : H) + "px";
+  i.style.transform = rot ? "translateX(" + W + "px) rotate(90deg)" : "";
+  i.style.padding = rot ? "12px max(28px,env(safe-area-inset-bottom)) 14px max(28px,env(safe-area-inset-top))" : "12px max(28px,env(safe-area-inset-right)) 14px max(28px,env(safe-area-inset-left))";
+  var w = cv.clientWidth, h = cv.clientHeight, k = SBIG.w ? Math.min(w / SBIG.w, h / SBIG.h) : 1, r = Math.min(2, window.devicePixelRatio || 1);
+  if (SBIG.w && k !== 1) SBIG.st.forEach((function(p) {
+   p.forEach((function(q) {
+    q[0] *= k;
+    q[1] *= k;
+   }));
+  }));
+  SBIG.w = w;
+  SBIG.h = h;
+  SBIG.r = r;
+  cv.width = w * r;
+  cv.height = h * r;
+ }
+ var x = cv.getContext("2d");
+ x.setTransform(SBIG.r, 0, 0, SBIG.r, 0, 0);
+ x.clearRect(0, 0, SBIG.w, SBIG.h);
+ SBIG.st.forEach((function(p) {
+  sigBigDraw(p, true);
+ }));
+ $("sgOk").classList.toggle("wait", !sigBigInk());
+}
+
+function sigBigDraw(p, all) {
+ var x = SBIG.cv.getContext("2d"), n = p.length, md = function(a, c) {
+  return [ (a[0] + c[0]) / 2, (a[1] + c[1]) / 2 ];
+ };
+ x.lineWidth = 5;
+ x.lineCap = x.lineJoin = "round";
+ x.strokeStyle = x.fillStyle = "#111";
+ if (n < 3) {
+  if (all && n) {
+   x.beginPath();
+   x.arc(p[0][0], p[0][1], 3, 0, 7);
+   x.fill();
+   if (n > 1) {
+    x.beginPath();
+    x.moveTo(p[0][0], p[0][1]);
+    x.lineTo(p[1][0], p[1][1]);
+    x.stroke();
+   }
+  }
+  return;
+ }
+ x.beginPath();
+ for (var i = all ? 1 : Math.max(1, p.done || 1), a = i === 1 ? p[0] : md(p[i - 1], p[i]); i < n - 1; i++) {
+  if (i === 1 || !all) x.moveTo(a[0], a[1]);
+  var m = md(p[i], p[i + 1]);
+  x.quadraticCurveTo(p[i][0], p[i][1], m[0], m[1]);
+  a = m;
+ }
+ if (all) x.lineTo(p[n - 1][0], p[n - 1][1]);
+ p.done = n - 1;
+ x.stroke();
+}
+
+function sigBigUndo(all) {
+ if (!SBIG) return;
+ if (all) SBIG.st = []; else SBIG.st.pop();
+ sigBigFit(true);
+}
+
+function sigBigEnd(okay) {
+ if (!SBIG) return;
+ if (okay && !sigBigInk()) return toast("請先在框裡簽全名", "err");
+ var u = okay ? SBIG.cv.toDataURL("image/png") : "", st = SBIG.st, r = SBIG.r;
+ window.removeEventListener("resize", sigBigFit);
+ SBIG.el.remove();
+ SBIG = null;
+ if (!okay) return;
+ var a = [ 1e9, 1e9, 0, 0 ];
+ st.forEach((function(p) {
+  p.forEach((function(q) {
+   a = [ Math.min(a[0], q[0]), Math.min(a[1], q[1]), Math.max(a[2], q[0]), Math.max(a[3], q[1]) ];
+  }));
+ }));
+ var img = new Image;
+ img.onload = function() {
+  var o = document.createElement("canvas"), x0 = Math.max(0, a[0] - 6), y0 = Math.max(0, a[1] - 6);
+  o.width = Math.max(1, (a[2] + 6 - x0) * r);
+  o.height = Math.max(1, (a[3] + 6 - y0) * r);
+  o.getContext("2d").drawImage(img, -x0 * r, -y0 * r);
+  var cv = $("cv");
+  if (!cv) return;
+  cv.getContext("2d").clearRect(0, 0, cv.width, cv.height);
+  sigPaint(o.toDataURL("image/png"));
+  setTimeout(coachSign, 200);
+ };
+ img.src = u;
 }
 
 function sigUpload(inp) {
@@ -2689,20 +2905,48 @@ function sigAutoV() {
  var box = $("vprev");
  if (!box) return;
  box.innerHTML = loading("把橫式簽名轉成直式…");
- sigToVertical(SIG.h, nameLen(), (function(o, exact) {
+ var ro = sigForeign();
+ (ro ? sigRot : sigToVertical)(SIG.h, nameLen(), (function(o, exact) {
   if (!o) {
+   sigVpOff();
    box.innerHTML = '<div class="muted">這個簽名沒辦法自動轉成直式，請在下面的框裡<b>由上往下</b>簽。</div>';
    return coachSign();
   }
   SIG.vprev = o;
-  box.innerHTML = '<div class="mr"><b>自動轉成的直式簽名</b></div>' + '<div class="muted">請確認<b>每個字都完整、上下順序正確</b>' + (exact ? "" : "（字有連在一起，系統是猜著切的，特別注意）") + "。</div>" + '<div class="vpv"><img alt="自動轉成的直式簽名" src="' + o.toDataURL("image/png") + '"></div>' + '<div class="btns r12"><button class="btn ghost" onclick="vpNo()">我自己簽</button><button class="btn" onclick="vpYes()">' + ic("check", 20, 2.8) + "用這個直式</button></div>";
+  if ($("sigV")) $("sigV").classList.add("vpon");
+  if ($("sigBtn")) $("sigBtn").hidden = true;
+  box.innerHTML = '<div class="mr"><b>自動轉成的直式簽名</b></div>' + (ro ? '<div class="muted">每日檢點表的簽名格很窄，系統把您的簽名轉成直的放進去，不用再簽一次。</div>' : '<div class="muted">請確認<b>每個字都完整、上下順序正確</b>' + (exact ? "" : "（字有連在一起，系統是猜著切的，特別注意）") + "。</div>") + '<div class="vpv"><img alt="自動轉成的直式簽名" src="' + o.toDataURL("image/png") + '"></div>' + '<div class="btns r12"><button class="btn ghost" onclick="vpNo()">我自己簽</button><button class="btn" onclick="vpYes()">' + ic("check", 20, 2.8) + "用這個直式</button></div>";
   coachSign();
  }));
+}
+
+function sigRot(src, n, cb) {
+ var img = new Image;
+ img.onerror = function() {
+  cb(null);
+ };
+ img.onload = function() {
+  var o = document.createElement("canvas");
+  o.width = img.naturalHeight;
+  o.height = img.naturalWidth;
+  var x = o.getContext("2d");
+  x.translate(o.width, 0);
+  x.rotate(Math.PI / 2);
+  x.drawImage(img, 0, 0);
+  cb(o, true);
+ };
+ img.src = src;
+}
+
+function sigVpOff() {
+ if ($("sigV")) $("sigV").classList.remove("vpon");
+ if ($("sigBtn")) $("sigBtn").hidden = false;
 }
 
 function vpYes() {
  var o = SIG.vprev;
  if (!o) return;
+ if ($("sigBtn")) $("sigBtn").hidden = false;
  var cv = $("cv"), ctx = cv.getContext("2d"), W = cv.clientWidth, H = cv.clientHeight, pad = 10;
  ctx.save();
  ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -2718,6 +2962,7 @@ function vpYes() {
 
 function vpNo() {
  SIG.vprev = null;
+ sigVpOff();
  $("vprev").innerHTML = '<div class="muted">好，請在下面的框裡<b>由上往下</b>簽全名；也可以上傳直式簽名照片。</div>';
  sigClear();
 }
@@ -2731,8 +2976,9 @@ function sigClear() {
 }
 
 function sigBtnSync() {
- var b = $("sigBtn");
+ var b = $("sigBtn"), t = $("sgTap");
  if (b && !b.disabled) b.classList.toggle("wait", !SIG.drawn);
+ if (t) t.hidden = SIG.drawn;
 }
 
 function sigNudge() {
@@ -2764,7 +3010,7 @@ function sigExport() {
  y0 = Math.max(0, y0 - 8);
  x1 = Math.min(cv.width, x1 + 8);
  y1 = Math.min(cv.height, y1 + 8);
- var w = x1 - x0, h = y1 - y0, vert = h > w, k = vert ? Math.min(1, 140 / w, 360 / h) : Math.min(1, 360 / w, 140 / h);
+ var w = x1 - x0, h = y1 - y0, vert = h > w, lg = Math.max(w / h, h / w) > 3 ? 520 : 360, k = vert ? Math.min(1, 140 / w, lg / h) : Math.min(1, lg / w, 140 / h);
  var o = document.createElement("canvas");
  o.width = Math.round(w * k);
  o.height = Math.round(h * k);
@@ -2819,7 +3065,7 @@ var COACH = {
 };
 
 function coachClear() {
- [].forEach.call(document.querySelectorAll(".coach"), (function(e) {
+ [].forEach.call(document.querySelectorAll(".coach:not(.off)"), (function(e) {
   e.remove();
  }));
  [].forEach.call(document.querySelectorAll(".coachOn"), (function(e) {
@@ -2886,47 +3132,49 @@ function coachLogin() {
 
 function coachSign() {
  if (S.cur !== "sign") return;
+ var w0 = document.querySelector(".sigwrap"), c0 = w0 && w0.previousElementSibling;
+ if (!(c0 && c0.classList.contains("coach"))) c0 = null;
+ if (c0) {
+  if (SIG.drawn) c0.classList.add("off"); else c0.classList.remove("off");
+ }
  coachClear();
  var v = S.arg.step === "v", yes = document.querySelector("#vprev .btn:not(.ghost)");
- if (v && yes && !SIG.drawn) return coachAt(yes.parentNode, "確認每個字都完整、順序對，按「用這個直式」", "", "vyes");
+ if (v && yes && !SIG.drawn) {
+  coachAt(yes.parentNode, sigForeign() ? "沒問題就按「用這個直式」" : "確認每個字都完整、順序對，按「用這個直式」", "", "vyes");
+  yes.parentNode.classList.remove("coachOn");
+  yes.classList.add("coachOn");
+  return;
+ }
  if (v && document.querySelector("#vprev .spin")) return;
+ if (!SIG.drawn && $("sgTap")) return coachAt(w0, "點這個框，用整個螢幕簽您的全名", "", "cvh");
  if (!SIG.drawn) return coachAt(document.querySelector(".sigwrap"), v ? "在直的框裡由上往下簽全名" : "用手指在框裡簽您的全名", "", v ? "cvv" : "cvh");
  coachBar("sigBtn", v ? "簽好了，按這裡儲存" : "簽好了，按這裡下一步", v ? "savev" : "nexth");
 }
 
-function coachMenu() {
- if (S.cur !== "menu" || S.dev) return;
- var st = lsGet("chk.coach.menu", "");
- if (st !== "todo" && st !== "todo2") return;
+function coachTabs() {
+ var t = document.querySelector(".tabs"), st = lsGet("chk.coach.tabs", "");
+ if (!t || S.dev || st === "done" || S.me && S.me.loading) return;
  coachClear();
- var ok = '<button class="btn sm cok" onclick="coachMenuNext()">知道了</button>';
- if (st === "todo") {
-  var c = document.querySelector(".mcards .mcard:not(.locked)");
-  if (c) coachAt(c, "要做的事從這些功能進去，例如每天的檢點點「日常檢點」" + ok, "", "m1"); else coachMenuNext();
-  return;
- }
- var g = document.querySelector('#top .tact[aria-label="使用教學"]'), app = $("app");
- if (!g || !app) return coachMenuNext();
- g.classList.add("coachOn");
  var d = document.createElement("div");
- d.className = "coach up rt";
+ d.className = "coach tabco";
  d.setAttribute("role", "status");
- d.innerHTML = '<svg class="ca" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V5M5 11l7-7 7 7"/></svg><span>不會用時，點右上角「教學」看操作說明' + ok + "</span>";
- app.insertBefore(d, app.firstChild);
- window.scrollTo(0, 0);
+ d.innerHTML = (st === "more" ? ic("search", 22, 3) : '<svg class="ca" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15M5 13l7 7 7-7"/></svg>') + "<span>" + (st === "more" ? "找不到時點「想做什麼？」，打「保養」「刪除」就找得到" : "功能都在下面這一排：填表按「檢點」，保養和異常按「設備」") + '</span><button class="btn sm cok" onclick="coachTabsNext()">知道了</button>';
+ t.parentNode.insertBefore(d, t);
+ var on = st === "more" && (document.querySelector(".fbar") || document.querySelector('#top [aria-label="找功能"]'));
+ if (on) on.classList.add("coachOn");
 }
 
-function coachMenuNext() {
- var st = lsGet("chk.coach.menu", "");
- lsSet("chk.coach.menu", st === "todo" ? "todo2" : "done");
+function coachTabsNext() {
+ lsSet("chk.coach.tabs", lsGet("chk.coach.tabs", "") === "more" ? "done" : "more");
  coachClear();
- coachMenu();
+ coachTabs();
+ if (lsGet("chk.coach.tabs", "") === "done" && (S.page === "home" || S.page === "menu") && window.lobbyMaybe) lobbyMaybe();
 }
 
 function coachAfter() {
  if (S.cur === "login") return coachLogin();
  if (S.cur === "sign") return coachSign();
- if (S.cur === "menu") return coachMenu();
+ if (S.cur === "home" || S.cur === "menu") return coachTabs();
 }
 
 function duePill(a) {
@@ -3051,14 +3299,20 @@ function sendBar(compact) {
  })).map((function(x) {
   var mo = Number(x.period.slice(5)), go_ = goMonth(x.dept, x.period).replace(/"/g, "&quot;"), btn = x.ret ? "改好重送 " + mo + " 月" : "檢查並送出 " + mo + " 月";
   var ttl = x.ret ? mo + " 月的檢點紀錄被退回，要改好重送" : mo + " 月的檢點紀錄還沒送審", cls = "sdbar" + (x.ret || x.late ? " ng" : "") + (compact ? " sm" : "");
-  if (compact) return '<div class="' + cls + '"><span>' + ic("warn", 18, 2.4) + "<b>" + esc(ttl) + "</b>" + (x.ret ? "" : "<small>" + esc(sendDueTxt(x)) + "</small>") + '</span><button class="btn sm" onclick="' + go_ + '">' + esc(btn) + "</button></div>";
+  if (compact) return '<div class="' + cls + '"><span>' + ic("warn", 18, 2.4) + "<b>" + esc(ttl) + "</b>" + (x.ret ? "" : "<small>" + esc(sendDueTxt(x)) + "</small>") + '</span><button class="btn sm line" onclick="' + go_ + '">' + esc(btn) + "</button></div>";
   var what = x.ret ? "退回原因：" + (x.reason || "（未填寫）") : (x.days ? "您 " + mo + " 月填了 " + x.days + " 天" : "") + (x.per ? (x.days ? "、" : "您 " + mo + " 月") + "定期檢查 " + x.per + " 張" : "");
   return '<div class="' + cls + '"><div class="sdh">' + ic("warn", 20, 2.4) + "<b>" + esc(ttl) + "</b>" + (x.ret ? "" : '<span class="pill p-' + (x.late ? "ng" : "warn") + '">' + esc(sendDueTxt(x)) + "</span>") + "</div>" + (what ? '<div class="sdm">' + esc(what) + "</div>" : "") + '<div class="sdm">' + esc(x.ret ? "改好後再送一次，單位負責人才能重新審核" : "每天填好不等於送審：要按「" + btn + "」，單位負責人才收得到") + "</div>" + sendSteps(x.ret) + '<div class="sda"><button class="btn sm" onclick="' + go_ + '">' + ic("up", 18, 2.4) + esc(btn) + '</button><span class="muted">' + esc(Number(today().slice(5, 7)) + " 月的表照常填，不受影響") + "</span></div></div>";
  })).join("");
 }
 
 function taskHtml(x, i) {
- return '<div class="task' + (i === 0 ? " first" : "") + (x.red ? " red" : "") + '"><div class="tx"><span class="tg">' + esc(x.tag) + '</span><span class="tt">' + esc(x.title) + "</span>" + (x.loc ? '<span class="tloc">' + esc(x.loc) + "</span>" : "") + (x.meta ? '<span class="tm">' + esc(x.meta) + "</span>" : "") + taskProg(x) + (x.steps ? sendSteps(x.steps === "ret") : "") + "</div>" + '<button class="btn ' + (i === 0 ? "big" : "line") + '" onclick="' + x.on + '">' + esc(x.btn) + (i === 0 ? ic("arrow", 22, 2.6) : "") + "</button>" + (x.x2 ? '<button class="lnk tx2" onclick="' + x.x2[1] + '">' + esc(x.x2[0]) + "</button>" : "") + "</div>";
+ var kd = taskKind(x), b1 = '<button class="btn ' + (i === 0 ? "big" : "line") + '" onclick="' + x.on + '">' + esc(x.btn) + (i === 0 && !x.x2 ? ic("arrow", 22, 2.6) : "") + "</button>";
+ return '<div class="task' + (i === 0 ? " first" : "") + (x.red ? " red" : "") + '"><div class="tkrow"><span class="tkic k-' + kd[1] + '">' + ic(kd[0], 24, 2.2) + '</span><div class="tx"><span class="tg">' + esc(x.tag) + '</span><span class="tt">' + esc(x.title) + "</span>" + (x.loc ? '<span class="tloc">' + esc(x.loc) + "</span>" : "") + (x.meta ? '<span class="tm">' + esc(x.meta) + "</span>" : "") + taskProg(x) + (x.steps ? sendSteps(x.steps === "ret") : "") + "</div>" + "</div>" + (x.x2 ? '<div class="btns r21">' + b1 + '<button class="btn redline" onclick="' + x.x2[1] + '">' + esc(x.x2[0]) + "</button></div>" : b1) + "</div>";
+}
+
+function taskKind(x) {
+ var s = String(x.tag || "") + " " + String(x.title || "");
+ return /異常|缺失/.test(s) ? [ "warn", "ng" ] : /教育訓練|衛教|實體課/.test(s) ? [ "book", "ref" ] : /抄表/.test(s) ? [ "wind", "chk" ] : /廣播|通知/.test(s) ? [ "bell", "na" ] : /表單申請|負責人|沒人負責/.test(s) ? [ "swap", "eq" ] : /審核|核准|歸檔|確認/.test(s) ? [ "review", "chk" ] : /送審|送出|退回/.test(s) && !/填到一半/.test(s) ? [ "up", "chk" ] : /定期/.test(s) ? [ "clip", "eq" ] : [ "pen", "chk" ];
 }
 
 function taskProg(x) {
@@ -3196,7 +3450,7 @@ function homeTasks(quiet) {
    meta: x.sub,
    btn: x.btn,
    on: x.on,
-   x2: x.kind === "draft" ? [ "不填了", "draftAsk(" + jsq(x.dk) + ")" ] : null
+   x2: x.kind === "draft" ? [ "刪除", "draftAsk(" + jsq(x.dk) + ")" ] : null
   });
  }));
  var eu = (plat() || {}).eduUnread || 0, et = ((plat() || {}).eduTodo || [])[0], eduTask = null;
@@ -3661,8 +3915,9 @@ PAGES.home = function() {
   if (todo.length) parts.push(todo.length + " 張還沒做");
   hs += '<div class="dbar" aria-hidden="true">' + segs + '</div><div class="hnote">每日檢點 ' + daily.length + " 張：" + parts.join("、") + "</div>";
  }
- S.hero = '<div class="hero-in">' + heroTop() + '<div class="hi"><div class="hn"><div class="h1">' + greet() + "，" + esc(m.person.name) + altTag(m.person.alt) + '</div><div class="hsub">' + esc(sub) + "</div></div></div>" + '<div class="hs">' + hs + "</div></div>";
- var top = netBlock() + clockBlock() + outboxBlock() + (window.isDesk && isDesk() && window.pushCard ? pushCard() : "") + (window.sharedBlock ? sharedBlock() : ""), h = "";
+ var h1_ = greet() + "，" + esc(m.person.name) + altTag(m.person.alt);
+ S.hero = '<div class="hero-in">' + (window.tabsCan && tabsCan() ? heroHead(h1_, esc(sub)) + findBar() : heroTop() + '<div class="hi"><div class="hn"><div class="h1">' + h1_ + '</div><div class="hsub">' + esc(sub) + "</div></div></div>") + '<div class="hs">' + hs + "</div></div>";
+ var top = netBlock() + clockBlock() + outboxBlock() + (window.pushCard ? pushCard() : "") + (window.sharedBlock ? sharedBlock() : ""), h = "";
  if (tasks.length) h += '<div class="sec"><span class="sl"><span class="cnt">' + tasks.length + "</span>要做的事</span></div>" + tasks.map(taskHtml).join(""); else h += '<div class="card calm">' + ic("check", 24, 3) + "目前沒有要做的事</div>";
  var main = h;
  h = "";
@@ -3682,7 +3937,7 @@ PAGES.home = function() {
  if (ehs && window.flowHomeHtml) h += flowHomeHtml();
  if (mgr && !ehs && window.unitHomeHtml && !isDesk()) h += unitHomeHtml();
  if (mgr || ehs) h += overviewHtml();
- if (window.eqRepCard) h += eqRepCard();
+ if (window.eqRepCard && isDesk()) h += eqRepCard();
  var tl = "";
  if (!ehs) m.depts.forEach((function(d) {
   var picks = m.assigns.filter((function(a) {
@@ -3740,18 +3995,25 @@ PAGES.home = function() {
   });
   var dt = tasks.length ? '<div class="dcard"><div class="dch"><b>要做的事</b><span class="cnt">' + tasks.length + '</span></div><div class="dtl">' + tasks.map(deskTask).join("") + "</div></div>" : '<div class="dcard calmd">' + ic("check", 22, 3) + "<b>目前沒有要做的事</b></div>";
   h = top + '<div class="dhead"><div><div class="dh1">' + greet() + "，" + esc(m.person.name) + altTag(m.person.alt) + '</div><div class="dhsub">' + esc(sub) + '</div></div><div class="dsay">' + say + "</div></div>" + kp + '<div class="desk2"><div class="dcol">' + dt + '</div><div class="dcol">' + (window.deskDaily ? deskDaily(m) : "") + h + "</div></div>";
- } else h = top + main + h + '<div class="tiles">' + tl + '</div><div class="ver">v' + APP_VERSION + "</div>";
+ } else h = top + main + (!ehs && modOn("env") ? '<div class="sec">抄表</div>' + navList(navGroups().more.filter((function(x) {
+  return x.k === "env";
+ }))) : "") + h + (window.tabsCan && tabsCan() ? "" : '<div class="tiles">' + tl + "</div>") + '<div class="ver">v' + APP_VERSION + "</div>";
  $("app").innerHTML = h;
 };
 
-window.addEventListener("online", (function() {
+function netChange() {
+ var n = $("net");
+ if (n) n.outerHTML = netTag();
+ if (SBIG || !rcIdle() || document.querySelector("#app canvas, #app textarea, #app select, #app input:not([type=checkbox]):not([type=radio]):not([type=file])")) return;
  render();
+}
+
+window.addEventListener("online", (function() {
+ netChange();
  if (!S.share && !S.meet) flush();
 }));
 
-window.addEventListener("offline", (function() {
- render();
-}));
+window.addEventListener("offline", netChange);
 
 var APP_DAY = null, APP_HID = 0;
 
@@ -3797,7 +4059,7 @@ function splashDone() {
 
 var SW_RELOAD = false;
 
-var SAFE_PAGES = [ "home", "menu", "equips", "edu", "eduItem", "eduQuiz", "eduRead", "eduStats", "chem", "cons", "envMonth", "patrol", "login", "url", "notice", "months", "claim", "claimReview", "pick", "mine", "team", "track", "guide", "settings", "remind", "packages", "vendor" ];
+var SAFE_PAGES = [ "home", "tabChk", "tabEq", "tabRef", "tabMore", "menu", "equips", "edu", "eduItem", "eduQuiz", "eduRead", "eduStats", "chem", "cons", "envMonth", "patrol", "login", "url", "notice", "months", "claim", "claimReview", "pick", "mine", "team", "track", "guide", "settings", "remind", "packages", "vendor" ];
 
 function appUpdate() {
  if (S.updating) return;
@@ -4134,6 +4396,15 @@ function appInit() {
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", appInit); else setTimeout(appInit, 0);
 
+document.addEventListener("focusin", (function(e) {
+ var t = e.target;
+ if (t && (t.tagName === "TEXTAREA" || t.tagName === "INPUT" && !/^(checkbox|radio|file|button|submit|range|date|month|time)$/.test(t.type))) document.body.classList.add("typing");
+}));
+
+document.addEventListener("focusout", (function() {
+ document.body.classList.remove("typing");
+}));
+
 (function() {
  var sx = 0, sy = 0, on = false, dx = 0, app = null;
  var backBtn = function() {
@@ -4143,15 +4414,31 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
     dg.remove();
    }
   };
+  if (SBIG) return {
+   click: function() {
+    if (!sigBigInk()) sigBigEnd();
+   }
+  };
+  if (window.PDFV) return {
+   click: pdfClose
+  };
   var xp = document.querySelector("#xepanel .xex");
   if (xp) return xp;
+  if (document.getElementById("pal")) return {
+   click: palClose
+  };
   var b = document.getElementById("back");
-  return b && b.offsetParent !== null ? b : null;
+  if (b && b.offsetParent !== null) return b;
+  return window.tabRoot && tabsCan() && tabRoot(S.page) ? {
+   click: function() {
+    tabGo("home");
+   }
+  } : null;
  };
  document.addEventListener("touchstart", (function(e) {
   var t = e.touches[0];
   on = false;
-  if (e.touches.length !== 1 || t.clientX > 24 || !backBtn()) return;
+  if (SBIG || e.touches.length !== 1 || t.clientX > 24 || !backBtn()) return;
   sx = t.clientX;
   sy = t.clientY;
   dx = 0;

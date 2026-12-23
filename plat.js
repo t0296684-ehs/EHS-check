@@ -1,4 +1,4 @@
-var PLAT_VER = "0.59.1";
+var PLAT_VER = "0.60.3";
 
 function platHeal() {
  if (!navigator.onLine) return;
@@ -109,11 +109,12 @@ function workMods() {
 
 function landing() {
  if (!plat()) return "home";
- if (isDesk() && modOn("check")) return "home";
+ if (modOn("check")) return "home";
  return "menu";
 }
 
 function goMenu() {
+ if (modOn("check")) return tabGo("home");
  S.stack = [];
  go("menu", {}, true);
 }
@@ -125,12 +126,14 @@ function goMod(k) {
 }
 
 function menuBtn() {
+ if (tabsCan()) return "";
  var n = (plat() || {}).eduUnread || 0;
  return '<button class="mbtn" onclick="goMenu()" aria-label="回到主選單">' + ic("grid", 18, 2.4) + "<span>主選單</span>" + (n ? '<i class="mdot" aria-label="有新的教育訓練"></i>' : "") + "</button>";
 }
 
 function platHero(say) {
  var m = S.me;
+ if (tabsCan() && window.heroHead) return '<div class="hero-in">' + heroHead(greet() + "，" + esc(m.person.name) + altTag(m.person.alt), esc(whoLine())) + findBar() + "</div>";
  return '<div class="hero-in">' + (window.heroTop ? heroTop() : "") + '<div class="hi"><div class="hn"><div class="h1">' + greet() + "，" + esc(m.person.name) + altTag(m.person.alt) + '</div><div class="hsub">' + esc(whoLine()) + "</div></div></div>" + (say ? '<div class="say">' + say + "</div>" : "") + "</div>";
 }
 
@@ -236,7 +239,8 @@ function lobbyItems() {
      title: x.title,
      sub: x.tag,
      btn: x.btn,
-     on: x.on
+     on: x.on,
+     x2: x.x2
     });
    }));
   }
@@ -268,7 +272,7 @@ function lobbyMaybe() {
  d.className = "dlg lobby";
  d.setAttribute("role", "alertdialog");
  d.innerHTML = '<div class="bx"><button class="lbx" aria-label="關閉" onclick="lobbyClose()">' + ic("x", 22, 2.6) + "</button>" + '<div class="lbh">' + ic("bell", 26, 2.2) + '<b>開始之前，請先完成</b></div><div class="lbls">' + L.map((function(x, i) {
-  return '<div class="lbi' + (x.red ? " red" : "") + '"><div class="lbt"><b>' + esc(x.title) + "</b><small>" + esc(x.sub) + "</small></div>" + '<button class="btn sm' + (i ? " line" : "") + '" onclick="lobbyClose();' + x.on + '">' + esc(x.btn) + "</button></div>";
+  return '<div class="lbi' + (x.red ? " red" : "") + '"><div class="lbt"><b>' + esc(x.title) + "</b><small>" + esc(x.sub) + "</small></div>" + '<button class="btn sm' + (i ? " line" : "") + '" onclick="lobbyClose();' + x.on + '">' + esc(x.btn) + "</button>" + (x.x2 ? '<button class="btn sm redline" onclick="lobbyClose();' + x.x2[1] + '">' + esc(x.x2[0]) + "</button>" : "") + "</div>";
  })).join("") + '</div><button class="btn ghost" onclick="lobbyClose()">稍後再說</button></div>';
  d.onclick = function(e) {
   if (e.target === d) lobbyClose();
@@ -280,6 +284,247 @@ function lobbyClose() {
  var d = $("lobby");
  if (d) d.remove();
 }
+
+var NAV_TABS = [ [ "home", "home", "首頁" ], [ "chk", "pen", "檢點" ], [ "eq", "gear", "設備" ], [ "ref", "book", "SDS／訓練" ], [ "more", "sliders", "更多" ] ];
+
+var NAV_PAGE = {
+ home: "home",
+ chk: "tabChk",
+ eq: "tabEq",
+ ref: "tabRef",
+ more: "tabMore"
+};
+
+function navGroups() {
+ var m = S.me, p = plat() || {
+  mods: {
+   check: true,
+   edu: true
+  }
+ }, ehs = isEhs(), mgr = isMgr(), t = today(), D = isDesk(), G = {
+  chk: [],
+  eq: [],
+  ref: [],
+  more: []
+ };
+ var add = function(g, k, i, tt, s, js, o) {
+  G[g].push(Object.assign({
+   k,
+   i,
+   t: tt,
+   s,
+   js
+  }, o || {}));
+ };
+ var as = m.assigns || [], bd = {
+  cons: p.consTodo || 0,
+  edu: p.eduReady ? "!" : p.eduUnread || 0,
+  patrol: p.mods && p.mods.patrol && !p.patrolN && Number(t.slice(8)) >= 15 ? "!" : 0
+ };
+ if (modOn("check")) {
+  var dd = m.depts.filter((function(d) {
+   return as.some((function(a) {
+    return a.dept === d.id && a.daily;
+   }));
+  })), d1 = m.depts.length === 1 ? m.depts[0].id : "", per = t.slice(0, 7);
+  var due = as.filter((function(a) {
+   return a.pick && a.due && (a.due.state === "overdue" || a.due.state === "soon");
+  })).length;
+  if (mgr || ehs) add("chk", "review", "review", "審核", ehs ? "單位負責人核准後，環安衛核准歸檔" : "同仁送審的紀錄", "go('packages')", {
+   n: m.pendingReview || 0,
+   u: "{0} 份"
+  });
+  if (ehs) add("chk", "hub", "chart", "全廠總覽", "檢點、異常、教育訓練、抄表、施工、寄信一頁看", "go('hub')");
+  if (mgr && !ehs) add("chk", "unit", "chart", "本課總覽", "今天誰沒做、等您審核、異常、教育訓練一頁看", "go('unit')");
+  if (!ehs) {
+   if (dd.length && D) add("chk", "grid", "pen", "填寫檢點表", "", "go('sheetFill',{dept:" + JSON.stringify(dd[0].id) + ",period:" + JSON.stringify(per) + "})"); else if (D && as.some((function(a) {
+    return a.pick || a.missingEquip;
+   }))) add("chk", "mine", "pen", "填寫檢點表", "", "go('mine')", {
+    n: due
+   });
+   if (!D && dd.length) add("chk", "mine", "pen", "今天的檢點", "每日檢點", "go('mine',{part:'daily'})", {
+    n: mgr ? 0 : homeTasks(true).todo.length,
+    u: "{0} 張"
+   });
+   if (!D && as.some((function(a) {
+    return (a.pick || a.missingEquip) && !a.aux && !(window.eqRepKey && eqRepKey(a));
+   }))) add("chk", "minePick", "clip", "定期檢查", "每月、每年的表和期限", "go('mine',{part:'pick'})", {
+    n: due,
+    u: "{0} 張快到期"
+   });
+   add("chk", "month", "cal", d1 && demoDept(d1) ? "月曆" : "月曆・補填", d1 ? demoDept(d1) ? "本月每天的紀錄" : "哪天沒填，點那天補" : "選部門看月曆、補填", d1 ? "go('month',{dept:" + JSON.stringify(d1) + ",period:" + JSON.stringify(per) + "})" : "go('months')");
+   if (m.depts.some((function(d) {
+    return !demoDept(d.id) && !d.mgr;
+   })) && window.mineOnlyMe && mineOnlyMe()) add("chk", "flow", "up", "送審進度", "每張表填了幾天、送審走到哪", "S.mfPer=null;go('flow')", {
+    n: window.sendCount ? sendCount() : 0,
+    u: "上個月還沒送審",
+    h: "月底"
+   });
+   if (dd.length) add("chk", "share", "chat", "請人代填", "休假時分享給同事代填", "go('shareMake')", {
+    h: "請假"
+   });
+  } else add("chk", "flow", "up", "送審進度", "每一課送審、歸檔、寄信、存檔走到哪", "S.flowPer=null;go('flow')");
+  if (modOn("files")) add("chk", "files", "pdf", "檔案查詢", "查自己課三年內的檢點紀錄 PDF・預覽、下載", "goMod('files')", {
+   h: "查以前的紀錄"
+  });
+  if (ehs) add("chk", "exportData", "pdf", "匯出與補發", "挑人或部門匯出 PDF：下載、存 Drive／NAS、寄信補發", "go('exportData')");
+  if (!ehs && !mgr && (m.claimable || []).length) add("chk", "claim", "plus", "申請表單", "想多負責本課其他表或設備", "go('claim')", {
+   h: "其他"
+  });
+  if (window.eqRepList && eqRepList().length) add("eq", "eqrep", "gear", "設備保養維修紀錄", "", "eqRepGo()", {
+   desk: true
+  });
+  add("eq", "track", "warn", "異常追蹤", "還沒改善的、已結案的", "S.tk=null;go('track')", {
+   n: (m.tracksOpen || 0) + (m.tracksConfirm || 0),
+   u: "{0} 件"
+  });
+  if (mgr || ehs || as.some((function(a) {
+   return a.object;
+  }))) add("eq", "equips", "clip", mgr || ehs ? "設備明細" : "我的設備", "每台設備的資料、表單、紀錄", "S.eq=null;go('equips')");
+  if (mgr || ehs) add("eq", "team", "swap", "設備與分工", "哪台設備、哪張表由誰負責", "S.team=null;go('team')");
+  if (mgr && !ehs) add("eq", "claimReview", "plus", "表單申請", "同仁申請負責的表、設備移轉", "S.cr=null;go('claimReview')", {
+   n: (m.depts || []).reduce((function(n, d) {
+    return n + (d.claimReq || 0);
+   }), 0),
+   u: "{0} 件"
+  });
+  if (mgr && !ehs) add("eq", "vendor", "pdf", "登錄廠商檢查", "廠商報告交給您時，一次登錄多台設備", "S.vd=null;go('vendor')");
+ }
+ var mod = function(g, k, s, u) {
+  var x = modOf(k), on = modOn(k);
+  if (x.hide && !on) return;
+  add(g, k, x.icon, k === "chem" ? "危害性化學品（SDS）" : x.name, on ? s : "沒有權限・點這裡申請", on ? "goMod(" + JSON.stringify(k) + ")" : "permAsk(" + JSON.stringify(k) + ")", {
+   n: on ? bd[k] || 0 : 0,
+   u,
+   lock: !on
+  });
+ };
+ mod("ref", "chem", "查作業現場的化學品與危害");
+ mod("ref", "edu", p.eduReady ? p.eduReady + " 堂全員完成・待您確認匯入 NAS" : "線上教材、測驗、實體課簽到", "{0} 則待完成");
+ mod("more", "cons", "給廠商的申請連結・我承辦的案件", "{0} 件等您處理");
+ mod("more", "env", "空污・水污");
+ mod("more", "patrol", p.patrolN ? "本月已巡視 " + p.patrolN + " 次" : "本月還沒巡視（EF-00-012-B）");
+ if (ehs && modOn("check")) add("more", "bc", "bell", "廣播", "發通知給指定的人", "S.bc=null;go('bc')");
+ if (window.xeOk && xeOk()) add("more", "xe", "chat", "問小恩", "App 怎麼用、環安衛法規，馬上回答", "xeOpen()", {
+  phone: true,
+  h: "說明與設定"
+ });
+ add("more", "support", "chat", "問題回報", "問環安衛（可附截圖），看回覆", "go('support')");
+ add("more", "guide", "info", "使用教學", "每個功能怎麼用，有圖片", "go('guide')");
+ add("more", "settings", "sliders", "設定", "簽名、語言、提醒與通知、登出", "go('settings')");
+ if (window.agentOwner && agentOwner()) add("more", "agent", "spark", "小恩助理團隊", "交辦給 Claude、看做到哪（只有您看得到）", "S.agt=null;go('agent')", {
+  h: "環安衛"
+ });
+ if (ehs && !S.dev) add("more", "dev", "sliders", "開發者模式", "用同仁的畫面找出卡在哪一步（只看不送出）", "S.dp=null;go('devPick')");
+ return G;
+}
+
+function tabsCan() {
+ return !!(S.me && S.me.person && !isDesk() && !S.share && !S.pub && !S.meet && !S.cpub && lsGet(LS.TOKEN, ""));
+}
+
+var TAB_HIDE = /^(login|url|sign|privacy|proxy|psign|fill|trackFix|sheetFill|envSys|envGrid|consPub|pubDoc|eduQuiz|eduRead|meet.*)$/;
+
+var TAB_OF = {
+ home: /^(home|menu)$/,
+ eq: /^(tabEq|eqrep|track|equips|eqHist|personHist|team.*|vendor|claimReview|eqNew|deptForms|nextOwners)$/,
+ ref: /^(tabRef|chem.*|edu.*|class.*)$/,
+ chk: /^(tabChk|mine|pick|month|months|flow|packages|unit|hub|shareMake|claim|files?.*|exportData|rv.*|smConfirm)$/,
+ none: /^notice$/
+};
+
+function tabOf(p) {
+ p = String(p || "");
+ return Object.keys(TAB_OF).filter((function(k) {
+  return TAB_OF[k].test(p);
+ }))[0] || "more";
+}
+
+function tabGo(k) {
+ S.stack = [];
+ go(k === "home" ? landing() : NAV_PAGE[k], {}, true);
+}
+
+function tabTap(k) {
+ var c = lsGet("chk.coach.tabs", "");
+ if (c !== "done") lsSet("chk.coach.tabs", k === "more" || c === "more" ? "done" : "more");
+ if (window.coachClear) coachClear();
+ tabGo(k);
+}
+
+function tabRoot(p) {
+ return [ "tabChk", "tabEq", "tabRef", "tabMore" ].indexOf(p) >= 0;
+}
+
+function tabCount(k, G) {
+ if (S.me.loading || !S.me.depts) return 0;
+ if (k === "home") return modOn("check") && window.todoCount ? todoCount() : 0;
+ var bang = 0, n = 0;
+ G[k].forEach((function(x) {
+  if (x.lock) return;
+  if (x.n === "!") bang = 1; else n += Number(x.n) || 0;
+ }));
+ return n || (bang ? "!" : 0);
+}
+
+function tabsHtml() {
+ if (!tabsCan() || TAB_HIDE.test(S.cur || S.page)) return "";
+ var on = tabOf(S.cur || S.page), G = null;
+ try {
+  G = S.me.loading ? null : navGroups();
+ } catch (e) {
+  if (window.errLog) errLog("tabs", e);
+ }
+ return '<nav class="tabs" aria-label="主要功能">' + NAV_TABS.filter((function(x) {
+  return modOn("check") || x[0] !== "chk" && x[0] !== "eq";
+ })).map((function(x) {
+  var n = G ? tabCount(x[0], G) : 0;
+  return '<button class="tabi' + (x[0] === on ? " on" : "") + '" data-tab="' + x[0] + '"' + (x[0] === on ? ' aria-current="page"' : "") + ' onclick="tabTap(' + jsq(x[0]) + ')"><span class="tabc">' + ic(x[1], 25, 2.2) + (n ? '<i class="tbadge">' + esc(n > 99 ? "99+" : String(n)) + "</i>" : "") + "</span><small>" + esc(x[2]) + "</small></button>";
+ })).join("") + "</nav>";
+}
+
+function navList(L, g) {
+ var h = "", open = false;
+ L.filter((function(x) {
+  return !x.desk;
+ })).forEach((function(x) {
+  if (x.h) {
+   if (open) h += "</div>";
+   open = false;
+   h += '<div class="sec nsec">' + esc(x.h) + "</div>";
+  }
+  if (!open) {
+   h += '<div class="list navl g-' + (g || "more") + '">';
+   open = true;
+  }
+  var word = !!x.n && x.n !== "!" && !!x.u && x.u.indexOf("{0}") < 0;
+  var n = word || x.n === "!" ? "!" : x.n ? esc((x.u || "{0}").replace("{0}", x.n)) : "";
+  h += '<button class="li' + (x.lock ? " off" : "") + '" data-nav="' + x.k + '" onclick="' + esc(x.js) + '"><span class="navi">' + ic(x.i, 24, 2.2) + '</span><span class="mn"><span class="nm">' + esc(x.t) + "</span>" + (x.s ? '<span class="mt' + (word ? " ngt" : "") + '">' + esc(word ? x.u : x.s) + "</span>" : "") + "</span>" + (n ? '<i class="navn">' + n + "</i>" : "") + '<span class="chev">' + ic(x.lock ? "lock" : "right", 18) + "</span></button>";
+ }));
+ return h ? h + (open ? "</div>" : "") : '<div class="empty">這裡目前沒有您的功能</div>';
+}
+
+[ "chk", "eq", "ref", "more" ].forEach((function(g) {
+ PLAT_PAGES[NAV_PAGE[g]] = function() {
+  var ttl = NAV_TABS.filter((function(x) {
+   return x[0] === g;
+  }))[0][2];
+  setTitle(ttl);
+  if (!S.me) {
+   $("app").innerHTML = loading("載入中…");
+   return;
+  }
+  var n = g === "eq" && window.eqRepList ? eqRepList().length : 0;
+  var sub = {
+   chk: "每日、定期、送審",
+   eq: n ? "您負責 " + n + " 台設備" : "異常、設備資料",
+   ref: "化學品安全資料、教育訓練",
+   more: "施工申請、使用教學、設定"
+  }[g];
+  S.hero = '<div class="hero-in thero">' + heroHead(esc(ttl), esc(sub), true) + "</div>";
+  $("app").innerHTML = (n ? eqRepBtns() : "") + navList(navGroups()[g], g) + (g === "more" ? '<div class="ver">v' + APP_VERSION + "</div>" : "");
+ };
+}));
 
 PLAT_PAGES.menu = function() {
  setTitle("員和環安衛系統");
@@ -364,6 +609,72 @@ function permReq(k) {
 
 function lockedBox(k) {
  return '<div class="box warn"><div class="r">' + ic("lock", 22) + '<div class="bt"><b>您沒有「' + esc(modOf(k).name) + '」權限</b><div class="m">請先向單位負責人申請。</div></div></div>' + '<button class="btn" onclick="permAsk(' + jsq(k) + ')">申請開通</button></div>';
+}
+
+var PDFV = null;
+
+function pdfClose() {
+ if (PDFV) {
+  PDFV.remove();
+  PDFV = null;
+ }
+}
+
+document.addEventListener("keydown", (function(e) {
+ if (e.key === "Escape" && PDFV) pdfClose();
+}));
+
+function pdfShow(get) {
+ var inl = navigator.pdfViewerEnabled !== false, desk = inl && window.innerWidth >= 900, w = null, me = null, wait = "PDF 讀取中，約 5～10 秒…";
+ if (desk) {
+  pdfClose();
+  me = PDFV = document.createElement("div");
+  me.className = "pview pdfv";
+  me.setAttribute("role", "dialog");
+  me.setAttribute("aria-label", "PDF");
+  me.innerHTML = '<div class="pdfh"><b data-raw="1"></b><span class="pdfk"></span><button class="btn ghost sm" onclick="pdfClose()">關閉</button></div><div class="pdfb">' + loading(wait) + "</div>";
+  document.body.appendChild(me);
+ } else if (inl) {
+  w = window.open("", "_blank");
+  toast(wait);
+  try {
+   w.document.write('<!doctype html><meta name="viewport" content="width=device-width"><title>PDF</title><body style="margin:0;height:90vh;display:grid;place-items:center;text-align:center;font:700 20px/1.6 sans-serif;color:#14233C;background:#EEF2F7">' + esc(window.I18N ? I18N.tr(wait) : wait));
+   w.document.close();
+  } catch (e) {}
+ } else busyOn("PDF 下載中…", "好了會存到「下載」資料夾");
+ return get().then((function(r) {
+  var blob = new Blob([ b64bytes(r.data || r.base64) ], {
+   type: "application/pdf"
+  }), name = String(r.name || "PDF").replace(/(\.pdf)?$/i, ".pdf");
+  if (!inl) {
+   busyOff();
+   saveFile(blob, name);
+   return toast("PDF 已下載，請到「下載」資料夾打開", "ok", 5e3);
+  }
+  var url = URL.createObjectURL(blob);
+  if (!desk) {
+   if (w && !w.closed) w.location = url; else saveFile(blob, name);
+   return;
+  }
+  if (PDFV !== me) return;
+  me.querySelector("b").textContent = name;
+  me.querySelector(".pdfk").innerHTML = '<button class="btn ghost sm" id="pdfDl">下載</button><button class="btn ghost sm" id="pdfTab">另開分頁</button>';
+  $("pdfDl").onclick = function() {
+   saveFile(blob, name);
+  };
+  $("pdfTab").onclick = function() {
+   window.open(url, "_blank");
+  };
+  me.querySelector(".pdfb").innerHTML = '<iframe title="PDF" src="' + url + '"></iframe>';
+ })).catch((function(e) {
+  if (w) w.close();
+  if (!inl) busyOff();
+  if (desk) {
+   if (PDFV === me) me.querySelector(".pdfb").innerHTML = '<div style="max-width:560px">' + errBox("PDF 打不開", e.message) + "</div>";
+   return;
+  }
+  toast(esc(e.message), "err", 5e3);
+ }));
 }
 
 function copyText(txt, okMsg) {
@@ -676,7 +987,7 @@ function envQuick(E) {
    return (k || "其他") + " " + cats[k];
   })).join("・")) + '</small></span><span class="eqn">' + n + "/" + its.length + "</span>" + ic("chev", 20, 2.4) + "</button>";
  })).join("") + "</div>";
- h += '<div class="btns"><button class="btn ghost" onclick="go(\'envMonth\',{sys:' + jsq(E.sys) + ",period:" + jsq(E.date.slice(0, 7)) + '})">' + ic("cal", 18, 2.2) + "本月紀錄</button>" + (window.innerWidth >= 900 && envGridOk(d) ? '<button class="btn ghost" onclick="S.envG=null;go(\'envGrid\',{sys:' + jsq(E.sys) + ",period:" + jsq(E.date.slice(0, 7)) + '})">' + ic("grid", 18, 2.2) + "整月表格（補登）</button>" : '<button class="btn ghost" onclick="goMenu()">' + ic("grid", 18, 2.2) + "回主選單</button>") + "</div>" + '<div class="eqsp"></div>';
+ h += '<div class="btns"><button class="btn ghost" onclick="go(\'envMonth\',{sys:' + jsq(E.sys) + ",period:" + jsq(E.date.slice(0, 7)) + '})">' + ic("cal", 18, 2.2) + "本月紀錄</button>" + (window.innerWidth >= 900 && envGridOk(d) ? '<button class="btn ghost" onclick="S.envG=null;go(\'envGrid\',{sys:' + jsq(E.sys) + ",period:" + jsq(E.date.slice(0, 7)) + '})">' + ic("grid", 18, 2.2) + "整月表格（補登）</button>" : '<button class="btn ghost" onclick="goMenu()">' + ic("grid", 18, 2.2) + "回首頁</button>") + "</div>" + '<div class="eqsp"></div>';
  $("app").innerHTML = h;
  if (!lock) bar('<button class="btn"' + (local ? "" : " disabled") + " onclick=\"envQ(S.env).view='confirm';render()\">" + ic("check", 22, 2.6) + esc(local ? "送出 " + local + " 項" : done === items.length ? "今天已全部送出" : sent ? "其餘項目還沒抄" : "還沒抄") + "</button>");
 }
@@ -738,7 +1049,7 @@ function envProc(g) {
 function envQList(E) {
  var q = envQ(E), its = E.d.items.filter((function(it) {
   return (it.group || "其他") === q.proc;
- })), c0 = null, h = '<div class="card"><div class="mr"><b>' + esc(q.proc + (E.sys === "空污" ? " 製造程序" : "") + "・" + md(E.date)) + '</b><button class="btn ghost sm" onclick="goMenu()">' + ic("grid", 18, 2.2) + "回主選單</button></div></div>";
+ })), c0 = null, h = '<div class="card"><div class="mr"><b>' + esc(q.proc + (E.sys === "空污" ? " 製造程序" : "") + "・" + md(E.date)) + '</b><button class="btn ghost sm" onclick="goMenu()">' + ic("grid", 18, 2.2) + "回首頁</button></div></div>";
  its.forEach((function(it) {
   if (it.cat !== c0) {
    if (c0 !== null) h += "</div>";
@@ -1950,7 +2261,7 @@ function envCal(M, sys, per, t) {
   } else lab = fut ? "" : "假日";
   h += '<button class="' + cls + '" aria-label="' + mo + "/" + d + " " + lab + '"' + (fut ? " disabled" : " onclick=\"S.env=null;go('envSys',{sys:" + jsq(sys) + ",date:" + jsq(date) + '})"') + ">" + d + mark + "</button>";
  }
- h += '</div><div class="legend"><span><i style="background:var(--okbg)"></i>✓ 已抄</span><span><i style="background:var(--ng)"></i>有異常</span>' + (cnt.part ? '<span><i style="box-shadow:inset 0 0 0 2px var(--orange)"></i>只抄一部分</span>' : "") + (cnt.miss ? '<span><i style="border:2px dashed #B5BEC9"></i>平日還沒抄</span>' : "") + "</div>" + '<div class="muted sm2">' + esc("已抄 " + (cnt.ok + cnt.part + cnt.bad) + " 天・有異常 " + cnt.bad + " 天・平日還沒抄 " + cnt.miss + " 天") + '</div><div class="muted sm2">點日期可以看或補那一天</div></div>';
+ h += '</div><div class="legend"><span><i style="background:var(--okbg)"></i>✓ 已抄</span><span><i style="background:var(--ng)"></i>有異常</span>' + (cnt.part ? '<span><i style="box-shadow:inset 0 0 0 2px var(--amber)"></i>只抄一部分</span>' : "") + (cnt.miss ? '<span><i style="border:2px dashed #B5BEC9"></i>平日還沒抄</span>' : "") + "</div>" + '<div class="muted sm2">' + esc("已抄 " + (cnt.ok + cnt.part + cnt.bad) + " 天・有異常 " + cnt.bad + " 天・平日還沒抄 " + cnt.miss + " 天") + '</div><div class="muted sm2">點日期可以看或補那一天</div></div>';
  return h;
 }
 
@@ -3019,6 +3330,9 @@ function eduOpen(id, fid) {
   file: fid
  }).then((function(r) {
   busyOff();
+  if (r.mime === "application/pdf") return pdfShow((function() {
+   return Promise.resolve(r);
+  }));
   var bin = atob(r.data), arr = new Uint8Array(bin.length);
   for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
   var url = URL.createObjectURL(new Blob([ arr ], {
@@ -4181,7 +4495,7 @@ PLAT_PAGES.meetRoom = function() {
  } else if (!host) {} else if (tok) {
   var url = meetLink(tok, m.date), shareTx = meetShareText(m, st.today || today());
   h += '<div class="sec">' + (m.stale ? "①　施工人員掃 QR 補簽" : "①　" + (m.kind === "newhire" ? "新進同仁" : "施工人員") + "掃 QR 簽到") + "</div>";
-  h += '<div class="card qrcard"><div class="fh" style="justify-content:center"><b>' + esc(md(m.date) + " " + MEET_KIND_NAME[m.kind] + (m.stale ? "・補簽到區" : "簽到區")) + '</b></div><div class="muted" style="text-align:center;color:var(--orange);font-weight:700;margin-bottom:6px">' + esc(m.stale ? "這個補簽 QR 和連結只在今天（" + md(st.today || today()) + "）有效；明天還要補簽，再產生新的" : "這個 QR Code 和連結只在今天（" + md(st.today || today()) + "）有效") + "</div>" + '<div class="qr">' + meetQrSvg(url, 260) + '</div><div class="muted" style="text-align:center">請' + (m.kind === "newhire" ? "新進同仁" : "施工人員") + "用手機相機掃描</div>" + '<div class="btns r3"><button class="btn ghost" onclick="shareLink(' + jsq(shareTx) + "," + jsq(url) + ')">' + ic("share", 18, 2.4) + "傳連結</button>" + '<button class="btn ghost" onclick="copyText(' + jsq(shareTx + "\n" + url) + ",'連結和說明已複製')\">" + ic("copy", 18, 2.2) + "複製</button>" + '<button class="btn ghost" onclick="meetNewQr()">' + ic("refresh", 18, 2.2) + "換新 QR</button></div></div>";
+  h += '<div class="card qrcard"><div class="fh" style="justify-content:center"><b>' + esc(md(m.date) + " " + MEET_KIND_NAME[m.kind] + (m.stale ? "・補簽到區" : "簽到區")) + '</b></div><div class="muted" style="text-align:center;color:var(--orT);font-weight:700;margin-bottom:6px">' + esc(m.stale ? "這個補簽 QR 和連結只在今天（" + md(st.today || today()) + "）有效；明天還要補簽，再產生新的" : "這個 QR Code 和連結只在今天（" + md(st.today || today()) + "）有效") + "</div>" + '<div class="qr">' + meetQrSvg(url, 260) + '</div><div class="muted" style="text-align:center">請' + (m.kind === "newhire" ? "新進同仁" : "施工人員") + "用手機相機掃描</div>" + '<div class="btns r3"><button class="btn ghost" onclick="shareLink(' + jsq(shareTx) + "," + jsq(url) + ')">' + ic("share", 18, 2.4) + "傳連結</button>" + '<button class="btn ghost" onclick="copyText(' + jsq(shareTx + "\n" + url) + ",'連結和說明已複製')\">" + ic("copy", 18, 2.2) + "複製</button>" + '<button class="btn ghost" onclick="meetNewQr()">' + ic("refresh", 18, 2.2) + "換新 QR</button></div></div>";
  } else if (m.stale) {
   h += '<div class="sec">①　施工人員掃 QR 補簽</div><div class="card"><div class="muted">' + esc(st.qrToday ? "今天已經在別的手機或電腦產生過補簽 QR。已經傳給廠商，就請廠商用那個連結；在這裡產生新的，之前傳出去的會失效。" : "開會當天的 QR Code 只在 " + md(m.date) + " 有效。產生今天的補簽 QR，現場掃描或傳連結給施工負責人；連結只在今天有效，每天都不一樣。") + '</div><button class="btn" onclick="meetNewQr(1)">' + ic("refresh", 18, 2.4) + "產生今天的補簽 QR</button></div>";
  } else {
@@ -4330,7 +4644,7 @@ PLAT_PAGES.meetSign = function() {
  var m = S.ms && S.ms.meet;
  var h = '<div class="lead">請本人在這支手機上簽名（先看完簡報或聽完您說明）。當面簽的視為現場已聽講說明。</div>' + '<label class="nl req" for="msN">姓名</label><input class="field" id="msN" maxlength="20" placeholder="請寫全名" value="' + esc(S.arg.name || "") + '">' + '<label class="nl req" for="msU">' + (m && m.kind !== "toolbox" ? "單位（部門）" : "公司") + '</label><input class="field" id="msU" maxlength="30" value="' + esc(m && m.kind === "toolbox" ? m.vendor : m && m.kind === "class" ? ((S.ms.expect || []).filter((function(x) {
   return x.name === S.arg.name;
- }))[0] || {}).dept || "" : "") + '">' + '<div class="h2" style="margin-top:14px">請用手指簽全名</div><div class="sigwrap"><canvas id="cv" class="sigbox" aria-label="簽名區"></canvas>' + '<div class="right"><button class="btn ghost sm" onclick="sigClear()">' + ic("refresh", 18) + '清除重簽</button></div></div><div id="msErr"></div>';
+ }))[0] || {}).dept || "" : "") + '">' + '<div class="h2" style="margin-top:14px">請用手指簽全名</div>' + sigPad() + '<div id="msErr"></div>';
  $("app").innerHTML = h;
  bar('<div class="btns r12"><button class="btn ghost" onclick="S.ms=null;back()">回會議</button><button class="btn" id="msBtn" onclick="meetSignGo()">' + ic("check", 22, 2.8) + "加入簽到</button></div>");
  sigInit();
@@ -4783,20 +5097,10 @@ PLAT_PAGES.meetPv = function() {
 };
 
 function meetPdfOpen(id) {
- var w = window.open("", "_blank");
- toast("PDF 下載中…");
- api("meetPdf", {
-  id
- }).then((function(r) {
-  var bin = atob(r.data), u = new Uint8Array(bin.length);
-  for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-  var url = URL.createObjectURL(new Blob([ u ], {
-   type: "application/pdf"
-  }));
-  if (w) w.location = url; else location.href = url;
- })).catch((function(e) {
-  if (w) w.close();
-  toast(esc(e.message), "err", 4e3);
+ pdfShow((function() {
+  return api("meetPdf", {
+   id
+  });
  }));
 }
 
@@ -5004,19 +5308,12 @@ function fileDl(ids) {
 }
 
 function fileOpen(id) {
- var w = window.open("", "_blank");
- toast("PDF 下載中…");
- api("fileGet", {
-  kind: S.fq.kind,
-  id
- }).then((function(r) {
-  var url = URL.createObjectURL(new Blob([ b64bytes(r.data) ], {
-   type: "application/pdf"
-  }));
-  if (w) w.location = url; else location.href = url;
- })).catch((function(e) {
-  if (w) w.close();
-  toast(esc(e.message), "err", 4e3);
+ var k = S.fq.kind;
+ pdfShow((function() {
+  return api("fileGet", {
+   kind: k,
+   id
+  });
  }));
 }
 
@@ -5074,20 +5371,19 @@ PLAT_PAGES.filePv = function() {
 };
 
 function pubOpen(id, sig, dl) {
- var w = dl ? null : window.open("", "_blank");
+ var get = function() {
+  return api("pubFile", {
+   id,
+   sig
+  });
+ };
+ if (!dl) return pdfShow(get);
  toast("PDF 下載中…");
- api("pubFile", {
-  id,
-  sig
- }).then((function(r) {
-  var bl = new Blob([ b64bytes(r.data) ], {
+ get().then((function(r) {
+  saveFile(new Blob([ b64bytes(r.data) ], {
    type: "application/pdf"
-  }), nm = (r.name || id).replace(/(\.pdf)?$/i, ".pdf");
-  if (dl) return saveFile(bl, nm);
-  var url = URL.createObjectURL(bl);
-  if (w) w.location = url; else location.href = url;
+  }), (r.name || id).replace(/(\.pdf)?$/i, ".pdf"));
  })).catch((function(e) {
-  if (w) w.close();
   toast(esc(e.message), "err", 5e3);
  }));
 }
@@ -5169,20 +5465,10 @@ function mailFileOpen(id) {
  }).then((function(r) {
   var kb = Math.max(1, Math.round((r.size || 0) / 1024)), sz = kb >= 1024 ? (kb / 1024).toFixed(1) + " MB" : kb + " KB";
   dlg('<div class="dmsg"><b data-raw>' + esc(r.name) + "</b><br>" + esc(sz) + "</div>", [ [ "開啟 PDF", function() {
-   var w = window.open("", "_blank");
-   toast("PDF 下載中…");
-   api("mailFile", {
-    id
-   }).then((function(x) {
-    var bin = atob(x.data), u = new Uint8Array(bin.length);
-    for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-    var url = URL.createObjectURL(new Blob([ u ], {
-     type: "application/pdf"
-    }));
-    if (w) w.location = url; else location.href = url;
-   })).catch((function(e) {
-    if (w) w.close();
-    toast(esc(e.message), "err", 4e3);
+   pdfShow((function() {
+    return api("mailFile", {
+     id
+    });
    }));
   } ] ]);
  })).catch((function(e) {
@@ -5256,7 +5542,7 @@ PLAT_PAGES.meetJoin = function() {
   return;
  }
  if (!d.me) {
-  var h = lateBox + '<div class="steps"><div class="done"><i></i><span>' + ic("check", 14, 3.2) + '1 已看完簡報</span></div><div class="cur"><i></i><span>2 簽名・完成</span></div></div>' + (mt.next ? '<div class="box info"><div class="r">' + ic("team", 22) + '<div class="bt"><b>下一位同事簽到</b><div class="m">剛才一起看過簡報的直接簽名；還沒看過的請先<a href="javascript:void 0" onclick="meetJReadReset()">看簡報</a>。</div></div></div></div>' : "") + '<label class="nl req" for="mjN">您的姓名</label><input class="field" id="mjN" maxlength="20" autocomplete="name" placeholder="請寫全名" value="' + esc(mt.name || "") + '" oninput="S.meet.name=this.value">' + '<label class="nl req" for="mjU">' + (d.kind === "newhire" ? "單位（部門）" : "公司") + '</label><input class="field" id="mjU" maxlength="30" value="' + esc(mt.unit != null ? mt.unit : d.kind === "newhire" ? "" : d.vendor) + '" oninput="S.meet.unit=this.value">' + '<div class="h2" style="margin-top:14px">請用手指簽全名</div><div class="sigwrap"><canvas id="cv" class="sigbox" aria-label="簽名區"></canvas>' + '<div class="right"><button class="btn ghost sm" onclick="sigClear()">' + ic("refresh", 18) + '清除重簽</button></div></div><div id="mjErr"></div>';
+  var h = lateBox + '<div class="steps"><div class="done"><i></i><span>' + ic("check", 14, 3.2) + '1 已看完簡報</span></div><div class="cur"><i></i><span>2 簽名・完成</span></div></div>' + (mt.next ? '<div class="box info"><div class="r">' + ic("team", 22) + '<div class="bt"><b>下一位同事簽到</b><div class="m">剛才一起看過簡報的直接簽名；還沒看過的請先<a href="javascript:void 0" onclick="meetJReadReset()">看簡報</a>。</div></div></div></div>' : "") + '<label class="nl req" for="mjN">您的姓名</label><input class="field" id="mjN" maxlength="20" autocomplete="name" placeholder="請寫全名" value="' + esc(mt.name || "") + '" oninput="S.meet.name=this.value">' + '<label class="nl req" for="mjU">' + (d.kind === "newhire" ? "單位（部門）" : "公司") + '</label><input class="field" id="mjU" maxlength="30" value="' + esc(mt.unit != null ? mt.unit : d.kind === "newhire" ? "" : d.vendor) + '" oninput="S.meet.unit=this.value">' + '<div class="h2" style="margin-top:14px">請用手指簽全名</div>' + sigPad() + '<div id="mjErr"></div>';
   $("app").innerHTML = h;
   bar('<button class="btn" id="mjBtn" onclick="meetJoinSign()">' + ic("check", 22, 2.8) + "簽名，完成簽到</button>");
   sigInit();
@@ -5423,13 +5709,18 @@ function devEnd() {
  var raw = lsGet(LS.ME, null);
  S.me = raw ? normMe(raw) : null;
  S.stack = [];
- go("menu", {}, true);
+ go(S.me ? landing() : "home", {}, true);
  refreshMe();
 }
 
 var PAGE_NAME = {
- home: "日常檢點首頁",
- menu: "主選單",
+ home: "首頁",
+ menu: "首頁",
+ tabChk: "檢點",
+ tabEq: "設備",
+ tabRef: "SDS／訓練",
+ tabMore: "更多",
+ eqrep: "設備回報",
  fill: "填寫單張檢點表",
  month: "月份紀錄",
  smConfirm: "月結送審確認",
@@ -5704,6 +5995,10 @@ function sideKey(p, a) {
  if (p === "sheetFill") return a && a.review ? "review" : "grid";
  if (p === "claimReview") return isMgr() && !isEhs() ? "claimReview" : "team";
  var m = {
+  eqrep: "eqrep",
+  equips: "equips",
+  eqHist: "equips",
+  files: "files",
   home: "home",
   mine: "mine",
   fill: "mine",
@@ -5786,65 +6081,20 @@ function drawSide() {
   return;
  }
  SIDE_REG = [];
- var m = S.me, p = plat() || {
-  mods: {
-   check: true,
-   edu: true
-  }
- }, ehs = isEhs(), mgr = isMgr(), t = today();
  var h = '<div class="sbrand"><span class="slogo slimg"><img src="icon-192.png" alt=""></span><b>員和環安衛系統</b></div>';
- h += sItem("home", "grid", modOn("check") ? "工作台" : "主選單", modOn("check") ? "go('home',{},true)" : "go('menu',{},true)", modOn("check") && window.todoCount ? todoCount() : 0);
- if (modOn("check") && isEhs()) h += sItem("hub", "chart", "全廠總覽", "go('hub',{},true)");
- if (modOn("check") && isMgr() && !isEhs()) h += sItem("unit", "chart", "本課總覽", "go('unit',{},true)");
- if (modOn("check")) {
-  h += '<div class="ssec">日常檢點</div>';
-  var dd = m.depts.filter((function(d) {
-   return m.assigns.some((function(a) {
-    return a.dept === d.id && a.daily;
-   }));
+ h += sItem("home", "grid", modOn("check") ? "工作台" : "首頁", modOn("check") ? "go('home',{},true)" : "go('menu',{},true)", modOn("check") && window.todoCount ? todoCount() : 0);
+ var G = navGroups();
+ [ [ "chk", "檢點" ], [ "eq", "設備" ], [ "ref", "SDS／訓練" ], [ "more", "更多" ] ].forEach((function(g) {
+  var L = G[g[0]].filter((function(x) {
+   return !x.phone;
   }));
-  if (!ehs && dd.length) h += sItem("grid", "pen", "填寫檢點表", "go('sheetFill',{dept:" + JSON.stringify(dd[0].id) + ",period:" + JSON.stringify(t.slice(0, 7)) + "},true)"); else if (!ehs && !mgr && m.assigns.some((function(a) {
-   return a.pick || a.missingEquip;
-  }))) h += sItem("mine", "pen", "填寫檢點表", "go('mine',{},true)");
-  if (!ehs) {
-   var d1 = m.depts.length === 1 ? m.depts[0].id : "";
-   h += sItem("month", "cal", demoDept(d1) ? "月曆" : "月曆・補填", d1 ? "go('month',{dept:" + JSON.stringify(d1) + ",period:" + JSON.stringify(t.slice(0, 7)) + "},true)" : "go('months',{},true)");
-   if (m.depts.some((function(d) {
-    return !demoDept(d.id) && !d.mgr;
-   })) && window.mineOnlyMe && mineOnlyMe()) h += sItem("flow", "up", "送審進度", "S.mfPer=null;go('flow',{},true)", window.sendCount ? sendCount() : 0);
-  } else h += sItem("flow", "up", "送審進度", "S.flowPer=null;go('flow',{},true)");
-  if (mgr || ehs) h += sItem("review", "review", "審核", "go('packages',{},true)", m.pendingReview || 0);
-  if (mgr || ehs) h += sItem("team", "swap", "設備與分工", "S.team=null;go('team',{},true)");
-  if (mgr && !ehs) h += sItem("vendor", "pdf", "登錄廠商檢查", "S.vd=null;go('vendor',{},true)");
-  if (mgr && !ehs) h += sItem("claimReview", "plus", "表單申請", "S.cr=null;go('claimReview',{},true)", (m.depts || []).reduce((function(n, d) {
-   return n + (d.claimReq || 0);
-  }), 0));
-  if (!ehs && !mgr && (m.claimable || []).length) h += sItem("claim", "plus", "申請表單", "go('claim',{},true)");
-  if (!ehs && dd.length) h += sItem("share", "chat", "請人代填", "go('shareMake',{},true)");
-  if (window.eqRepList && eqRepList().length) h += sItem("eqrep", "gear", "設備保養維修紀錄", "eqRepGo()", 0);
-  h += sItem("track", "warn", "異常追蹤", "S.tk=null;go('track',{},true)", (m.tracksOpen || 0) + (m.tracksConfirm || 0));
-  if (ehs) h += sItem("bc", "bell", "廣播", "S.bc=null;go('bc',{},true)");
-  if (ehs) h += sItem("exportData", "pdf", "匯出與補發", "go('exportData',{},true)");
- }
- var others = MODS.filter((function(x) {
-  return x.key !== "check" && (!x.hide || modOn(x.key));
+  if (!L.length) return;
+  if (g[0] === "more") h += '<div class="sfill"></div>';
+  h += '<div class="ssec">' + g[1] + "</div>" + L.map((function(x) {
+   return sItem(x.k, x.i, x.t, x.lock ? x.js : x.js + ";S.stack=[];drawTop()", x.n, x.lock);
+  })).join("");
  }));
- if (others.length) {
-  h += '<div class="ssec">其他功能</div>';
-  var bd = {
-   cons: p.consTodo || 0,
-   edu: p.eduReady ? "!" : p.eduUnread || 0
-  };
-  others.forEach((function(x) {
-   h += sItem(x.key, x.icon, x.name, modOn(x.key) ? "goMod(" + JSON.stringify(x.key) + ");S.stack=[];drawTop()" : "permAsk(" + JSON.stringify(x.key) + ")", modOn(x.key) ? bd[x.key] : 0, !modOn(x.key));
-  }));
- }
- if (ehs) {
-  h += '<div class="ssec">環安衛</div>';
-  if (window.agentOwner && agentOwner()) h += sItem("agent", "spark", "小恩助理團隊", "S.agt=null;go('agent',{},true)");
-  h += sItem("dev", "sliders", "開發者模式", "S.dp=null;go('devPick',{},true)");
- }
- h += '<div class="sfill"></div><div class="ssec">說明與設定</div>' + sItem("support", "chat", "問題回報", "go('support',{},true)") + sItem("notice", "bell", "通知", "go('notice',{},true)", m.unread || 0) + sItem("guide", "info", "使用教學", "go('guide',{},true)") + sItem("settings", "sliders", "設定", "go('settings',{},true)") + '<button class="sitem smin" onclick="sideToggle()" title="' + (sideMin() ? "展開選單" : "收合選單") + '">' + ic(sideMin() ? "right" : "back", 20, 2.3) + "<span>收合選單</span></button>" + '<div class="sver">' + netTag() + "<span>v" + APP_VERSION + "</span></div>";
+ h += '<button class="sitem smin" onclick="sideToggle()" title="' + (sideMin() ? "展開選單" : "收合選單") + '">' + ic(sideMin() ? "right" : "back", 20, 2.3) + "<span>收合選單</span></button>" + '<div class="sver">' + netTag() + "<span>v" + APP_VERSION + "</span></div>";
  el.innerHTML = h;
  if (sideMin()) [].forEach.call(el.querySelectorAll(".sitem"), (function(b) {
   var sp = b.querySelector("span");
@@ -5879,18 +6129,116 @@ function deskTop() {
 
 var PAL = null;
 
+function askItems() {
+ var G = navGroups(), by = {}, out = [], ehs = isEhs();
+ Object.keys(G).forEach((function(g) {
+  G[g].forEach((function(x) {
+   if (!x.lock) by[x.k] = {
+    x,
+    g
+   };
+  }));
+ }));
+ var nm = function(g) {
+  return g === "home" && isDesk() ? "工作台" : NAV_TABS.filter((function(x) {
+   return x[0] === g;
+  }))[0][2];
+ };
+ var add = function(icon, label, kw, k, js, g) {
+  var n = by[k];
+  if (!n && !js) return;
+  out.push({
+   ask: true,
+   icon,
+   label,
+   kw: kw + " " + (ASK_KW[label] || ""),
+   sub: nm(g || n.g),
+   js: js || n.x.js
+  });
+ };
+ if (window.eqRepList && eqRepList().length) {
+  add("pen", "記設備保養、維修", "保養 維修 維護 保修 修理 更換 零件 潤滑 履歷 設備 機台 回報", "", "eqRepGo('maint')", "eq");
+  add("warn", "設備壞了，要報異常", "異常 壞 故障 漏 異音 報修 通報 回報 機台", "", "eqRepGo('ng')", "eq");
+ }
+ if (!ehs && modOn("check")) add("x", "填到一半的表，要刪除", "刪除 刪掉 草稿 通知 取消 不填 提醒 暫存 填錯 沒送出 一半", "", "draftFind()", "home");
+ if (!ehs && !guideDemo()) add("cal", "忘了填，要補前幾天的", "補填 補登 漏填 忘記 昨天 日期 月曆", "month");
+ if (!ehs) add("clip", "看定期檢查什麼時候到期", "每月 每季 半年 每年 年檢 兩年 期限 到期 定期", by.minePick ? "minePick" : by.mine ? "mine" : "grid");
+ add("review", "審核同仁的紀錄", "審核 核准 退回 簽核", "review");
+ add("chart", "看今天誰還沒做", "誰 沒做 未做 總覽 進度", by.unit ? "unit" : "hub");
+ add("swap", "換設備或表單的負責人", "負責人 分工 指派 移轉 換人 停用 新增設備", "team");
+ add("plus", "核准表單申請、設備移轉", "申請 移轉 核准 轉課", "claimReview");
+ add("pdf", "廠商檢查報告要登錄", "廠商 委外 報告 保養廠商", "vendor");
+ add("up", ehs ? "看各課送審到哪" : "月底送審，看送到哪", "送審 送出 進度 月底 檢查並送出 退回", "flow");
+ add("chat", "請假，找人代填", "請假 休假 代理 分享 代填 不在", "share");
+ add("warn", "看異常改善了沒", "異常 追蹤 結案 改善 缺失", "track");
+ add("pdf", "找以前的紀錄、下載 PDF", "pdf 下載 歷史 紀錄 匯出 列印 查詢 檔案", "files");
+ add("flask", "查化學品 SDS", "sds 化學品 安全資料表 cas 危害 標示", "chem");
+ add("book", "上教育訓練、看教材", "上課 測驗 教材 課程 簽到 宣導 訓練", "edu");
+ add("helmet", "廠商要進廠施工", "施工 承攬商 廠商 申請 動火 進廠 工程", "cons");
+ add("wind", "抄電表、水表", "抄表 空污 水污 讀數 廢水", "env");
+ add("plus", "想多負責一張表或一台設備", "申請 領取 負責 表單", "claim");
+ if (!ehs && modOn("check")) add("clock", "改每天提醒我的時間", "提醒 時間 幾點 鬧鐘 通知", "", "go('remind')", "more");
+ add("bell", "年檢提前幾天通知、不想收 Email", "通知 提前 年檢 email 信 郵件 天數", "", "go('mailPref')", "more");
+ add("sliders", "改簽名、換語言、換人登入", "簽名 語言 泰文 英文 中文 登出 換人 密碼 手機", "settings");
+ add("chat", "問環安衛問題", "問題 回報 錯誤 壞掉 聯絡", "support");
+ add("info", "看使用教學", "教學 說明 怎麼用 手冊", "guide");
+ return out;
+}
+
+var ASK_KW = {
+ "記設備保養、維修": "บำรุงรักษา ซ่อม ซ่อมแซม เปลี่ยนอะไหล่ เครื่องจักร maintenance repair service fix part machine",
+ "設備壞了，要報異常": "เสีย ผิดปกติ ชำรุด รั่ว เสียงดัง แจ้งซ่อม broken problem fault leak noise report",
+ "填到一半的表，要刪除": "ลบ ยกเลิก ค้าง แบบร่าง แจ้งเตือน delete remove cancel draft unfinished notification",
+ "忘了填，要補前幾天的": "ย้อนหลัง ลืมกรอก เมื่อวาน missed yesterday late calendar",
+ 看定期檢查什麼時候到期: "ครบกำหนด ประจำปี รายเดือน due yearly monthly",
+ "請假，找人代填": "ลา หยุด ให้เพื่อนกรอก leave holiday share coworker",
+ "月底送審，看送到哪": "ส่งตรวจ สิ้นเดือน submit progress month",
+ "查化學品 SDS": "สารเคมี ความปลอดภัย chemical safety data",
+ "上教育訓練、看教材": "อบรม เรียน บทเรียน class training quiz lesson",
+ "改簽名、換語言、換人登入": "ลายเซ็น ภาษา ออกจากระบบ signature language thai english logout sign out",
+ 問環安衛問題: "ถาม ปัญหา ช่วย help question support",
+ "找以前的紀錄、下載 PDF": "ดาวน์โหลด บันทึกเก่า download history record"
+};
+
 function palItems() {
- var out = SIDE_REG.map((function(x) {
+ var out = askItems(), m = S.me, t = today(), G = navGroups();
+ if (deskOn()) out = out.concat(SIDE_REG.map((function(x) {
   return {
    icon: x.icon,
    label: x.label,
    sub: "功能",
    js: x.js
   };
- })), m = S.me, t = today();
+ }))); else NAV_TABS.forEach((function(n) {
+  (G[n[0]] || []).forEach((function(x) {
+   if (!x.lock && !x.desk) out.push({
+    icon: x.i,
+    label: x.t,
+    sub: n[2],
+    js: x.js,
+    kw: x.s
+   });
+  }));
+ }));
  if (m && !isEhs()) (m.assigns || []).forEach((function(a) {
   var f = window.F && F(a.form);
   if (!f || !(a.daily || a.pick)) return;
+  if (window.eqRepKey && eqRepKey(a)) {
+   out.push({
+    icon: "pen",
+    label: eqRepNm(a) + "・記保養／維修",
+    kw: "保養 維修 維護 修理 更換",
+    sub: "設備",
+    js: "eqRepGo('maint'," + jsq(a.key) + ")"
+   }, {
+    icon: "warn",
+    label: eqRepNm(a) + "・報異常",
+    kw: "異常 故障 壞",
+    sub: "設備",
+    js: "eqRepGo('ng'," + jsq(a.key) + ")"
+   });
+   return;
+  }
   out.push({
    icon: a.daily ? "pen" : "clip",
    label: a.daily ? f.name + (a.object ? " " + a.object : "") : window.pickName ? pickName(a) : f.name,
@@ -5910,19 +6258,20 @@ function palItems() {
 }
 
 function palOpen() {
- if (!deskOn() || PAL) return;
+ if (!S.me || S.me.loading || PAL || !(deskOn() || tabsCan())) return;
  PAL = {
   all: palItems(),
   sel: 0,
-  hits: []
+  hits: [],
+  phone: !deskOn()
  };
  var el = document.createElement("div");
  el.id = "pal";
- el.className = "pal";
- el.innerHTML = '<div class="palbg" onclick="palClose()"></div><div class="palbox" role="dialog" aria-label="快速搜尋"><div class="palin">' + ic("search", 20, 2.4) + '<input id="palq" placeholder="輸入功能或表單名稱，例：堆高機、月曆、審核" autocomplete="off" oninput="PAL.sel=0;palDraw()"></div><div class="pall" id="pall"></div>' + '<div class="palft"><span><kbd data-raw>↑↓</kbd> 選擇</span><span><kbd data-raw>Enter</kbd> 開啟</span><span><kbd data-raw>Esc</kbd> 關閉</span></div></div>';
+ el.className = "pal" + (PAL.phone ? " palm" : "");
+ el.innerHTML = '<div class="palbg" onclick="palClose()"></div><div class="palbox" role="dialog" aria-label="快速搜尋"><div class="palin">' + ic("search", 20, 2.4) + '<input id="palq" placeholder="' + (PAL.phone ? findHint() : "輸入功能或表單名稱，例：堆高機、月曆、審核") + '" autocomplete="off" enterkeyhint="search" oninput="PAL.sel=0;palDraw()">' + (PAL.phone ? '<button class="palx" onclick="palClose()">取消</button>' : "") + '</div><div class="pall" id="pall"></div>' + (PAL.phone ? "" : '<div class="palft"><span><kbd data-raw>↑↓</kbd> 選擇</span><span><kbd data-raw>Enter</kbd> 開啟</span><span><kbd data-raw>Esc</kbd> 關閉</span></div>') + "</div>";
  document.body.appendChild(el);
  palDraw();
- $("palq").focus();
+ if (!PAL.phone) $("palq").focus();
 }
 
 function palClose() {
@@ -5931,14 +6280,67 @@ function palClose() {
  PAL = null;
 }
 
+function palTxt(x) {
+ return x.tx || (x.tx = (x.label + " " + x.sub + " " + (x.kw || "") + " " + (window.I18N ? I18N.tr(x.label) : "")).toLowerCase());
+}
+
 function palHits() {
  var q = (($("palq") || {}).value || "").trim().toLowerCase(), words = q.split(/\s+/).filter(String);
- return PAL.all.filter((function(x) {
-  var s = (x.label + " " + x.sub + " " + (window.I18N ? I18N.tr(x.label) : "")).toLowerCase();
+ PAL.near = false;
+ if (!words.length) return PAL.all.filter((function(x) {
+  return x.ask;
+ }));
+ var seen = {}, uniq = function(x) {
+  if (seen[x.js]) return false;
+  return seen[x.js] = true;
+ };
+ var hit = PAL.all.filter((function(x) {
+  var s = palTxt(x);
   return words.every((function(w) {
    return s.indexOf(w) >= 0;
   }));
- })).slice(0, 12);
+ })).filter(uniq).slice(0, 14);
+ if (hit.length) return hit;
+ PAL.near = true;
+ return palNear(q).filter(uniq).slice(0, 5);
+}
+
+var PAL_STOP = /^(怎麼|麼寫|麼做|麼用|如何|何寫|該如|該怎|要怎|要去|去哪|哪裡|在哪|可以|以在|我要|我想|想要|什麼|沒有|的時|時候|the|how|to|do|is|my|where|can|what|for|and)$/;
+
+function palNear(q) {
+ var gr = {};
+ (q.match(/[a-z0-9][a-z0-9\-]*|[\u3400-\u9fff]+|[\u0e00-\u0e7f]+/g) || []).forEach((function(w) {
+  var n = /[\u3400-\u9fff]/.test(w) ? 2 : /[\u0e00-\u0e7f]/.test(w) ? 4 : 0;
+  if (!n || w.length <= n) {
+   if (w.length > 1 && !PAL_STOP.test(w)) gr[w] = n ? 1 : 3;
+   return;
+  }
+  for (var i = 0; i + n <= w.length; i++) {
+   var k = w.slice(i, i + n);
+   if (!PAL_STOP.test(k)) gr[k] = 1;
+  }
+ }));
+ var ks = Object.keys(gr), top = 0;
+ var L = PAL.all.map((function(x, i) {
+  var s = palTxt(x), p = 0;
+  ks.forEach((function(k) {
+   if (s.indexOf(k) >= 0) p += gr[k];
+  }));
+  if (p && x.ask) p += .5;
+  top = Math.max(top, p);
+  return {
+   x,
+   p,
+   i
+  };
+ }));
+ return L.filter((function(o) {
+  return o.p >= 1 && o.p >= top * .6;
+ })).sort((function(a, b) {
+  return b.p - a.p || a.i - b.i;
+ })).map((function(o) {
+  return o.x;
+ }));
 }
 
 function palDraw() {
@@ -5946,9 +6348,17 @@ function palDraw() {
  var hits = palHits();
  PAL.sel = Math.min(PAL.sel, Math.max(0, hits.length - 1));
  PAL.hits = hits;
- $("pall").innerHTML = hits.length ? hits.map((function(x, i) {
+ var q0 = !(($("palq") || {}).value || "").trim();
+ var xe = window.xeOk && xeOk() ? '<button class="btn ghost" onclick="palXe()">問小恩</button>' : "";
+ $("pall").innerHTML = hits.length ? (q0 ? '<div class="palh">大家常找的</div>' : PAL.near ? '<div class="palh">您是不是要找</div>' : "") + hits.map((function(x, i) {
   return '<button class="palit' + (i === PAL.sel ? " on" : "") + '" onmousemove="if(PAL.sel!==' + i + "){PAL.sel=" + i + ';palMark()}" onclick="palGo(' + i + ')">' + ic(x.icon, 18, 2.3) + '<span class="pn">' + esc(x.label) + "</span><small>" + esc(x.sub) + "</small></button>";
- })).join("") : '<div class="palno">找不到符合的功能或表單</div>';
+ })).join("") + (PAL.near ? '<div class="palh">都不是的話</div>' + xe : "") : '<div class="palno">找不到符合的功能或表單</div>' + xe;
+}
+
+function palXe() {
+ var q = (($("palq") || {}).value || "").trim();
+ palClose();
+ xeOpen(q);
 }
 
 function palMark() {
@@ -6400,7 +6810,7 @@ PLAT_PAGES.eduHours = function() {
   }));
   return;
  }
- var ys = e.years, h = '<div class="lead">在職教育訓練每 3 年至少 3 小時。這裡只算近三年（' + ys[0] + "～" + ys[2] + "），每年自動往前滾。App 上完成的課自動累計；以前的實體課、外訓由環安衛補登。</div>";
+ var ys = e.years, h = '<div class="lead">在職教育訓練每 3 年至少 3 小時。這裡只算近三年（' + ys[0] + "～" + ys[2] + "），每年自動往前滾。App 上完成的課自動累計；以前的實體課、外訓由環安衛登記。</div>";
  var me = e.people.filter((function(p) {
   return p.name === e.me;
  }))[0], others = e.people.filter((function(p) {
@@ -6412,7 +6822,7 @@ PLAT_PAGES.eduHours = function() {
   })).join("・")) + "</span></span>" + pill(p.ok ? "ok" : "ng", p.ok ? "check" : "", p.total + " 小時");
   if (!open) return '<button class="li" onclick="S.eh.open[' + jsq(p.name) + ']=1;render()" aria-expanded="false">' + head + '<span class="ehdn">' + ic("chev", 18, 2.6) + "</span></button>";
   var fold = p.name === e.me ? '<div class="mr">' + head + "</div>" : '<button class="li ehfold" onclick="delete S.eh.open[' + jsq(p.name) + '];render()" aria-expanded="true">' + head + '<span class="ehup">收起' + ic("chev", 16, 2.6) + "</span></button>";
-  return '<div class="card">' + fold + '<table class="tbl"><tr><th>年度</th><th>App</th><th>補登</th><th>合計</th></tr>' + p.years.map((function(y) {
+  return '<div class="card">' + fold + '<table class="tbl"><tr><th>年度</th><th>App</th><th>App 以外</th><th>合計</th></tr>' + p.years.map((function(y) {
    return "<tr><td>" + y.y + "</td><td>" + y.app + "</td><td>" + y.manual + "</td><td><b>" + y.total + "</b></td></tr>";
   })).join("") + "</table>" + (p.items.length ? '<div class="list">' + p.items.map((function(it) {
    return '<div class="li"><span class="mn"><span class="nm">' + esc(it.course) + '</span><span class="mt">' + esc(it.date.replace(/-/g, "/") + "・" + it.how) + "</span></span><b>" + it.hours + " 小時</b></div>";
@@ -6439,7 +6849,7 @@ PLAT_PAGES.eduHours = function() {
    return card(p, !!e.open[p.name]);
   })).join("") + "</div>";
  }
- if (e.scope === "all") h += '<div class="muted sm2">補登：後台試算表「教育訓練時數」頁，一人一列、每年一欄，填 App 以外上過的時數（App 上完成的不要再填，會重複）。</div>';
+ if (e.scope === "all") h += '<div class="muted sm2">App 以外的時數：後台試算表「教育訓練時數」頁，一人一列、每年一欄（App 上完成的不要再填，會重複）。</div>';
  $("app").innerHTML = h;
 };
 

@@ -161,7 +161,7 @@ var I18N = function() {
  }
  function picker() {
   return '<div class="langpick" data-raw>' + LANGS.map((function(l) {
-   return '<button type="button" class="btn sm ' + (l[0] === lang ? "" : "ghost") + '" onclick="I18N.set(\'' + l[0] + "')\">" + l[1] + "</button>";
+   return '<button type="button" class="btn sm ' + (l[0] === lang ? "sel" : "ghost") + '" aria-pressed="' + (l[0] === lang) + '" onclick="I18N.set(\'' + l[0] + "')\">" + l[1] + "</button>";
   })).join("") + "</div>";
  }
  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();

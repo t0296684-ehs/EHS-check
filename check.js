@@ -361,7 +361,7 @@ function perDoneAsk(key) {
  }))[0];
  if (!a) return;
  var d = a.due || {}, mine = S.me && d.lastBy === S.me.person.name, who = mine ? "您" : d.lastBy || "同事";
- dlg("<b>" + (a.freq === "每月" ? "這個月" : "這一期") + "已經做過了，不用再填</b><p>" + esc("「" + pickName(a) + (a.kind ? "（" + a.kind + "）" : "") + "」已經由 " + who + " 在 " + mdTxt(d.last) + " 檢查送出。") + "</p>" + (d.due ? "<p>" + esc("下次要在 " + (d.open ? d.due : mdTxt(d.due)) + " 前完成。") + (d.open ? "<br>" + esc(d.open + " 起可以填。") : "") + "</p>" : "") + (d.open ? "<p>" + esc("平常的保養或異常，請用「設備回報」記錄。") + "</p>" : "") + (mine ? '<p class="muted">' + esc("要改內容：按「改 " + mdTxt(d.last) + " 那筆」，日期選 " + mdTxt(d.last) + "。") + "</p>" : ""), mine ? [ [ "改 " + mdTxt(d.last) + " 那筆", function() {
+ dlg("<b>" + (a.freq === "每月" ? "這個月" : "這一期") + "已經做過了，不用再填</b><p>" + esc("「" + pickName(a) + (a.kind ? "（" + a.kind + "）" : "") + "」已經由 " + who + " 在 " + mdTxt(d.last) + " 檢查送出。") + "</p>" + (d.due ? "<p>" + esc("下次要在 " + (d.open ? d.due : mdTxt(d.due)) + " 前完成。") + (d.open ? "<br>" + esc(d.open + " 起可以填。") : "") + "</p>" : "") + (d.open ? "<p>" + esc("平常的保養、修理或異常，到「設備」按「記保養／維修」或「報異常」。") + "</p>" : "") + (mine ? '<p class="muted">' + esc("要改內容：按「改 " + mdTxt(d.last) + " 那筆」，日期選 " + mdTxt(d.last) + "。") + "</p>" : ""), mine ? [ [ "改 " + mdTxt(d.last) + " 那筆", function() {
   openFill(key, d.last);
  }, "ghost" ] ] : []);
 }
@@ -1134,6 +1134,10 @@ function gHide() {
  return guideDemo() ? S.guide.demoHide || {} : {};
 }
 
+function gTx(no, k, s) {
+ return (gHide().alt || {})[no + ":" + k] || s;
+}
+
 function gSecsOf(c) {
  var hs = gHide().secs || [];
  return c.sections.filter((function(x) {
@@ -1206,12 +1210,10 @@ function guideSec(id) {
   return '<figure><img src="' + esc(s[0]) + ".webp?v=" + APP_VERSION + '" onerror="this.onerror=null;this.src=\'guide/w/' + esc(s[0]) + ".webp?v=" + APP_VERSION + '\'" alt="' + esc(s[1]) + '" loading="lazy"><figcaption>' + esc(s[1]) + "</figcaption></figure>";
  })).join("") + "</div>" + (x.shots.length > 1 ? '<div class="hint gsw">← 左右滑動看 ' + x.shots.length + " 張畫面 →</div>" : "");
  var hideSt = (gHide().steps || {})[x.no] || [];
- h += '<ol class="gst">' + x.steps.filter((function(s, k) {
-  return hideSt.indexOf(k) < 0;
- })).map((function(s) {
-  return "<li>" + s + "</li>";
+ h += '<ol class="gst">' + x.steps.map((function(s, k) {
+  return hideSt.indexOf(k) < 0 ? "<li>" + gTx(x.no, k, s) + "</li>" : "";
  })).join("") + "</ol>";
- if (x.tip) h += '<div class="box ' + (x.warn ? "warn" : "info") + '"><div class="r">' + ic(x.warn ? "warn" : "info", 22) + '<div class="bt"><div class="m">' + esc(x.tip) + "</div></div></div></div>";
+ if (x.tip) h += '<div class="box ' + (x.warn ? "warn" : "info") + '"><div class="r">' + ic(x.warn ? "warn" : "info", 22) + '<div class="bt"><div class="m">' + esc(gTx(x.no, "tip", x.tip)) + "</div></div></div></div>";
  $("app").innerHTML = h;
  var prev = all[i - 1], next = all[i + 1];
  bar('<div class="btns r12">' + (prev ? '<button class="btn ghost" onclick="gTo(' + jsq(prev.x.no) + ')">上一節</button>' : '<button class="btn ghost" onclick="back()">目錄</button>') + (next ? '<button class="btn" onclick="gTo(' + jsq(next.x.no) + ')">下一節：' + esc(next.x.title.replace(/（.*$/, "")) + "</button>" : '<button class="btn" onclick="gTo(\'faq\')">常見問題</button>') + "</div>");
@@ -2220,13 +2222,14 @@ function teamPersonSave(when) {
 }
 
 PAGES.mine = function() {
- setTitle("填寫檢點表");
- var m = S.me, multi = m.depts.length > 1, h = eqRepCard();
+ var part = isDesk() ? "" : S.arg.part || "";
+ setTitle(part === "daily" ? "今天的檢點" : part === "pick" ? "定期檢查" : "填寫檢點表");
+ var m = S.me, multi = m.depts.length > 1, h = isDesk() ? eqRepCard() : "";
  m.depts.forEach((function(d) {
-  var daily = m.assigns.filter((function(a) {
+  var daily = part === "pick" ? [] : m.assigns.filter((function(a) {
    return a.dept === d.id && a.daily && F(a.form);
   }));
-  var picks = m.assigns.filter((function(a) {
+  var picks = part === "daily" ? [] : m.assigns.filter((function(a) {
    return a.dept === d.id && (a.pick || a.missingEquip) && !a.aux && !eqRepKey(a);
   }));
   if (!daily.length && !picks.length) return;
@@ -2244,9 +2247,9 @@ PAGES.mine = function() {
    })).join("") + "</div>";
   }
  }));
- if (!h) h = '<div class="empty">目前沒有指派給您的表</div>'; else h = '<div class="box info"><div class="r">' + ic("info", 22) + '<div class="bt"><div class="m">每年、每兩年的檢查從上次檢查日起算，期限前做完就好；期限前 90 天起才能填下一次。快到期時首頁會提醒，提前幾天可以在「設定→通知設定」選。</div></div></div></div>' + h;
+ if (!h) h = '<div class="empty">目前沒有指派給您的表</div>'; else if (part !== "daily") h = '<div class="box info"><div class="r">' + ic("info", 22) + '<div class="bt"><div class="m">每年、每兩年的檢查從上次檢查日起算，期限前做完就好；期限前 90 天起才能填下一次。快到期時首頁會提醒，提前幾天可以在「設定→通知設定」選。</div></div></div></div>' + h;
  if (m.claimable && m.claimable.length && !isMgr()) h += '<button class="btn ghost" onclick="go(\'claim\')">' + ic("plus", 20, 2.6) + "申請負責本課其他表或設備</button>";
- h = sendBar() + h;
+ h = sendBar(part === "pick") + h;
  $("app").innerHTML = h;
 };
 
@@ -2601,7 +2604,7 @@ function draftSave() {
 function draftAsk(k) {
  var all = lsGet(LS.DRAFT, {}), d = all[k], a = d && A(d.key);
  if (!d) return render();
- dlg("<b>" + esc("這張填到一半的要怎麼處理？") + "</b><p>" + esc((a ? pickName(a) : "") + " " + md(d.date)) + '</p><p class="muted">' + esc("刪除後，之後要填再從「填寫檢點表」打開就好。") + "</p>", [ [ "刪除填寫的內容", function() {
+ dlg("<b>" + esc("這張填到一半的要怎麼處理？") + "</b><p>" + esc((a ? pickName(a) : "") + " " + md(d.date)) + '</p><p class="muted">' + esc("刪除後，之後要填再到「檢點」打開就好。") + "</p>", [ [ "刪除填寫的內容", function() {
   var x = lsGet(LS.DRAFT, {});
   delete x[k];
   lsSet(LS.DRAFT, x);
@@ -2616,6 +2619,32 @@ function draftAsk(k) {
   toast("已關掉這張的提醒", "ok", 2e3);
   render();
  }, "ghost" ] ]);
+}
+
+function draftFind() {
+ var all = lsGet(LS.DRAFT, {}), ks = Object.keys(all).filter((function(k) {
+  var d = all[k];
+  return d && A(d.key) && (d.noWork || Object.keys(d.r || {}).length);
+ }));
+ if (!ks.length) return toast("目前沒有填到一半的表", "", 3e3);
+ if (ks.length === 1) return draftAsk(ks[0]);
+ dlg("<b>" + esc("要刪除哪一張？") + "</b>", ks.slice(0, 8).map((function(k) {
+  return [ pickName(A(all[k].key)) + " " + md(all[k].date), function() {
+   draftAsk(k);
+  }, "ghost" ];
+ })));
+}
+
+function fillDrop() {
+ var fm = S.fill;
+ if (!fm || S.cur !== "fill") return render();
+ dlg("<b>" + esc("不填了，要刪除這張？") + "</b><p>" + esc("只刪除這次填到一半的內容，已經送出的紀錄不受影響。") + "</p>", [ [ "刪除填寫的內容", function() {
+  draftDrop(fm);
+  S.fill = null;
+  S.stack = [];
+  toast("已刪除", "ok", 2e3);
+  go(landing(), {}, true);
+ }, "red" ] ]);
 }
 
 function draftDrop(f) {
@@ -2697,7 +2726,7 @@ PAGES.fill = function() {
   S.topExtra = '<div class="prog"><div class="prog-in"><div class="pt"><span>已勾 <b>' + st.cnt + "</b> / " + st.total + " 項</span>" + (st.todo.length ? '<span class="pr">還有 ' + st.todo.length + " 項</span>" : '<span class="pr okt">全部勾完了</span>') + "</div>" + '<div class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="' + st.total + '" aria-valuenow="' + st.cnt + '"><i class="' + (st.todo.length ? "" : "full") + '" style="width:' + pct + '%"></i></div>' + '<div class="seg" role="tablist"><button role="tab" aria-selected="' + (ff === "all") + '" class="' + (ff === "all" ? "on" : "") + '" onclick="fillFilter(\'all\')">全部 ' + st.total + "</button>" + '<button role="tab" aria-selected="' + (ff === "todo") + '" class="' + (ff === "todo" ? "on" : "") + '" onclick="fillFilter(\'todo\')">未勾 ' + st.todo.length + "</button>" + '<button role="tab" aria-selected="' + (ff === "bad") + '" class="ngc' + (ff === "bad" ? " on" : "") + '" onclick="fillFilter(\'bad\')">異常 ' + st.bad.length + "</button></div></div></div>";
  }
  var metaTxt = [ deptOf(a.dept), a.object, a.kind ].filter(String).join("｜");
- var h = bfBanner() + '<div class="meta">' + esc(metaTxt) + "</div>" + (S.share || demoDept(a.dept) || bfCur() ? '<div class="dwrap"><div class="lbl">檢查日期 ' + (fm.date === t ? pill("ok", "", md(fm.date) + "（" + wk(fm.date) + "）今天") : pill("warn", "", "補填 " + md(fm.date) + "（" + wk(fm.date) + "），不是今天")) + "</div></div>" : '<div class="dwrap"><div class="lbl"><label for="dt">檢查日期</label>' + (fm.date === t ? pill("ok", "", "今天") : pill("warn", "", "補登")) + "</div>" + '<input type="date" class="field" id="dt" value="' + esc(fm.date) + '" max="' + t + '" min="' + minD + '" onchange="fillDate(this.value)">' + '<div class="hint">補填其他天：回首頁按「月曆・補填」，再點日期（最早可補到 ' + md(minD) + "）</div></div>" + (fm.date !== t ? '<div class="box warn"><div class="r">' + ic("warn", 22) + '<div class="bt"><b>補填 ' + md(fm.date) + "（" + wk(fm.date) + "）的紀錄，不是今天</b>" + '<div class="m">請確認這天確實有做檢查。建議當天檢查、當天填寫，檢查表才有實際作用；補填會記下填寫時間，單位負責人與環安衛看得到。</div></div></div></div>' : ""));
+ var h = bfBanner() + '<div class="meta">' + esc(metaTxt) + "</div>" + (S.share || demoDept(a.dept) || bfCur() ? '<div class="dwrap"><div class="lbl">檢查日期 ' + (fm.date === t ? pill("ok", "", md(fm.date) + "（" + wk(fm.date) + "）今天") : pill("warn", "", "補填 " + md(fm.date) + "（" + wk(fm.date) + "），不是今天")) + "</div></div>" : '<div class="dwrap"><div class="lbl"><label for="dt">檢查日期</label>' + (fm.date === t ? pill("ok", "", "今天") : pill("warn", "", "補登")) + "</div>" + '<input type="date" class="field" id="dt" value="' + esc(fm.date) + '" max="' + t + '" min="' + minD + '" onchange="fillDate(this.value)">' + '<div class="hint">補填其他天：到「檢點」按「月曆・補填」，再點日期（最早可補到 ' + md(minD) + "）</div></div>" + (fm.date !== t ? '<div class="box warn"><div class="r">' + ic("warn", 22) + '<div class="bt"><b>補填 ' + md(fm.date) + "（" + wk(fm.date) + "）的紀錄，不是今天</b>" + '<div class="m">請確認這天確實有做檢查。建議當天檢查、當天填寫，檢查表才有實際作用；補填會記下填寫時間，單位負責人與環安衛看得到。</div></div></div></div>' : ""));
  if (fm.locked) {
   h += '<div class="box warn lkbox"><div class="r">' + ic("info", 22) + '<div class="bt"><b>' + esc(Number(fm.date.slice(5, 7)) + " 月已經送審，不能再補填或修改") + '</b><div class="m">' + esc(fm.locked.msg) + "</div></div></div></div>";
   $("app").innerHTML = h;
@@ -2758,6 +2787,7 @@ PAGES.fill = function() {
  }
  var sig = S.share ? '<div class="box info"><div class="r">' + ic("pen", 22) + '<div class="bt"><b>' + (S.share.member ? "勾完按送出，下一步確認後用您的電子簽名送出" : "勾完按送出，下一步請寫姓名並簽名") + '</b><div class="m">' + (S.share.member ? "紀錄上會寫您的名字，代 " + esc(S.share.d ? S.share.d.creator : "") + " 檢點。" : "代填的檢點要本人當場簽名才算數。") + "</div></div></div></div>" : '<div class="sigcard"><img src="' + esc(S.me.signature.image) + '" alt="您的簽名"><div class="stx"><b>送出時自動帶入您的簽名</b>不用再簽</div></div>';
  if (side && isDesk()) h = '<div class="fdesk"><div class="fmain">' + h + '</div><div class="fside">' + side + sig + "</div></div>"; else h += side + sig;
+ if (!S.share && !bfCur() && (st.cnt || fm.noWork)) h += '<button class="filldrop" onclick="fillDrop()">不填了，刪除這張</button>';
  $("app").innerHTML = (S.share ? "" : sendBar(true)) + h;
  fillBar();
 };
@@ -3508,7 +3538,7 @@ function calHtml(f, x, period, late) {
   if (S.md === d) cls += " sel";
   h += '<button class="' + cls + '" aria-label="' + mo + "/" + d + " " + lab + '"' + (future ? " disabled" : / lkd/.test(cls) ? ' onclick="mLockTap()"' : ' onclick="mDay(' + d + ')"') + ">" + d + mark + "</button>";
  }
- h += '</div><div class="legend"><span><i style="background:var(--okbg)"></i>✓ 正常</span><span><i style="background:var(--ng)"></i>✕ 有異常</span><span><i style="background:#E2E6EB"></i>無作業</span>' + (anyMiss ? '<span><i style="border:2px dashed #B5BEC9"></i>平日沒紀錄</span>' : "") + (anyLate ? '<span><i style="box-shadow:inset 0 0 0 2px var(--orange)"></i>補登</span>' : "") + (anyUc ? '<span><i style="border:2px dashed #1A5FB4"></i>試算表填的待確認</span>' : "") + "</div>";
+ h += '</div><div class="legend"><span><i style="background:var(--okbg)"></i>✓ 正常</span><span><i style="background:var(--ng)"></i>✕ 有異常</span><span><i style="background:#E2E6EB"></i>無作業</span>' + (anyMiss ? '<span><i style="border:2px dashed #B5BEC9"></i>平日沒紀錄</span>' : "") + (anyLate ? '<span><i style="box-shadow:inset 0 0 0 2px var(--amber)"></i>補登</span>' : "") + (anyUc ? '<span><i style="border:2px dashed #1A5FB4"></i>試算表填的待確認</span>' : "") + "</div>";
  return h;
 }
 
@@ -4538,20 +4568,10 @@ function archPaint(mid) {
 }
 
 function openPdf(id) {
- var w = window.open("", "_blank");
- toast("PDF 下載中…");
- api("getPdf", {
-  monthId: id
- }).then((function(r) {
-  var bin = atob(r.base64), u = new Uint8Array(bin.length);
-  for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-  var url = URL.createObjectURL(new Blob([ u ], {
-   type: "application/pdf"
-  }));
-  if (w) w.location = url; else location.href = url;
- })).catch((function(e) {
-  if (w) w.close();
-  toast(esc(e.message), "err", 4e3);
+ pdfShow((function() {
+  return api("getPdf", {
+   monthId: id
+  });
  }));
 }
 
@@ -8993,7 +9013,7 @@ PAGES.equips = function() {
    return f.freq;
   })).filter((function(v, k, a) {
    return a.indexOf(v) === k;
-  })).join("・") + " 檢點" : "不需檢點・有保養或異常再記") + (mg ? "｜負責：" + (x.who.join("、") || "沒有人") : "") + "</span>" + (last ? '<span class="mt">上次紀錄 ' + esc(md(last.date)) + "</span>" : "") + "</span>" + (x.open.length ? pill("ng", "warn", x.open.length + " 件異常") : "") + ic("chev", 18, 2.6) + "</button>" + (ek ? '<div class="eqb"><button class="btn sm" onclick="eqRepGo(\'maint\',' + jsq(ek) + ')">記保養／維修</button><button class="btn sm ghost" onclick="eqRepGo(\'ng\',' + jsq(ek) + ')">報異常</button></div>' : "") + "</div>";
+  })).join("・") + " 檢點" : "不需檢點・有保養或異常再記") + (mg ? "｜負責：" + (x.who.join("、") || "沒有人") : "") + "</span>" + (last ? '<span class="mt">上次紀錄 ' + esc(md(last.date)) + "</span>" : "") + "</span>" + (x.open.length ? pill("ng", "warn", x.open.length + " 件異常") : "") + ic("chev", 18, 2.6) + "</button>" + (ek ? '<div class="eqb"><button class="btn sm navy" onclick="eqRepGo(\'maint\',' + jsq(ek) + ')">記保養／維修</button><button class="btn sm ghost" onclick="eqRepGo(\'ng\',' + jsq(ek) + ')">報異常</button></div>' : "") + "</div>";
  })).join("") + "</div>" : '<div class="empty">' + (q ? "找不到「" + esc(S.eqQ) + "」" : mg ? "本課沒有設備" : "目前沒有指派給您的設備") + "</div>";
  $("app").innerHTML = h;
 };
@@ -9058,10 +9078,14 @@ function eqRepGo(type, key) {
  go("eqrep", {});
 }
 
+function eqRepBtns() {
+ return '<div class="eqtop"><button class="btn" onclick="eqRepGo(\'maint\')">' + ic("pen", 22, 2.6) + '記保養／維修</button><button class="btn erng" onclick="eqRepGo(\'ng\')">' + ic("warn", 22, 2.6) + "報異常</button></div>";
+}
+
 function eqRepCard() {
  var n = eqRepList().length;
  if (!n) return "";
- return '<div class="erc"><div class="erh">' + ic("gear", 26, 2.2) + "<div><b>設備保養維修紀錄</b><small>" + esc("您負責 " + n + " 台設備，保養、維修或有異常都在這裡記") + "</small></div></div>" + '<div class="erb"><button class="btn" onclick="eqRepGo(\'maint\')">' + ic("pen", 20, 2.6) + '記保養／維修</button><button class="btn erng" onclick="eqRepGo(\'ng\')">' + ic("warn", 20, 2.6) + "報異常</button></div></div>";
+ return '<div class="erc"><div class="erh">' + ic("gear", 26, 2.2) + "<div><b>設備保養維修紀錄</b><small>" + esc("您負責 " + n + " 台設備，保養、維修或有異常都在這裡記") + "</small></div></div>" + '<div class="erb"><button class="btn navy" onclick="eqRepGo(\'maint\')">' + ic("pen", 20, 2.6) + '記保養／維修</button><button class="btn erng" onclick="eqRepGo(\'ng\')">' + ic("warn", 20, 2.6) + "報異常</button></div></div>";
 }
 
 PAGES.eqrep = function() {

@@ -24,7 +24,7 @@ function supTrail() {
 
 function supFrom() {
  var t = supTrail(), x = t.length ? t[t.length - 1].replace(/ \d\d:\d\d$/, "") : "";
- return x === "主選單" ? "" : x;
+ return x === "主選單" || x === "首頁" ? "" : x;
 }
 
 PLAT_PAGES.support = function() {
@@ -42,7 +42,7 @@ PLAT_PAGES.support = function() {
  }
  guideLoad();
  var h = "";
- if (isEhs() && !S.dev) h += '<div class="mcards"><button class="mcard" style="--c:#B45309" onclick="S.supA=null;go(\'supAdmin\')"><span class="mi">' + ic("review", 30, 2.1) + "</span>" + '<span class="mx"><b>環安衛：全部問題回報</b><small>' + (S.sup.open ? "等待處理 " + S.sup.open + " 則" : "沒有等待處理的") + "・大家問小恩的紀錄</small></span>" + ic("chev", 20, 2.6) + "</button></div>";
+ if (isEhs() && !S.dev) h += '<div class="mcards"><button class="mcard" style="--c:#2457A6" onclick="S.supA=null;go(\'supAdmin\')"><span class="mi">' + ic("review", 30, 2.1) + "</span>" + '<span class="mx"><b>環安衛：全部問題回報</b><small>' + (S.sup.open ? "等待處理 " + S.sup.open + " 則" : "沒有等待處理的") + "・大家問小恩的紀錄</small></span>" + ic("chev", 20, 2.6) + "</button></div>";
  h += '<button class="xeask" onclick="xeOpen()">' + xeAv() + "<span><b>先問小恩</b><small>App 怎麼用、環安衛法規，常見問題點一下就有答案</small></span>" + ic("chev", 20, 2.6) + "</button>";
  h += '<div class="box info"><div class="r">' + ic("info", 22) + '<div class="bt"><div class="m">畫面跑出錯誤、資料不對，或小恩答不了的，按下方「我要問問題」直接問環安衛。<b>附上畫面截圖</b>處理得最快。</div></div></div></div>';
  var L = S.sup.list || [];
@@ -488,7 +488,7 @@ PLAT_PAGES.supAdminItem = function() {
   text: ""
  };
  var st = SUP_ST[x.status] || SUP_ST["新回報"];
- var h = '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b data-no-i18n>' + esc(x.name + (x.dept ? "（" + x.dept + "）" : "")) + "</b>" + pill(st[0], st[1], st[2]) + "</div>" + '<div class="mt">' + esc(x.cat + "・開單 " + x.time.replace(/-/g, "/")) + "</div>" + '<div class="mt">在哪個畫面：' + esc(x.page || "主選單") + "</div>" + (x.trail ? '<div class="mt">前面經過：' + esc(x.trail) + "</div>" : "") + '<div class="mt">App ' + esc(x.ver || "?") + "・語言 " + esc(x.lang || "zh") + "・" + esc(/iPhone|iPad/.test(x.ua) ? "iPhone" : /Android/.test(x.ua) ? "安卓" : "電腦") + "</div>" + (x.note ? '<div class="mt">處理紀錄：' + esc(x.note).replace(/\n/g, "／") + "</div>" : "") + '<div class="chat">' + x.msgs.map((function(m) {
+ var h = '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b data-no-i18n>' + esc(x.name + (x.dept ? "（" + x.dept + "）" : "")) + "</b>" + pill(st[0], st[1], st[2]) + "</div>" + '<div class="mt">' + esc(x.cat + "・開單 " + x.time.replace(/-/g, "/")) + "</div>" + '<div class="mt">在哪個畫面：' + esc(x.page || "首頁") + "</div>" + (x.trail ? '<div class="mt">前面經過：' + esc(x.trail) + "</div>" : "") + '<div class="mt">App ' + esc(x.ver || "?") + "・語言 " + esc(x.lang || "zh") + "・" + esc(/iPhone|iPad/.test(x.ua) ? "iPhone" : /Android/.test(x.ua) ? "安卓" : "電腦") + "</div>" + (x.note ? '<div class="mt">處理紀錄：' + esc(x.note).replace(/\n/g, "／") + "</div>" : "") + '<div class="chat">' + x.msgs.map((function(m) {
   return '<div class="cm' + (m.staff ? " st" : "") + '"><div class="cw">' + esc(m.staff ? "環安衛" : x.name) + "・" + esc(m.time.slice(5).replace("-", "/")) + "</div>" + '<div class="cb" data-no-i18n>' + (m.staff ? supLinkify(m.text) : esc(m.text).replace(/\n/g, "<br>")) + "</div>" + (m.pics.length ? '<div class="cp">' + m.pics.map((function(fid, i) {
    return '<button class="chip" onclick="supPicView(' + jsq(fid) + ')">' + ic("img", 16, 2.4) + "截圖 " + (i + 1) + "</button>";
   })).join("") + "</div>" : "") + "</div>";
@@ -576,8 +576,9 @@ function xeFab() {
 }
 
 function xeBusyPage() {
+ if (window.tabsCan && tabsCan()) return true;
  var b = $("bar");
- return !!(b && b.firstChild) || [ "menu", "home" ].indexOf(S.page) < 0;
+ return !!(b && b.querySelector(".bar")) || [ "menu", "home" ].indexOf(S.page) < 0;
 }
 
 function xeTab() {
@@ -631,7 +632,7 @@ function xeSave() {
 }
 
 function xePage() {
- return PAGE_NAME[S.cur] || "主選單";
+ return PAGE_NAME[S.cur] || "首頁";
 }
 
 function xeOpen(q) {
@@ -696,7 +697,7 @@ function xeFaqs() {
 }
 
 function xeHello() {
- var x = xeSt(), p = plat() || {}, here = S.guide && x.page !== "主選單" ? gMatch(x.page, 2).filter((function(d) {
+ var x = xeSt(), p = plat() || {}, here = S.guide && x.page !== "首頁" ? gMatch(x.page, 2).filter((function(d) {
   return d.no !== "faq";
  })) : [];
  var h = '<div class="cm st"><div class="cw">' + xeAv("mini") + '小恩</div><div class="cb">您好，我是小恩 👋 App 怎麼用、環安衛法規都可以問我。先看看大家常問的，點一下就有答案：</div>';
@@ -906,7 +907,7 @@ function xeHand(i) {
   cat: "不會操作",
   text: q,
   pics: [],
-  from: xeSt().page === "主選單" ? "" : xeSt().page,
+  from: xeSt().page === "首頁" ? "" : xeSt().page,
   rid: newId(),
   ok: false
  };
@@ -956,7 +957,7 @@ function agentOwner() {
 
 function agentCard() {
  if (!agentOwner()) return "";
- return '<div class="mcards"><button class="mcard" style="--c:#E58A00" onclick="S.agt=null;go(\'agent\')"><span class="mi">' + xeAv() + "</span>" + '<span class="mx"><b>小恩助理團隊</b><small>交辦給 Claude、看做到哪（只有您看得到）</small></span>' + ic("chev", 20, 2.6) + "</button></div>";
+ return '<div class="mcards"><button class="mcard" style="--c:#5B3FA0" onclick="S.agt=null;go(\'agent\')"><span class="mi">' + xeAv() + "</span>" + '<span class="mx"><b>小恩助理團隊</b><small>交辦給 Claude、看做到哪（只有您看得到）</small></span>' + ic("chev", 20, 2.6) + "</button></div>";
 }
 
 function agtLoad() {
