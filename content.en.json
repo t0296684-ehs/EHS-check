@@ -1,5 +1,5 @@
 {
- "version": "0.60.3",
+ "version": "0.61.0",
  "chapters": [
   {
    "no": 1,
@@ -58,7 +58,7 @@
       "Tap <b>\"Next: vertical signature\"</b>; the system turns it vertical and shows you.",
       "If every character is complete and in order, tap <b>\"Use this vertical one\"</b>. If not, tap <b>\"I will sign myself\"</b> and sign top to bottom in the box. If you use the English or Thai screen, tap <b>\"Tap here to sign\"</b>, turn the phone sideways and sign your full name <b>once only</b>; the system makes the vertical one."
      ],
-     "tip": "To change your signature later: \"More\" → \"Settings\" → \"My signature\". Every step has a \"Back\" button at the bottom. Picked the wrong name? On the first signature step tap \"Choose again\" to return to \"Who are you?\"; you will need to enter your PIN again.",
+     "tip": "To change your signature later: \"Settings\" (top right) → \"My signature\". Every step has a \"Back\" button at the bottom. Picked the wrong name? On the first signature step tap \"Choose again\" to return to \"Who are you?\"; you will need to enter your PIN again.",
      "warn": false
     },
     {
@@ -69,13 +69,17 @@
       [
        "06_首頁",
        "Inspector Home"
+      ],
+      [
+       "n03_想做什麼",
+       "Type to find a function"
       ]
      ],
      "steps": [
       "<b>Dark blue box</b>: how many things are left today and the daily-check progress bar.",
       "<b>To do</b>: today's forms, returned items to fix, periodic inspections due soon, and last month's records not yet submitted — <b>work from top to bottom</b>.",
       "<b>Last month not submitted</b>: the dark blue box says \"Month ○ inspection records not submitted yet\". From 2 days before the deadline, \"To do\" shows <b>\"Check and submit month ○\"</b>, and the first of the four steps below it (Submit → Supervisor review → EHS approval → Archive) is marked \"Stuck here\".",
-      "<b>The bottom row</b> always has five tabs: <b>Home</b>, <b>Check</b> (fill in, missed days, submit), <b>Equipment</b> (maintenance, problems), <b>SDS/Class</b> and <b>More</b> (work requests, settings). Cannot find something? Tap <b>\"What do you need?\"</b> at the top and type a word such as \"maintenance\" or \"delete\".",
+      "<b>The bottom row</b> always has five tabs: <b>Home</b>, <b>Check</b> (fill in, missed days, submit), <b>Equipment</b> (maintenance, problems), <b>SDS/Class</b> and <b>Work/Log</b> (contractor work requests, environmental readings); signature, language, user guide and Report a problem are under <b>\"Settings\"</b> at the top right. Cannot find something? Tap <b>\"What do you need?\"</b> at the top and type a word such as \"maintenance\" or \"delete\".",
       "<b>\"Online / Offline\"</b> at top right: you can still fill in offline; it uploads when the network is back."
      ],
      "tip": "",
@@ -133,7 +137,7 @@
      "shots": [],
      "steps": [
       "On the computer, open the App address in Chrome or Edge and log in (bookmark it). On a wide enough screen it switches to the web version automatically.",
-      "The menu on the left stays in place and uses the same groups as the bottom row on the phone: <b>Check</b> (Fill in inspection forms, Calendar · Fill in missed days, Submission progress, Ask a coworker to fill in, File search), <b>Equipment</b> (Equipment maintenance records, Issue tracking, My equipment), <b>SDS/Class</b> and <b>More</b> (contractor work requests, Report a problem, How to use, Settings). Unit supervisors also have Review, My section, Equipment & assignments and Record vendor inspection. Notices are under the bell at the top right. Click <b>\"Collapse menu\"</b> at the bottom to shrink it to icons and widen the content.",
+      "The menu on the left stays in place and uses the same groups as the bottom row on the phone: <b>Check</b> (Fill in inspection forms, Calendar · Fill in missed days, Submission progress, Ask a coworker to fill in, File search), <b>Equipment</b> (Equipment maintenance records, Issue tracking, My equipment), <b>SDS/Class</b> and <b>Work/Log</b> (contractor work requests, environmental readings) and <b>Help & settings</b> (Report a problem, How to use, Settings). Unit supervisors also have Review, My section, Equipment & assignments and Record vendor inspection. Notices are under the bell at the top right. Click <b>\"Collapse menu\"</b> at the bottom to shrink it to icons and widen the content.",
       "The toolbar is at the top: in <b>Quick search</b> (or press <b>Ctrl+K</b>) type a form or function name, e.g. \"forklift\" or \"calendar\", and press Enter to open it; on the right you can switch language, see notices and open Settings.",
       "<b>Workbench</b>: the row of numbers at the top (today's daily checks, periodic checks due, issues to fix, unread notices; supervisors see awaiting review and no one assigned) takes you straight to that page. Below, the left side lists your to-dos, one per row; click the button on the right to start. The right side shows today's status for each daily check and periodic checks coming due; supervisors and EHS also see each section's progress.",
       "<b>Daily checks</b>: click \"Fill in inspection forms\" in the left menu to fill in the whole month (see 2-10). If everything is fine today, click \"Today (○/○): all normal\", then \"Save and sign\".",
@@ -238,7 +242,7 @@
      "lead": "Every form assigned to you and periodic inspection deadlines, on one page.",
      "shots": [
       [
-       "11_我的表單",
+       "w06_今天的檢點",
        "Fill in inspection forms"
       ]
      ],
@@ -272,7 +276,7 @@
       "Tap <b>\"Take / choose photo\"</b> and take at least 2: the parts checked, meter readings or the nameplate. They upload right away (network needed); tap × at top right to remove a wrong one.",
       "When everything is in, the bottom button becomes \"Submit this form\". Supervisors see the notes and photos, and they are printed in the monthly PDF."
      ],
-     "tip": "Yearly and 2-yearly inspections count one (two) years from the day you did the last one; the next one opens 90 days before it is due. Home and Notices remind you — choose how many days ahead (30–90) under \"More\" → \"Settings\" → \"Notification settings\". Everyday maintenance, repairs and problems go under \"Equipment\" (see 2-13).",
+     "tip": "Yearly and 2-yearly inspections count one (two) years from the day you did the last one; the next one opens 90 days before it is due. Home and Notices remind you — choose how many days ahead (30–90) under \"Settings\" (top right) → \"Notification settings\". Everyday maintenance, repairs and problems go under \"Equipment\" (see 2-13).",
      "warn": false
     },
     {
@@ -359,7 +363,7 @@
       "Submissions, approvals and returns: you are notified in the App right away (it pops up on your phone if notices are on); no separate email is sent. Work still not handled is listed in one reminder email, \"Work not yet handled this week\", sent <b>every Friday at noon</b> to people with an email address on file.",
       "When every section in a unit is archived, one email is sent saying the unit's inspections for that month are all archived (e.g. BU Production, November). It goes to coworkers who filled in forms and the unit supervisor, with EHS in copy. Coworkers with no email on the list do not receive it.",
       "The archive email has no PDF attached. Tap the <b>\"Open ○○ inspection records PDF\"</b> button in the email to view it — no sign-in needed for 30 days. After that, sign in to the App and look in <b>\"Check\" → \"File search\"</b> (see 5-5).",
-      "To stop some emails: <b>\"More\" → \"Settings\" → \"Notification settings\"</b>, untick and tap <b>\"Save notification settings\"</b> (the Friday reminder is \"Review and return emails\"). Notices in the App still arrive."
+      "To stop some emails: <b>\"Settings\" (top right) → \"Notification settings\"</b>, untick and tap <b>\"Save notification settings\"</b> (the Friday reminder is \"Friday to-do email\"). Notices in the App still arrive."
      ],
      "tip": "",
      "warn": false
@@ -441,7 +445,20 @@
      "no": "2-13",
      "title": "Equipment maintenance, repairs and problems",
      "lead": "Serviced or repaired a machine, or noticed something wrong? Record it under \"Equipment\" at the bottom, one machine at a time.",
-     "shots": [],
+     "shots": [
+      [
+       "n02_五格_設備",
+       "Equipment"
+      ],
+      [
+       "n06_記保養",
+       "Record maintenance or repair"
+      ],
+      [
+       "n07_報異常",
+       "Report problem"
+      ]
+     ],
      "steps": [
       "Tap <b>\"Equipment\"</b> at the bottom. Two large buttons are at the top: <b>\"Record maintenance\"</b> and <b>\"Report problem\"</b>.",
       "Choose <b>which machine</b> (only yours are listed; type the number to search).",
@@ -456,7 +473,12 @@
      "no": "2-14",
      "title": "Deleting a half-filled form",
      "lead": "A half-filled form stays on your phone, and Home reminds you when you open the App. If you do not want to finish it, delete it and the reminder goes away too.",
-     "shots": [],
+     "shots": [
+      [
+       "n08_填到一半",
+       "Continue or delete"
+      ]
+     ],
      "steps": [
       "On <b>Home</b>, find the card \"Started last time but not sent\" and tap <b>\"Delete\"</b>.",
       "While filling in: scroll to the bottom and tap <b>\"Stop and delete this form\"</b>.",
@@ -652,7 +674,7 @@
       ]
      ],
      "steps": [
-      "Tap <b>\"More\"</b> at the bottom → <b>\"Announcements\"</b>.",
+      "Tap <b>\"SDS/Class\"</b> at the bottom → <b>\"Announcements\"</b>.",
       "Choose <b>recipients</b>: everyone, selected departments (option: \"Only to supervisors\"), or selected people.",
       "Write a <b>title</b> (shown at the top of Home) and <b>content</b>; tick \"Also email\" if needed.",
       "Tap <b>\"Send announcement\"</b>. Under \"Sent announcements\" see how many have read it; open one to see who has not."
@@ -702,7 +724,7 @@
       ]
      ],
      "steps": [
-      "Tap <b>\"More\"</b> at the bottom, then <b>\"Developer mode\"</b> at the end of the list. People with <b>error reports in the last 30 days</b> are listed first.",
+      "Tap <b>\"Settings\"</b> at the top right, then <b>\"Developer mode\"</b>. People with <b>error reports in the last 30 days</b> are listed first.",
       "Tap a person to see their error messages, which screen, and the screens they went through before.",
       "Tap <b>\"Enter as ○○○\"</b>: an orange bar appears and you now see their screens; follow their steps.",
       "At steps that would <b>submit, sign or approve</b>, <b>\"This step would submit\"</b> appears and nothing is sent. Tap <b>\"End\"</b> on the orange bar to go back to yourself."
@@ -725,7 +747,7 @@
       ]
      ],
      "steps": [
-      "Tap <b>\"More\"</b> at the bottom → <b>\"Site inspection\"</b> → <b>\"Start inspection\"</b> and tick the <b>areas</b> you visit (BU areas A–C, PU lines 1–5…).",
+      "Tap <b>\"Work/Log\"</b> at the bottom → <b>\"Site inspection\"</b> → <b>\"Start inspection\"</b> and tick the <b>areas</b> you visit (BU areas A–C, PU lines 1–5…).",
       "Mark each of the 16 checkpoints <b>○ OK / × Needs fixing / － Not checked</b>; tap <b>\"Mark the rest ○ OK\"</b> for the rest.",
       "Each \"×\" item opens a finding card: tap the <b>responsible unit</b> and the <b>common finding</b> (the regulation is filled in for you), then add notes, a due date and photos if needed.",
       "Tap <b>\"Send inspection record\"</b>: findings go to the unit's \"Issue tracking\" and its supervisor gets an email. Units not on the App yet (e.g. areas B and C) are closed by EHS in issue tracking."
@@ -772,7 +794,7 @@
      "lead": "EHS sees \"EHS: all problem reports\" at the top of \"Report a problem\", with every question, screenshot and the screen it came from, plus the Xiao-En question log.",
      "shots": [],
      "steps": [
-      "Tap <b>\"More\"</b> at the bottom → <b>\"Report a problem\"</b> → <b>\"EHS: all problem reports\"</b>; tabs: <b>Waiting, Replied, Closed, Xiao-En log</b>.",
+      "Tap <b>\"Settings\"</b> at the top right → <b>\"Report a problem\"</b> → <b>\"EHS: all problem reports\"</b>; tabs: <b>Waiting, Replied, Closed, Xiao-En log</b>.",
       "Open a report to see the conversation, screenshots, the screen, the steps before it, the phone and App version.",
       "Related <b>user guide sections</b> are listed below; tap <b>\"Quote in reply\"</b> to add that section to your reply so the colleague can open it with one tap.",
       "Tap <b>\"Reply and close\"</b> (the colleague is notified and it shows Closed); tap <b>\"Reply only (wait for them)\"</b> if you need more information. Replies are signed \"EHS Center\"; the log records who replied."
@@ -797,12 +819,21 @@
      "no": "5-1",
      "title": "What is in the five tabs",
      "lead": "The phone always shows five tabs at the bottom and each function is in one place only. The left menu on the computer uses the same groups.",
-     "shots": [],
+     "shots": [
+      [
+       "11_檢點",
+       "Check"
+      ],
+      [
+       "n04_設定",
+       "\"Settings\" at the top right"
+      ]
+     ],
      "steps": [
       "<b>Home</b>: what to do today, from top to bottom. Half-filled forms are here too: tap <b>\"Continue\"</b> or <b>\"Delete\"</b>.",
       "<b>Check</b>: Today's checks, Periodic inspections, Calendar · Fill in missed days, Submission progress, Ask a coworker to fill in, File search. Review and My section (supervisors) are here too.",
       "<b>Equipment</b>: two large buttons at the top, <b>\"Record maintenance\"</b> and <b>\"Report problem\"</b>, then Issue tracking and My equipment. Equipment & assignments, form requests and vendor inspections (supervisors) are here too.",
-      "<b>SDS/Class</b>: hazardous chemicals, EHS training. <b>More</b>: contractor work requests, environmental readings, Ask Xiao-En, Report a problem, How to use, Settings.",
+      "<b>SDS/Class</b>: hazardous chemicals, EHS training. <b>Work/Log</b>: contractor work requests, environmental readings. <b>\"Settings\" at the top right</b>: Ask Xiao-En, Report a problem, How to use, signature, language, reminders.",
       "The <b>red number</b> on a tab is how many things there are waiting for you.",
       "Not sure which tab? Tap <b>\"What do you need?\"</b> at the top of Home (or <b>\"Find\"</b> at the top right of the other tabs) and type a word such as \"maintenance\" or \"delete\"."
      ],
@@ -830,10 +861,10 @@
     {
      "no": "5-3",
      "title": "Report a problem (ask EHS directly)",
-     "lead": "For an error on screen, wrong data, or anything Xiao-En cannot answer, ask EHS directly under \"More\" → \"Report a problem\". You can attach screenshots.",
+     "lead": "For an error on screen, wrong data, or anything Xiao-En cannot answer, ask EHS directly under \"Settings\" (top right) → \"Report a problem\". You can attach screenshots.",
      "shots": [],
      "steps": [
-      "Tap <b>\"More\"</b> at the bottom → <b>\"Report a problem\"</b>, then <b>\"Ask a question\"</b>. In Xiao-En, tapping <b>\"Still stuck? Send to EHS\"</b> brings your question over automatically.",
+      "Tap <b>\"Settings\"</b> at the top right → <b>\"Report a problem\"</b>, then <b>\"Ask a question\"</b>. In Xiao-En, tapping <b>\"Still stuck? Send to EHS\"</b> brings your question over automatically.",
       "Choose the <b>problem type</b> and describe <b>what you were doing and what happened</b>. While you type, guide sections that may already answer it are shown; have a look first.",
       "Tap <b>\"+\"</b> to attach screenshots (up to 3), tick the confirmation and tap <b>\"Send question\"</b>.",
       "When EHS replies you get a notification and the question shows <b>\"Closed\"</b>. Open it to read the reply; if it is not solved, <b>write back</b> and it reopens. Tap <b>\"User guide x-x\"</b> in a reply to open that section.",
@@ -1027,7 +1058,7 @@
       ]
      ],
      "steps": [
-      "Tap <b>\"More\"</b> at the bottom → <b>\"Contractor work requests\"</b> → <b>Application link</b> → <b>Send to contractor</b> (LINE) or <b>Copy link</b>. The link is valid for <b>30 days</b>; cases sent through it are assigned to you (you are the handler).",
+      "Tap <b>\"Work/Log\"</b> at the bottom → <b>\"Contractor work requests\"</b> → <b>Application link</b> → <b>Send to contractor</b> (LINE) or <b>Copy link</b>. The link is valid for <b>30 days</b>; cases sent through it are assigned to you (you are the handler).",
       "The contractor enters their <b>tax ID</b>. New contractors register first; the system emails the <b>safety commitment</b> and a <b>login code</b>. After the owner signs and stamps it, they <b>photograph or scan it and upload it in the app</b>; no paper copy is needed. Once EHS confirms it, the file is emailed to the handler and EHS for their records.",
       "The contractor fills in the work and period, adds workers one per row with <b>＋ Add a worker</b> (name + last 4 ID digits), may attach files such as the work plan, and the <b>site supervisor signs</b> to submit.",
       "If <b>hot work, lifting, confined space or work at height</b> is ticked, the screen asks them to <b>fill in the permit in the same application</b> (dates, times, every precaution confirmed) — no separate form. Ask contractors to apply <b>3 days before</b> work starts.",
@@ -1106,7 +1137,7 @@
       ]
      ],
      "steps": [
-      "At the top of Construction requests, <b>\"Waiting for you\"</b> lists contractors who registered or uploaded a commitment letter that is not confirmed yet, and cases waiting for your review. Tap one to go straight to it; the red number on \"Contractor work requests\" under \"More\" is this count. On the computer, new notices pop up at the bottom right — click to open the notices page.",
+      "At the top of Construction requests, <b>\"Waiting for you\"</b> lists contractors who registered or uploaded a commitment letter that is not confirmed yet, and cases waiting for your review. Tap one to go straight to it; the red number on \"Contractor work requests\" under \"Work/Log\" is this count. On the computer, new notices pop up at the bottom right — click to open the notices page.",
       "<b>Cases</b> tab: open cases marked <b>Awaiting your review</b>. <b>Check before review</b> lists unsigned workers, missing permits and the commitment status; check attachments, same-phone warnings and history, then <b>Approve</b>, <b>Return</b> or <b>Reject</b> (separate items with “；” and they are listed one by one in the contractor's email).",
       "<b>Contractors & commitments</b> tab: open the uploaded commitment, check the owner signature and company stamps, then tap <b>Confirm commitment received</b>; held cases resume and the contractor is notified. If not actually received, tap <b>Not actually received?</b>. Use <b>Resend login code</b> if a contractor forgot it.",
       "<b>Contractor login</b>: at the bottom of the app login page tap <b>Contractor login</b> — account = <b>tax ID</b>, login code = the <b>6 digits</b> emailed at registration; the phone remembers it. If forgotten, enter the tax ID and a new code is sent to the registered email.",
@@ -1166,7 +1197,7 @@
       ]
      ],
      "steps": [
-      "Tap <b>\"More\"</b> at the bottom → <b>\"Environmental readings\"</b> and choose <b>air</b> or <b>wastewater</b>.",
+      "Tap <b>\"Work/Log\"</b> at the bottom → <b>\"Environmental readings\"</b> and choose <b>air</b> or <b>wastewater</b>.",
       "For cumulative meters (flow meter, power meter), enter <b>the number on the meter</b>; the system works out <b>daily usage</b>.",
       "Out of range, equipment marked <b>✕</b>, or a problem found: the card <b>turns red</b> and you must write <b>the cause and action</b> to send.",
       "The bottom button shows how many are left; when done tap <b>\"Send\"</b>. Without internet it is saved on the phone and uploaded later. To correct the same day, open it again and resend."
@@ -1234,7 +1265,7 @@
  "faq": [
   [
    "Not sure how to use the App or about a regulation — who do I ask?",
-   "Tap the purple Xiao-En picture at the right edge (on the computer: \"Ask Xiao-En\" at the bottom right; also under \"More\"). Common questions answer with one tap, or type your question. If Xiao-En cannot help, tap \"Still stuck? Send to EHS\" and attach a screenshot."
+   "Tap the purple Xiao-En picture at the right edge (on the computer: \"Ask Xiao-En\" at the bottom right; also under \"Settings\"). Common questions answer with one tap, or type your question. If Xiao-En cannot help, tap \"Still stuck? Send to EHS\" and attach a screenshot."
   ],
   [
    "Where do I write equipment maintenance or repairs?",
@@ -1302,7 +1333,7 @@
   ],
   [
    "What data does the system keep about me?",
-   "\"More\" → \"Settings\" → \"Privacy & data use\" (also at the bottom of the sign-in page) explains what is kept, for how long, and who can see it."
+   "\"Settings\" (top right) → \"Privacy & data use\" (also at the bottom of the sign-in page) explains what is kept, for how long, and who can see it."
   ]
  ],
  "demoHide": {
@@ -1320,8 +1351,8 @@
    7
   ],
   "alt": {
-   "1-3:3": "<b>The bottom row</b> always has five tabs: <b>Home</b>, <b>Check</b> (fill in, submit), <b>Equipment</b> (maintenance, problems), <b>SDS/Class</b> and <b>More</b> (work requests, settings). Cannot find something? Tap <b>\"What do you need?\"</b> at the top and type a word such as \"maintenance\" or \"delete\".",
-   "1-7:1": "The menu on the left stays in place and uses the same groups as the bottom row on the phone: <b>Check</b> (Fill in inspection forms, Calendar, Ask a coworker to fill in, File search), <b>Equipment</b> (Equipment maintenance records, Issue tracking, My equipment), <b>SDS/Class</b> and <b>More</b> (contractor work requests, Report a problem, How to use, Settings). Unit supervisors also have Review, My section, Equipment & assignments and Record vendor inspection. Notices are under the bell at the top right. Click <b>\"Collapse menu\"</b> at the bottom to shrink it to icons and widen the content.",
+   "1-3:3": "<b>The bottom row</b> always has five tabs: <b>Home</b>, <b>Check</b> (fill in, submit), <b>Equipment</b> (maintenance, problems), <b>SDS/Class</b> and <b>Work/Log</b> (contractor work requests, environmental readings); signature, language, user guide and Report a problem are under <b>\"Settings\"</b> at the top right. Cannot find something? Tap <b>\"What do you need?\"</b> at the top and type a word such as \"maintenance\" or \"delete\".",
+   "1-7:1": "The menu on the left stays in place and uses the same groups as the bottom row on the phone: <b>Check</b> (Fill in inspection forms, Calendar, Ask a coworker to fill in, File search), <b>Equipment</b> (Equipment maintenance records, Issue tracking, My equipment), <b>SDS/Class</b> and <b>Work/Log</b> (contractor work requests, environmental readings) and <b>Help & settings</b> (Report a problem, How to use, Settings). Unit supervisors also have Review, My section, Equipment & assignments and Record vendor inspection. Notices are under the bell at the top right. Click <b>\"Collapse menu\"</b> at the bottom to shrink it to icons and widen the content.",
    "5-1:1": "<b>Check</b>: Today's checks, Periodic inspections, Calendar, Ask a coworker to fill in, File search. Review and My section (supervisors) are here too.",
    "5-1:5": "Not sure which tab? Tap <b>\"What do you need?\"</b> at the top of Home (or <b>\"Find\"</b> at the top right of the other tabs) and type a word such as \"maintenance\" or \"delete\".",
    "3-4:1": "The tabs at the top are each daily checklist of the unit; tabs with abnormal items show a red number. Above the table are the submitter and the counts of checked days and abnormal items.",

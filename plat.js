@@ -1,4 +1,4 @@
-var PLAT_VER = "0.60.3";
+var PLAT_VER = "0.61.0";
 
 function platHeal() {
  if (!navigator.onLine) return;
@@ -285,14 +285,15 @@ function lobbyClose() {
  if (d) d.remove();
 }
 
-var NAV_TABS = [ [ "home", "home", "首頁" ], [ "chk", "pen", "檢點" ], [ "eq", "gear", "設備" ], [ "ref", "book", "SDS／訓練" ], [ "more", "sliders", "更多" ] ];
+var NAV_TABS = [ [ "home", "home", "首頁" ], [ "chk", "pen", "檢點" ], [ "eq", "gear", "設備" ], [ "ref", "book", "SDS／訓練" ], [ "more", "helmet", "施工／抄表" ] ];
 
 var NAV_PAGE = {
  home: "home",
  chk: "tabChk",
  eq: "tabEq",
  ref: "tabRef",
- more: "tabMore"
+ more: "tabMore",
+ set: "settings"
 };
 
 function navGroups() {
@@ -305,7 +306,8 @@ function navGroups() {
   chk: [],
   eq: [],
   ref: [],
-  more: []
+  more: [],
+  set: []
  };
  var add = function(g, k, i, tt, s, js, o) {
   G[g].push(Object.assign({
@@ -404,18 +406,23 @@ function navGroups() {
  mod("more", "cons", "給廠商的申請連結・我承辦的案件", "{0} 件等您處理");
  mod("more", "env", "空污・水污");
  mod("more", "patrol", p.patrolN ? "本月已巡視 " + p.patrolN + " 次" : "本月還沒巡視（EF-00-012-B）");
- if (ehs && modOn("check")) add("more", "bc", "bell", "廣播", "發通知給指定的人", "S.bc=null;go('bc')");
- if (window.xeOk && xeOk()) add("more", "xe", "chat", "問小恩", "App 怎麼用、環安衛法規，馬上回答", "xeOpen()", {
-  phone: true,
-  h: "說明與設定"
+ if (ehs && modOn("check")) add("ref", "bc", "bell", "廣播", "發通知給指定的人", "S.bc=null;go('bc')");
+ if (window.xeOk && xeOk()) add("set", "xe", "chat", "問小恩", "App 怎麼用、環安衛法規，馬上回答", "xeOpen()", {
+  phone: true
  });
- add("more", "support", "chat", "問題回報", "問環安衛（可附截圖），看回覆", "go('support')");
- add("more", "guide", "info", "使用教學", "每個功能怎麼用，有圖片", "go('guide')");
- add("more", "settings", "sliders", "設定", "簽名、語言、提醒與通知、登出", "go('settings')");
- if (window.agentOwner && agentOwner()) add("more", "agent", "spark", "小恩助理團隊", "交辦給 Claude、看做到哪（只有您看得到）", "S.agt=null;go('agent')", {
-  h: "環安衛"
+ add("set", "support", "chat", "問題回報", "問環安衛（可附截圖），看回覆", "go('support')");
+ add("set", "guide", "info", "使用教學", "每個功能怎麼用，有圖片", "go('guide')");
+ add("set", "settings", "sliders", "設定", "簽名、語言、提醒與通知、登出", "go('settings')", {
+  desk: true
  });
- if (ehs && !S.dev) add("more", "dev", "sliders", "開發者模式", "用同仁的畫面找出卡在哪一步（只看不送出）", "S.dp=null;go('devPick')");
+ if (window.agentOwner && agentOwner()) add("set", "agent", "spark", "小恩助理團隊", "交辦給 Claude、看做到哪（只有您看得到）", "S.agt=null;go('agent')");
+ if (ehs && !S.dev) add("set", "dev", "sliders", "開發者模式", "用同仁的畫面找出卡在哪一步（只看不送出）", "S.dp=null;go('devPick')");
+ if (G.more.length && G.more.every((function(x) {
+  return x.lock;
+ }))) {
+  G.set = G.set.concat(G.more);
+  G.more = [];
+ }
  return G;
 }
 
@@ -428,9 +435,9 @@ var TAB_HIDE = /^(login|url|sign|privacy|proxy|psign|fill|trackFix|sheetFill|env
 var TAB_OF = {
  home: /^(home|menu)$/,
  eq: /^(tabEq|eqrep|track|equips|eqHist|personHist|team.*|vendor|claimReview|eqNew|deptForms|nextOwners)$/,
- ref: /^(tabRef|chem.*|edu.*|class.*)$/,
+ ref: /^(tabRef|chem.*|edu.*|class.*|bc.*)$/,
  chk: /^(tabChk|mine|pick|month|months|flow|packages|unit|hub|shareMake|claim|files?.*|exportData|rv.*|smConfirm)$/,
- none: /^notice$/
+ none: /^(notice|settings|sign|remind|mailPref|privacy|guide.*|support.*|sup.*|agent.*|ag[A-Z].*|dev.*|x0)$/
 };
 
 function tabOf(p) {
@@ -447,7 +454,7 @@ function tabGo(k) {
 
 function tabTap(k) {
  var c = lsGet("chk.coach.tabs", "");
- if (c !== "done") lsSet("chk.coach.tabs", k === "more" || c === "more" ? "done" : "more");
+ if (c !== "done") lsSet("chk.coach.tabs", c === "more" ? "done" : "more");
  if (window.coachClear) coachClear();
  tabGo(k);
 }
@@ -476,7 +483,7 @@ function tabsHtml() {
   if (window.errLog) errLog("tabs", e);
  }
  return '<nav class="tabs" aria-label="主要功能">' + NAV_TABS.filter((function(x) {
-  return modOn("check") || x[0] !== "chk" && x[0] !== "eq";
+  return (modOn("check") || x[0] !== "chk" && x[0] !== "eq") && (x[0] !== "more" || !G || G.more.length);
  })).map((function(x) {
   var n = G ? tabCount(x[0], G) : 0;
   return '<button class="tabi' + (x[0] === on ? " on" : "") + '" data-tab="' + x[0] + '"' + (x[0] === on ? ' aria-current="page"' : "") + ' onclick="tabTap(' + jsq(x[0]) + ')"><span class="tabc">' + ic(x[1], 25, 2.2) + (n ? '<i class="tbadge">' + esc(n > 99 ? "99+" : String(n)) + "</i>" : "") + "</span><small>" + esc(x[2]) + "</small></button>";
@@ -519,10 +526,10 @@ function navList(L, g) {
    chk: "每日、定期、送審",
    eq: n ? "您負責 " + n + " 台設備" : "異常、設備資料",
    ref: "化學品安全資料、教育訓練",
-   more: "施工申請、使用教學、設定"
+   more: "廠商施工、空污水污抄表"
   }[g];
   S.hero = '<div class="hero-in thero">' + heroHead(esc(ttl), esc(sub), true) + "</div>";
-  $("app").innerHTML = (n ? eqRepBtns() : "") + navList(navGroups()[g], g) + (g === "more" ? '<div class="ver">v' + APP_VERSION + "</div>" : "");
+  $("app").innerHTML = (n ? eqRepBtns() : "") + navList(navGroups()[g], g);
  };
 }));
 
@@ -625,7 +632,8 @@ document.addEventListener("keydown", (function(e) {
 }));
 
 function pdfShow(get) {
- var inl = navigator.pdfViewerEnabled !== false, desk = inl && window.innerWidth >= 900, w = null, me = null, wait = "PDF 讀取中，約 5～10 秒…";
+ var ipad = navigator.maxTouchPoints > 1 && /Mac|iPad/.test(navigator.platform || "");
+ var inl = navigator.pdfViewerEnabled !== false, desk = inl && !ipad && window.innerWidth >= 900, w = null, me = null, wait = "PDF 讀取中，約 5～10 秒…";
  if (desk) {
   pdfClose();
   me = PDFV = document.createElement("div");
@@ -708,8 +716,12 @@ function shareLink(text, url) {
 function openUrl(url) {
  url = String(url || "").trim();
  if (!/^(https?:|mailto:|tel:)/i.test(url)) return toast("這個連結格式不對，請洽環安衛中心", "err", 3500);
- var w = window.open(url, "_blank", "noopener");
- if (!w) location.href = url;
+ if (!/^http/i.test(url)) {
+  location.href = url;
+  return;
+ }
+ var w = window.open(url, "_blank");
+ if (w) w.opener = null; else location.href = url;
 }
 
 function openAir(url, gas, nav) {
@@ -729,7 +741,11 @@ PLAT_PAGES.env = function() {
  }
  if (!S.envL) {
   $("app").innerHTML = loading("讀取中…");
-  apiR("envMe", {}).then((function(r) {
+  apiR("envMe", {}, {
+   fresh: function(r) {
+    if (S.envL) S.envL = r.systems;
+   }
+  }).then((function(r) {
    S.envL = r.systems;
    if (S.page === "env") render();
   })).catch((function(e) {
@@ -1040,6 +1056,7 @@ function subBack() {
 
 function envProc(g) {
  var q = envQ(S.env);
+ ENVSNAP.home = pgSnap();
  q.proc = g;
  q.view = "list";
  window.scrollTo(0, 0);
@@ -1103,6 +1120,7 @@ function envOverQ(it, E, v) {
 
 function envKey(i) {
  var q = envQ(S.env), it = S.env.d.items[i];
+ if (q.view !== "key") ENVSNAP[q.proc ? "list" : "home"] = pgSnap();
  q.idx = i;
  q.view = "key";
  q.buf = S.env.v[it.code] !== undefined ? String(S.env.v[it.code]) : "";
@@ -2201,6 +2219,10 @@ PLAT_PAGES.envMonth = function() {
   apiR("envMonth", {
    sys,
    period: per
+  }, {
+   fresh: function(r) {
+    if (S.envM && S.envM.sys === r.sys && S.envM.period === r.period) S.envM = r;
+   }
   }).then((function(r) {
    S.envM = r;
    if (S.page === "envMonth") render();
@@ -2944,7 +2966,14 @@ PLAT_PAGES.edu = function() {
  var e = S.edu;
  if (!e) {
   $("app").innerHTML = loading("讀取文宣…");
-  apiR("eduList", {}).then((function(r) {
+  apiR("eduList", {}, {
+   fresh: function(r) {
+    if (S.edu) {
+     S.edu.list = r.list;
+     S.edu.cats = r.cats;
+    }
+   }
+  }).then((function(r) {
    S.edu = {
     list: r.list,
     cats: r.cats,
@@ -3728,7 +3757,11 @@ PLAT_PAGES.eduStats = function() {
  if (!isEhs()) return back();
  if (!S.es) {
   $("app").innerHTML = loading("讀取中…");
-  apiR("eduStats", {}).then((function(r) {
+  apiR("eduStats", {}, {
+   fresh: function(r) {
+    if (S.es) S.es.list = r.list;
+   }
+  }).then((function(r) {
    S.es = {
     list: r.list,
     open: {}
@@ -3796,7 +3829,11 @@ PLAT_PAGES.patrol = function() {
  var P = S.pv;
  if (!P) {
   $("app").innerHTML = loading("讀取中…");
-  apiR("patrolInfo", {}).then((function(r) {
+  apiR("patrolInfo", {}, {
+   fresh: function(r) {
+    if (S.pv) S.pv = r;
+   }
+  }).then((function(r) {
    S.pv = r;
    if (S.page === "patrol") render();
   })).catch((function(e) {
@@ -5719,7 +5756,7 @@ var PAGE_NAME = {
  tabChk: "檢點",
  tabEq: "設備",
  tabRef: "SDS／訓練",
- tabMore: "更多",
+ tabMore: "施工／抄表",
  eqrep: "設備回報",
  fill: "填寫單張檢點表",
  month: "月份紀錄",
@@ -6084,12 +6121,12 @@ function drawSide() {
  var h = '<div class="sbrand"><span class="slogo slimg"><img src="icon-192.png" alt=""></span><b>員和環安衛系統</b></div>';
  h += sItem("home", "grid", modOn("check") ? "工作台" : "首頁", modOn("check") ? "go('home',{},true)" : "go('menu',{},true)", modOn("check") && window.todoCount ? todoCount() : 0);
  var G = navGroups();
- [ [ "chk", "檢點" ], [ "eq", "設備" ], [ "ref", "SDS／訓練" ], [ "more", "更多" ] ].forEach((function(g) {
+ [ [ "chk", "檢點" ], [ "eq", "設備" ], [ "ref", "SDS／訓練" ], [ "more", "施工／抄表" ], [ "set", "說明與設定" ] ].forEach((function(g) {
   var L = G[g[0]].filter((function(x) {
    return !x.phone;
   }));
   if (!L.length) return;
-  if (g[0] === "more") h += '<div class="sfill"></div>';
+  if (g[0] === "set") h += '<div class="sfill"></div>';
   h += '<div class="ssec">' + g[1] + "</div>" + L.map((function(x) {
    return sItem(x.k, x.i, x.t, x.lock ? x.js : x.js + ";S.stack=[];drawTop()", x.n, x.lock);
   })).join("");
@@ -6140,7 +6177,7 @@ function askItems() {
   }));
  }));
  var nm = function(g) {
-  return g === "home" && isDesk() ? "工作台" : NAV_TABS.filter((function(x) {
+  return g === "set" ? "右上角設定" : g === "home" && isDesk() ? "工作台" : NAV_TABS.filter((function(x) {
    return x[0] === g;
   }))[0][2];
  };
@@ -6177,8 +6214,8 @@ function askItems() {
  add("helmet", "廠商要進廠施工", "施工 承攬商 廠商 申請 動火 進廠 工程", "cons");
  add("wind", "抄電表、水表", "抄表 空污 水污 讀數 廢水", "env");
  add("plus", "想多負責一張表或一台設備", "申請 領取 負責 表單", "claim");
- if (!ehs && modOn("check")) add("clock", "改每天提醒我的時間", "提醒 時間 幾點 鬧鐘 通知", "", "go('remind')", "more");
- add("bell", "年檢提前幾天通知、不想收 Email", "通知 提前 年檢 email 信 郵件 天數", "", "go('mailPref')", "more");
+ if (!ehs && modOn("check")) add("clock", "改每天提醒我的時間", "提醒 時間 幾點 鬧鐘 通知", "", "go('remind')", "set");
+ add("bell", "年檢提前幾天通知、不想收 Email", "通知 提前 年檢 email 信 郵件 天數", "", "go('mailPref')", "set");
  add("sliders", "改簽名、換語言、換人登入", "簽名 語言 泰文 英文 中文 登出 換人 密碼 手機", "settings");
  add("chat", "問環安衛問題", "問題 回報 錯誤 壞掉 聯絡", "support");
  add("info", "看使用教學", "教學 說明 怎麼用 手冊", "guide");
@@ -6209,7 +6246,7 @@ function palItems() {
    sub: "功能",
    js: x.js
   };
- }))); else NAV_TABS.forEach((function(n) {
+ }))); else NAV_TABS.concat([ [ "set", "", "右上角設定" ] ]).forEach((function(n) {
   (G[n[0]] || []).forEach((function(x) {
    if (!x.lock && !x.desk) out.push({
     icon: x.i,

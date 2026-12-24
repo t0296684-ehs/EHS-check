@@ -1233,7 +1233,8 @@ function guideFaq() {
 function gOpen(no) {
  S.stack.push({
   page: S.page,
-  arg: S.arg
+  arg: S.arg,
+  snap: pgSnap()
  });
  S.arg = {
   sec: no
@@ -2949,6 +2950,10 @@ function fillConfirm(a, f, fm) {
  var dateLine = isT ? '<div class="fcd ok">今天 ' + esc(md(fm.date) + "（" + wk(fm.date) + "）") + "</div>" : '<div class="fcd ng">補填 ' + esc(md(fm.date) + "（" + wk(fm.date) + "）") + "<small>不是今天（今天是 " + esc(md(t) + "（" + wk(t) + "）") + "）</small></div>";
  var res = fm.noWork ? '<div class="m">這天<b>無作業</b>（沒有使用）</div>' : '<div class="m">正常 <b>' + ok + "</b> 項" + (bad ? '・<b style="color:var(--ngT)">異常 ' + bad + " 項</b>（會轉到「異常追蹤」）" : "") + "</div>";
  dlg("<b>確認要送出這一張？</b>" + dateLine + '<div class="m"><b>' + esc(f.name) + "</b>" + (a.object ? "・" + esc(a.object) : "") + "</div>" + res + '<div class="m muted">送出後主管就看得到；要改可以再打開這一天修改重送。</div>', [ [ isT ? "確認送出" : "確認送出 " + md(fm.date) + " 的補填", function() {
+  if (S.fill !== fm) {
+   S.fillOk = false;
+   return render();
+  }
   S.fillOk = true;
   submitFill();
  }, "" ] ]);
@@ -2970,6 +2975,8 @@ function submitFill() {
   for (var i = 0; i < f.items.length; i++) {
    var it = f.items[i], v = fm.r[it.seq];
    if (!v) {
+    S.fillOk = false;
+    fillBar();
     jumpTo(it.seq);
     return toast("第 " + esc(it.seq) + " 項還沒勾", "err");
    }
@@ -5012,7 +5019,7 @@ function remDefault(a) {
  };
 }
 
-var MAIL_KINDS = [ [ "archive", "歸檔完成信（附 PDF）", "每月紀錄歸檔後寄給您，附有您簽名的檢點表（單位負責人附整份）" ], [ "review", "送審、待審核、退回通知信", "有紀錄等您審核或歸檔、您送審的月份被退回時寄給您" ], [ "status", "每月送審狀況信", "每月寄上個月各課的送審狀況（單位負責人、環安衛）" ], [ "notice", "其他通知信", "負責人異動、異常追蹤、教育訓練等" ] ];
+var MAIL_KINDS = [ [ "archive", "歸檔完成信", "整個單位歸檔後寄一封，按信裡的按鈕開 PDF（30 天內有效）" ], [ "review", "每週五待辦提醒信", "每週五中午一封：還沒處理的審核、退回、送審" ], [ "status", "每月送審狀況信", "每月寄上個月各課的送審狀況（單位負責人、環安衛）" ], [ "notice", "其他通知信", "負責人異動、異常追蹤、教育訓練等" ] ];
 
 PAGES.mailPref = function() {
  setTitle("通知設定");
@@ -5209,7 +5216,7 @@ PAGES.settings = function() {
  var m = S.me;
  $("app").innerHTML = (window.I18N ? '<div class="card"><div class="muted">語言</div>' + I18N.picker() + '<div class="mt" style="margin-top:6px">PDF 與試算表一律中文</div></div>' : "") + '<div class="card"><div class="kv"><div>姓名</div><div><b>' + esc(m.person.name) + "</b></div><div>身分</div><div>" + esc(m.person.role) + "</div><div>部門</div><div>" + esc(m.depts.map((function(d) {
   return d.id;
- })).join("、")) + "</div></div></div>" + '<div class="card"><div class="muted">我的簽名（送出時自動帶入）</div>' + (m.signature ? '<div class="sigimgs"><img src="' + esc(m.signature.image) + '" alt="橫式簽名"><img class="v" src="' + esc(m.signature.imageV) + '" alt="直式簽名"></div>' : "<div>尚未簽名</div>") + '<div><button class="btn ghost sm" onclick="go(\'sign\',{})">' + ic("pen", 18) + "重新簽名</button></div></div>" + '<div class="list">' + (isEhs() ? '<button class="li" onclick="go(\'exportData\')">' + ic("pdf", 22, 2.2) + '<span class="mn"><span class="nm">匯出與補發</span><span class="mt">挑人或部門匯出 PDF：下載、存 Drive／NAS、寄信補發</span></span><span class="chev">' + ic("right", 18) + "</span></button>" : "") + (isEhs() ? '<button class="li" onclick="sysReset()">' + ic("refresh", 22, 2.2) + '<span class="mn"><span class="nm">系統重新整理</span><span class="mt">後台試算表被動到、名單或資料讀不到時按（不刪資料）</span></span></button>' : "") + '<button class="li" onclick="go(\'personHist\',{})">' + ic("cal", 22, 2.2) + '<span class="mn"><span class="nm">我的工作履歷</span><span class="mt">負責的表與設備、填寫、送審、異常紀錄</span></span><span class="chev">' + ic("right", 18) + "</span></button>" + '<button class="li" onclick="go(\'mailPref\')">' + ic("mail", 22, 2.2) + '<span class="mn"><span class="nm">通知設定</span><span class="mt">年檢提前幾天提醒、不想收的 Email</span></span><span class="chev">' + ic("right", 18) + "</span></button>" + '<button class="li" onclick="go(\'remind\')">' + ic("bell", 22, 2.2) + '<span class="mn"><span class="nm">提醒設定</span></span><span class="chev">' + ic("right", 18) + "</span></button>" + "<button class=\"li\" onclick=\"refreshMe().then(function(){toast('已更新','ok')})\">" + ic("refresh", 22, 2.2) + '<span class="mn"><span class="nm">重新讀取設定</span><span class="mt">環安衛中心改了表單或指派後按這裡</span></span></button>' + '<button class="li" onclick="go(\'privacy\')">' + ic("info", 22, 2.2) + '<span class="mn"><span class="nm">隱私與資料使用說明</span><span class="mt">系統存了您哪些資料、存多久、誰看得到</span></span><span class="chev">' + ic("right", 18) + "</span></button>" + '<button class="li" onclick="logout()" style="color:var(--ngT)">' + ic("logout", 22, 2.2) + '<span class="mn"><span class="nm">換人使用／登出這支手機</span><span class="mt">換別人抄表時用；手機裡沒上傳的檢點會先保留</span></span></button>' + '</div><div class="ver">v' + APP_VERSION + "</div>";
+ })).join("、")) + "</div></div></div>" + (window.tabsCan && tabsCan() ? '<div class="sec">使用說明</div>' + navList(navGroups().set, "set") + '<div class="sec">我的設定</div>' : "") + '<div class="card"><div class="muted">我的簽名（送出時自動帶入）</div>' + (m.signature ? '<div class="sigimgs"><img src="' + esc(m.signature.image) + '" alt="橫式簽名"><img class="v" src="' + esc(m.signature.imageV) + '" alt="直式簽名"></div>' : "<div>尚未簽名</div>") + '<div><button class="btn ghost sm" onclick="go(\'sign\',{})">' + ic("pen", 18) + "重新簽名</button></div></div>" + '<div class="list">' + (isEhs() ? '<button class="li" onclick="go(\'exportData\')">' + ic("pdf", 22, 2.2) + '<span class="mn"><span class="nm">匯出與補發</span><span class="mt">挑人或部門匯出 PDF：下載、存 Drive／NAS、寄信補發</span></span><span class="chev">' + ic("right", 18) + "</span></button>" : "") + (isEhs() ? '<button class="li" onclick="sysReset()">' + ic("refresh", 22, 2.2) + '<span class="mn"><span class="nm">系統重新整理</span><span class="mt">後台試算表被動到、名單或資料讀不到時按（不刪資料）</span></span></button>' : "") + '<button class="li" onclick="go(\'personHist\',{})">' + ic("cal", 22, 2.2) + '<span class="mn"><span class="nm">我的工作履歷</span><span class="mt">負責的表與設備、填寫、送審、異常紀錄</span></span><span class="chev">' + ic("right", 18) + "</span></button>" + '<button class="li" onclick="go(\'mailPref\')">' + ic("mail", 22, 2.2) + '<span class="mn"><span class="nm">通知設定</span><span class="mt">年檢提前幾天提醒、不想收的 Email</span></span><span class="chev">' + ic("right", 18) + "</span></button>" + '<button class="li" onclick="go(\'remind\')">' + ic("bell", 22, 2.2) + '<span class="mn"><span class="nm">提醒設定</span></span><span class="chev">' + ic("right", 18) + "</span></button>" + "<button class=\"li\" onclick=\"refreshMe().then(function(){toast('已更新','ok')})\">" + ic("refresh", 22, 2.2) + '<span class="mn"><span class="nm">重新讀取設定</span><span class="mt">環安衛中心改了表單或指派後按這裡</span></span></button>' + '<button class="li" onclick="go(\'privacy\')">' + ic("info", 22, 2.2) + '<span class="mn"><span class="nm">隱私與資料使用說明</span><span class="mt">系統存了您哪些資料、存多久、誰看得到</span></span><span class="chev">' + ic("right", 18) + "</span></button>" + '<button class="li" onclick="logout()" style="color:var(--ngT)">' + ic("logout", 22, 2.2) + '<span class="mn"><span class="nm">換人使用／登出這支手機</span><span class="mt">換別人抄表時用；手機裡沒上傳的檢點會先保留</span></span></button>' + '</div><div class="ver">v' + APP_VERSION + "</div>";
 };
 
 var PRIV_SEC = [ [ "誰在使用您的資料", [ "員和工業股份有限公司 環安衛中心（ehs@ucicpu.com.tw）。" ] ], [ "為什麼要這些資料", [ "依職業安全衛生法與職業安全衛生管理辦法執行自動檢查、作業檢點、教育訓練與異常改善追蹤，並作為 ISO 14001、ISO 45001 的紀錄。" ] ], [ "系統存了什麼", [ "姓名、部門、身分；單位負責人與環安衛另存 Email，用來寄提醒。", "電子簽名：套印在您送出的檢點表、簽到表與核准文件。", "您填的檢點結果、異常說明、改善照片、上課與閱讀紀錄。", "登入的手機：只存這支手機登入代碼的加密值、登入時間與最後使用日。系統不會讀取手機裡的照片、通訊錄或位置。", "開啟通知時：瀏覽器給的推播位址，不含您的個人內容。", "App 出錯時：錯誤訊息、在哪一頁、App 版本，用來修正問題。", "問小恩時：問題會送到小恩的伺服器，由 Google Gemini 產生回答。請不要在問題裡寫個人資料或公司機密。" ] ], [ "存在哪裡", [ "公司的 Google 雲端試算表與雲端硬碟，以及公司 NAS。App 程式公開在 GitHub，但不含任何人員或公司資料。" ] ], [ "誰看得到", [ "您本人、您單位的單位負責人、環安衛中心與系統維護人員。主管機關檢查或 ISO 稽核時，依法提供相關紀錄。" ] ], [ "保存多久", [ "檢點紀錄、簽名與核准文件：屬法定與 ISO 紀錄，依員和工業紀錄管制規定保存（自動檢查紀錄依法至少保存 3 年）。", "App 通知保留 180 天、錯誤紀錄 90 天、操作紀錄 120 天，之後移到公司 NAS 的年度封存檔。" ] ], [ "帳號與手機", [ "離職或調離時，環安衛中心把您從人員名單移除，登入立即失效。手機超過 180 天沒用會自動登出。手機遺失請馬上通知環安衛中心停用。" ] ], [ "您的權利", [ "依個人資料保護法第 3 條，您可以向環安衛中心查詢、閱覽、複製、補充或更正您的資料，或請求停止使用、刪除；依法必須保存的紀錄除外。" ] ] ];
