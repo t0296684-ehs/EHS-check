@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.62.1";
+var APP_VERSION = "0.62.2";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
@@ -2358,12 +2358,12 @@ PAGES.sign = function() {
  var has = S.me && S.me.signature;
  var h = '<div class="steps"><div class="' + (v ? "done" : "cur") + '"><i></i><span>' + (v ? ic("check", 14, 3.2) + "1 橫式已完成" : "1 橫式簽名") + "</span></div>" + '<div class="' + (v ? "cur" : "") + '"><i></i><span>2 直式簽名</span></div></div>';
  if (v) {
-  h += (pv ? '<div id="sigV" class="vpon"><div class="card vprev" id="vprev">' + loading("把橫式簽名轉成直式…") + "</div>" : "") + '<div class="h2">在直的框裡，由上往下簽</div><div class="lead">每日檢點表的「檢查人員簽章」在每天那一格，很窄，所以要一個直的簽名。請<b>由上往下</b>簽全名。</div>' + '<div class="sigwrap"><div class="sigv"><div class="arw" aria-hidden="true"><span>由</span><span>上</span><span>往</span><span>下</span>' + '<svg class="ic" width="28" height="110" viewBox="0 0 28 110" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4v98M4 90l10 12 10-12"/></svg></div>' + '<canvas id="cv" class="sigbox" aria-label="直式簽名區，由上往下簽"></canvas><span class="sp"></span></div>';
+  h += (pv ? '<div id="sigV" class="vpon"><div class="card vprev" id="vprev">' + loading("把橫式簽名轉成直式…") + "</div>" : "") + '<div class="h2">在直的框裡，由上往下簽</div><div class="lead">每日檢點表的簽名格很窄，要用直的簽名。</div>' + '<div class="sigwrap"><div class="sigv"><div class="arw" aria-hidden="true"><span>由</span><span>上</span><span>往</span><span>下</span>' + '<svg class="ic" width="28" height="110" viewBox="0 0 28 110" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4v98M4 90l10 12 10-12"/></svg></div>' + '<canvas id="cv" class="sigbox" aria-label="直式簽名區，由上往下簽"></canvas><span class="sp"></span></div>';
  } else {
-  h += '<div class="h2">請用手指簽全名</div><div class="lead">只要簽<b>這一次</b>，存在系統裡，之後每次送出都會自動帶入，不用每天簽。</div>' + '<div class="sigwrap"><div class="sgbox"><canvas id="cv" class="sigbox" aria-label="橫式簽名區"></canvas>' + (fr ? sigTap() : "") + "</div>";
+  h += '<div class="h2">請用手指簽全名</div><div class="lead">簽這一次就好，之後自動帶入。</div>' + '<div class="sigwrap"><div class="sgbox"><canvas id="cv" class="sigbox" aria-label="橫式簽名區"></canvas>' + (fr ? sigTap() : "") + "</div>";
  }
  h += '<div class="right">' + (v || fr ? "" : '<button class="btn ghost sm" onclick="sigBig()">' + ic("pen", 18) + "放大簽</button>") + (v && SIG.h ? '<button class="btn ghost sm" id="sigAuto" onclick="sigAutoV()">' + ic("refresh", 18) + "重新自動轉</button>" : "") + '<label class="btn ghost sm upl">' + ic("up", 18) + '上傳簽名照片<input type="file" accept="image/*" id="sigFile" onchange="sigUpload(this)" hidden></label>' + '<button class="btn ghost sm" onclick="sigClear()">' + ic("refresh", 18) + "清除重簽</button></div></div>" + '<div class="muted upnote">也可以在白紙上用黑筆' + (v ? "<b>由上往下</b>" : "") + "簽好、拍照上傳，系統會自動去掉背景。</div>" + (pv ? "</div>" : "");
- if (!v) h += '<div class="box info"><div class="r">' + ic("info", 22) + '<div class="bt"><div class="m">' + (fr ? "簽一次就好。每日檢點表的格子很窄，要用直的，系統會自動轉，不用再簽一次。" : "這個簽名用在定期檢查表與送審。下一步再簽一個直的，給每日檢點表用。") + "</div></div></div></div>";
+ if (!v) h += '<div class="box info"><div class="r">' + ic("info", 22) + '<div class="bt"><div class="m">' + (fr ? "每日檢點表用的直式簽名，系統會自動轉。" : "用在定期檢查表與送審，下一步再簽一個直的。") + "</div></div></div></div>";
  if (has && !pv) h += '<div class="card"><div class="muted">目前的簽名（按儲存才會換掉）</div><div class="sigimgs"><img src="' + esc(has.image) + '" alt="目前的橫式簽名">' + (has.imageV ? '<img class="v" src="' + esc(has.imageV) + '" alt="目前的直式簽名">' : "") + "</div></div>";
  $("app").innerHTML = h;
  var bk = v ? "上一步" : has && has.imageV ? "返回" : "重新選身分";
@@ -2951,7 +2951,7 @@ function sigAutoV() {
   SIG.vprev = o;
   if ($("sigV")) $("sigV").classList.add("vpon");
   if ($("sigBtn")) $("sigBtn").hidden = true;
-  box.innerHTML = '<div class="mr"><b>自動轉成的直式簽名</b></div>' + (ro ? '<div class="muted">每日檢點表的簽名格很窄，系統把您的簽名轉成直的放進去，不用再簽一次。</div>' : '<div class="muted">請確認<b>每個字都完整、上下順序正確</b>' + (exact ? "" : "（字有連在一起，系統是猜著切的，特別注意）") + "。</div>") + '<div class="vpv"><img alt="自動轉成的直式簽名" src="' + o.toDataURL("image/png") + '"></div>' + '<div class="btns r12"><button class="btn ghost" onclick="vpNo()">我自己簽</button><button class="btn" onclick="vpYes()">' + ic("check", 20, 2.8) + "用這個直式</button></div>";
+  box.innerHTML = '<div class="mr"><b>自動轉成的直式簽名</b></div>' + (ro ? '<div class="muted">每日檢點表用這個直式簽名。</div>' : '<div class="muted">請確認<b>每個字都完整、上下順序正確</b>' + (exact ? "" : "（字有連在一起，系統是猜著切的，特別注意）") + "。</div>") + '<div class="vpv"><img alt="自動轉成的直式簽名" src="' + o.toDataURL("image/png") + '"></div>' + '<div class="btns r12"><button class="btn ghost" onclick="vpNo()">我自己簽</button><button class="btn" onclick="vpYes()">' + ic("check", 20, 2.8) + "用這個直式</button></div>";
   coachSign();
  }));
 }

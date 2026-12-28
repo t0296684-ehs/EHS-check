@@ -447,7 +447,7 @@ function bpPick(el, d) {
 PAGES.claim = function() {
  setTitle("申請表單");
  var list = S.me.claimable || [], multi = S.me.depts.length > 1;
- var h = '<div class="box info"><div class="r">' + ic("info", 22) + '<div class="bt"><div class="m">單位負責人指派給您的表會自動出現在首頁，不用申請。這裡是本課其他還沒指派給您的表或設備；想多負責哪一項，按「申請」送給單位負責人，核准後就會出現在首頁。' + "要取消請洽單位負責人。</div></div></div></div>";
+ var h = '<div class="box info"><div class="r">' + ic("info", 22) + '<div class="bt"><div class="m">想多負責哪一項，按「申請」，單位負責人核准後會出現在首頁。' + "要取消請洽單位負責人。</div></div></div></div>";
  S.me.depts.forEach((function(d) {
   var mine = list.filter((function(x) {
    return x.dept === d.id;
@@ -528,7 +528,7 @@ PAGES.claimReview = function() {
  })).map((function(x) {
   return x.id;
  }));
- var h = '<div class="muted upnote">同仁申請負責的表或設備。核准後馬上出現在他的手機上，環安衛中心會收到異動通知；退回請寫原因。環安衛或您已經直接派給他的，系統會自動結案，不用再按。</div>';
+ var h = '<div class="muted upnote">核准後馬上出現在他的手機上。退回請寫原因。</div>';
  if (cr.list.length > 1) h += '<div class="card" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">' + '<label style="display:flex;align-items:center;gap:6px;margin-right:auto"><input type="checkbox" ' + (ids.length === cr.list.length ? "checked " : "") + 'onchange="claimSelAll(this.checked)">全選（已選 ' + ids.length + " / " + cr.list.length + " 件）</label>" + '<button class="btn sm"' + (ids.length ? "" : " disabled") + ' onclick="claimDecide(null,' + jsq("approve") + ')">核准勾選的 ' + ids.length + " 件</button>" + '<button class="btn sm ghost"' + (ids.length ? "" : " disabled") + ' onclick="claimDecide(null,' + jsq("reject") + ')">退回勾選的</button></div>';
  h += cr.list.length ? '<div class="list">' + cr.list.map((function(x) {
   return '<div class="li">' + (cr.list.length > 1 ? '<input type="checkbox" style="width:22px;height:22px;margin-right:10px;flex:none" ' + (sel[x.id] ? "checked " : "") + 'onchange="claimSel(' + jsq(x.id) + ',this.checked)">' : "") + '<span class="mn"><span class="nm">' + esc(x.move ? x.what + "，改由 " + x.name + " 負責" : x.name + "：" + x.what) + '</span><span class="mt">' + esc(x.dept + "・" + x.time.slice(5) + " 申請") + "</span>" + '<span class="mt">' + esc(x.users.length ? "目前負責：" + x.users.join("、") : "目前沒有人負責") + "</span>" + (x.note ? '<span class="mt">' + esc(x.note) + "</span>" : "") + '<span class="btns"><button class="btn sm" onclick="claimDecide(' + jsq(x.id) + "," + jsq("approve") + ')">核准</button><button class="btn sm ghost" onclick="claimDecide(' + jsq(x.id) + "," + jsq("reject") + ')">退回</button></span></span></div>';
@@ -602,7 +602,7 @@ PAGES.notice = function() {
    if (!x.read) S.ntNew[x.id] = 1;
   }));
  }
- var h = (window.pushRow ? pushRow() : "") + '<div class="muted upnote">最近 60 天和您有關的通知。點一則就算讀過，或按「全部已讀」。還沒處理的工作，每週五中午另外寄信提醒。</div>';
+ var h = (window.pushRow ? pushRow() : "") + '<div class="muted upnote">最近 60 天的通知</div>';
  if (!list.length) h += '<div class="empty">目前沒有通知</div>'; else h += ntListHtml(list, (function(x) {
   var bc = x.type === "廣播";
   return '<div class="li nt' + (x.read ? "" : " unread") + (bc ? " bcn" : "") + '"' + (x.read ? "" : ' role="button" tabindex="0" onclick="ntRead([' + jsq(x.id) + '])"') + '><span class="mn"><span class="mt">' + esc((bc ? "環安衛中心廣播" : (x.type || "") + (x.dept ? "・" + x.dept : "")) + "・" + x.time.slice(5).replace("-", "/")) + "</span>" + '<span class="nm">' + (x.read ? "" : '<i class="ndot"></i>') + esc(x.title) + '</span><span class="mt nb">' + esc(bc ? bcBody(x.body) : x.body) + "</span></span></div>";
@@ -921,7 +921,7 @@ PAGES.track = function() {
    return '<option value="' + esc(d) + '"' + (S.tkD === d ? " selected" : "") + ">" + esc(d) + "</option>";
   })).join("") + "</select>" : "") + "</div>";
  }
- if (tab === "open") h += '<div class="muted upnote">檢點時打了「異常」的項目、設備回報的異常，會自動列在這裡。改善好了，點「填寫改善」寫處理方式、附改善後照片，送單位負責人確認後結案。同一個項目還沒結案前再異常，會記在同一件。</div>';
+ if (tab === "open") h += '<div class="muted upnote">改善好了按「填寫改善」，附上照片，單位負責人確認後結案。</div>';
  if (tab === "open") list = list.slice().sort((function(a, c) {
   return tkAge(c) - tkAge(a);
  }));
@@ -1497,7 +1497,7 @@ PAGES.team = function() {
   var eduLeft = tm.people.filter((function(p) {
    return p.edu && p.edu.length;
   })).length;
-  h += '<div class="muted upnote">點一位同仁，勾選他負責的表單和設備。人員、表單、設備的新增或停用請洽環安衛中心。</div>' + (eduLeft ? '<div class="muted upnote wn">' + esc("本課有 " + eduLeft + " 位同仁的教育訓練還沒完成，請提醒他們打開 App「環安衛教育訓練」看完") + "</div>" : "");
+  h += '<div class="muted upnote">點同仁，勾選他負責的表單和設備。人員、表單、設備要增減，請洽環安衛中心。</div>' + (eduLeft ? '<div class="muted upnote wn">' + esc("本課有 " + eduLeft + " 位同仁的教育訓練還沒完成，請提醒他們打開 App「環安衛教育訓練」看完") + "</div>" : "");
   h += '<div class="list">' + tm.people.map((function(p) {
    var mine = p.forms.concat(p.equips).map((function(k) {
     return nameOf[k];
@@ -2172,7 +2172,7 @@ PAGES.teamPerson = function() {
   })).join("") + "</div>";
  };
  var mo = Number(tm.month.slice(5)) + " 月";
- $("app").innerHTML = '<div class="muted upnote">勾選 ' + esc(name) + " 負責的表單與設備。同一項可以多人一起負責；取消勾選不會影響其他人。</div>" + '<button class="btn ghost" onclick="go(\'personHist\',{name:' + jsq(name) + '})">' + ic("cal", 18, 2.2) + "看 " + esc(name) + " 的工作履歷</button>" + '<button class="btn ghost" onclick="teamHandover(' + jsq(tm.dept) + "," + jsq(name) + ')">' + ic("swap", 18, 2.4) + "全部轉給別人（請假、離職交接）</button>" + sec("form", "表單") + sec("equip", "設備");
+ $("app").innerHTML = '<div class="muted upnote">勾選 ' + esc(name) + " 負責的表單與設備，同一項可以多人負責。</div>" + '<button class="btn ghost" onclick="go(\'personHist\',{name:' + jsq(name) + '})">' + ic("cal", 18, 2.2) + "看 " + esc(name) + " 的工作履歷</button>" + '<button class="btn ghost" onclick="teamHandover(' + jsq(tm.dept) + "," + jsq(name) + ')">' + ic("swap", 18, 2.4) + "全部轉給別人（請假、離職交接）</button>" + sec("form", "表單") + sec("equip", "設備");
  var n = teamPersonDiff().length;
  bar('<div class="btns r21"><button class="btn"' + (n ? "" : " disabled") + " onclick=\"teamPersonSave('now')\">" + ic("check", 22, 2.8) + (n ? "今天起生效（" + n + " 項）" : "沒有變更") + "</button>" + '<button class="btn ghost"' + (n ? "" : " disabled") + " onclick=\"teamPersonSave('next')\">" + "下月起（" + esc(mo) + "）</button></div>");
 };
@@ -2248,7 +2248,7 @@ PAGES.mine = function() {
    })).join("") + "</div>";
   }
  }));
- if (!h) h = '<div class="empty">目前沒有指派給您的表</div>'; else if (part !== "daily") h = '<div class="box info"><div class="r">' + ic("info", 22) + '<div class="bt"><div class="m">每年、每兩年的檢查從上次檢查日起算，期限前做完就好；期限前 90 天起才能填下一次。快到期時首頁會提醒，提前幾天可以在「設定→通知設定」選。</div></div></div></div>' + h;
+ if (!h) h = '<div class="empty">目前沒有指派給您的表</div>'; else if (part !== "daily") h = '<div class="box info"><div class="r">' + ic("info", 22) + '<div class="bt"><div class="m">每年、每兩年的檢查，期限前 90 天起可以填。</div></div></div></div>' + h;
  if (m.claimable && m.claimable.length && !isMgr()) h += '<button class="btn ghost" onclick="go(\'claim\')">' + ic("plus", 20, 2.6) + "申請負責本課其他表或設備</button>";
  h = sendBar(part === "pick") + h;
  $("app").innerHTML = h;
@@ -2727,7 +2727,7 @@ PAGES.fill = function() {
   S.topExtra = '<div class="prog"><div class="prog-in"><div class="pt"><span>已勾 <b>' + st.cnt + "</b> / " + st.total + " 項</span>" + (st.todo.length ? '<span class="pr">還有 ' + st.todo.length + " 項</span>" : '<span class="pr okt">全部勾完了</span>') + "</div>" + '<div class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="' + st.total + '" aria-valuenow="' + st.cnt + '"><i class="' + (st.todo.length ? "" : "full") + '" style="width:' + pct + '%"></i></div>' + '<div class="seg" role="tablist"><button role="tab" aria-selected="' + (ff === "all") + '" class="' + (ff === "all" ? "on" : "") + '" onclick="fillFilter(\'all\')">全部 ' + st.total + "</button>" + '<button role="tab" aria-selected="' + (ff === "todo") + '" class="' + (ff === "todo" ? "on" : "") + '" onclick="fillFilter(\'todo\')">未勾 ' + st.todo.length + "</button>" + '<button role="tab" aria-selected="' + (ff === "bad") + '" class="ngc' + (ff === "bad" ? " on" : "") + '" onclick="fillFilter(\'bad\')">異常 ' + st.bad.length + "</button></div></div></div>";
  }
  var metaTxt = [ deptOf(a.dept), a.object, a.kind ].filter(String).join("｜");
- var h = bfBanner() + '<div class="meta">' + esc(metaTxt) + "</div>" + (S.share || demoDept(a.dept) || bfCur() ? '<div class="dwrap"><div class="lbl">檢查日期 ' + (fm.date === t ? pill("ok", "", md(fm.date) + "（" + wk(fm.date) + "）今天") : pill("warn", "", "補填 " + md(fm.date) + "（" + wk(fm.date) + "），不是今天")) + "</div></div>" : '<div class="dwrap"><div class="lbl"><label for="dt">檢查日期</label>' + (fm.date === t ? pill("ok", "", "今天") : pill("warn", "", "補登")) + "</div>" + '<input type="date" class="field" id="dt" value="' + esc(fm.date) + '" max="' + t + '" min="' + minD + '" onchange="fillDate(this.value)">' + '<div class="hint">補填其他天：到「檢點」按「月曆・補填」，再點日期（最早可補到 ' + md(minD) + "）</div></div>" + (fm.date !== t ? '<div class="box warn"><div class="r">' + ic("warn", 22) + '<div class="bt"><b>補填 ' + md(fm.date) + "（" + wk(fm.date) + "）的紀錄，不是今天</b>" + '<div class="m">請確認這天確實有做檢查。建議當天檢查、當天填寫，檢查表才有實際作用；補填會記下填寫時間，單位負責人與環安衛看得到。</div></div></div></div>' : ""));
+ var h = bfBanner() + '<div class="meta">' + esc(metaTxt) + "</div>" + (S.share || demoDept(a.dept) || bfCur() ? '<div class="dwrap"><div class="lbl">檢查日期 ' + (fm.date === t ? pill("ok", "", md(fm.date) + "（" + wk(fm.date) + "）今天") : pill("warn", "", "補填 " + md(fm.date) + "（" + wk(fm.date) + "），不是今天")) + "</div></div>" : '<div class="dwrap"><div class="lbl"><label for="dt">檢查日期</label>' + (fm.date === t ? pill("ok", "", "今天") : pill("warn", "", "補登")) + "</div>" + '<input type="date" class="field" id="dt" value="' + esc(fm.date) + '" max="' + t + '" min="' + minD + '" onchange="fillDate(this.value)">' + '<div class="hint">補填其他天：到「檢點」按「月曆・補填」，再點日期（最早可補到 ' + md(minD) + "）</div></div>" + (fm.date !== t ? '<div class="box warn"><div class="r">' + ic("warn", 22) + '<div class="bt"><b>補填 ' + md(fm.date) + "（" + wk(fm.date) + "）的紀錄，不是今天</b>" + '<div class="m">請確認這天確實有做檢查。補填會記下填寫時間，單位負責人與環安衛看得到。</div></div></div></div>' : ""));
  if (fm.locked) {
   h += '<div class="box warn lkbox"><div class="r">' + ic("info", 22) + '<div class="bt"><b>' + esc(Number(fm.date.slice(5, 7)) + " 月已經送審，不能再補填或修改") + '</b><div class="m">' + esc(fm.locked.msg) + "</div></div></div></div>";
   $("app").innerHTML = h;
@@ -3435,7 +3435,7 @@ function myUnconf(v) {
 function confirmBlock(v) {
  var a = myUnconf(v);
  if (!a.length) return "";
- return '<div class="box info cfm"><div class="r">' + ic("pen", 24) + '<div class="bt"><b>在試算表填的 ' + a.length + " 筆，請確認</b>" + '<div class="m">內容沒錯就按最下面「已全數確認無誤」，會記成您檢點的並帶入電子簽名；哪一筆要改，點那一筆「前往修改」，改好送出就算確認。</div></div></div>' + '<div class="list">' + a.map((function(x) {
+ return '<div class="box info cfm"><div class="r">' + ic("pen", 24) + '<div class="bt"><b>在試算表填的 ' + a.length + " 筆，請確認</b>" + '<div class="m">按「已全數確認無誤」後，記為您檢點並帶入簽名。要改的，點那一筆「前往修改」。</div></div></div>' + '<div class="list">' + a.map((function(x) {
   var inner = '<span class="mn"><span class="nm">' + esc(x.t) + '</span><span class="mt' + (x.ch ? " wn" : "") + '">' + esc(x.s) + (x.ch ? "・手機送出後在試算表被改過" : "") + "</span></span>";
   return x.key ? '<button class="li" style="min-height:56px" onclick="openFill(' + jsq(x.key) + "," + jsq(x.date) + ')">' + inner + '<span class="go">前往修改' + ic("arrow", 16, 2.6) + "</span></button>" : '<div class="li" style="min-height:56px">' + inner + '<span class="mt">要改請到試算表</span></div>';
  })).join("") + "</div>" + '<button class="btn navy" id="cfBtn" onclick="confirmFill()">' + ic("check", 20, 2.8) + "已全數確認無誤（" + a.length + " 筆，帶入我的簽名）</button></div>";
@@ -3948,7 +3948,7 @@ PAGES.smConfirm = function() {
  })));
  var h = '<div class="h2">送出前請確認</div><div class="lead">' + esc(v.dept + "・" + ymLabel(v.period)) + (v.who ? '</div><div class="lead">' + esc(!nAll ? "這個月您沒有要送的表。" : sent0 ? "您這個月已經送審。加送這 " + nAll + " 份後，整份會請單位負責人重新審核。" : "送您負責的 " + nAll + " 份表，別人幫您代填的日子一起送；送出後由單位負責人審核。") : "，整課一起送，送出後由單位負責人審核。") + "</div>" + (v.who ? smCoHtml(v) : "") + (oth.length ? '<div class="box info"><div class="r">' + ic("team", 22, 2.2) + '<div class="bt"><b>這幾天是別人填的，跟著您這份一起送</b>' + oth.map((function(o) {
   return '<div class="m">・<span>' + esc(o.name) + "</span> " + esc(o.md.join("、") + "：" + o.by) + "</div>";
- })).join("") + '<div class="m">請先點月曆那天看過內容；有問題先找代填的人，或請單位負責人處理。</div></div></div></div>' : "") + (v._ibLeft ? '<div class="box info"><div class="r">' + ic("info", 22, 2.2) + '<div class="bt"><b>剛填的 ' + v._ibLeft + " 張系統還在寫入</b>" + '<div class="m">不用等：按「確認送出」後，系統寫完會自動幫您送審，不用再按一次。下面的天數可能還沒算到這幾張。</div></div></div></div>' : "") + (v.who && !nAll ? "" : '<div class="card"><div class="muted">這個月的紀錄</div>' + lines.map((function(l) {
+ })).join("") + '<div class="m">請先點月曆那天看過內容；有問題先找代填的人，或請單位負責人處理。</div></div></div></div>' : "") + (v._ibLeft ? '<div class="box info"><div class="r">' + ic("info", 22, 2.2) + '<div class="bt"><b>剛填的 ' + v._ibLeft + " 張系統還在寫入</b>" + '<div class="m">可以直接按「確認送出」。下面的天數可能還沒算到這幾張。</div></div></div></div>' : "") + (v.who && !nAll ? "" : '<div class="card"><div class="muted">這個月的紀錄</div>' + lines.map((function(l) {
   return '<div class="sml">' + esc(l.replace(/^・/, "")) + "</div>";
  })).join("") + ((S.smBlank || []).length && !demoDept(v.dept) ? '<div class="muted sm2">沒紀錄的日子＝當天沒有運作，不用另外勾。</div>' : "") + "</div>" + '<div class="box warn"><div class="r">' + ic("warn", 24) + '<div class="bt"><b>送出後就鎖定</b><div class="m">App 和試算表都不能再修改，<b>除非單位負責人退回補正</b>。單位負責人還沒審核前，送出的人可以自己撤回。</div></div></div></div>' + '<label class="ck smck"><input type="checkbox" id="smChk" onchange="$(\'smGo\').disabled=!this.checked">' + "我已確認 " + Number(v.period.slice(5)) + " 月的紀錄，要送給單位負責人" + "</label>");
  $("app").innerHTML = h;
@@ -3968,7 +3968,9 @@ function smGo() {
 function shareTo(text) {
  if (navigator.share) navigator.share({
   text
- }).catch((function() {})); else if (navigator.clipboard) navigator.clipboard.writeText(text).then((function() {
+ }).catch((function(e) {
+  if (!e || e.name !== "AbortError") linkDlg("", text);
+ })); else if (navigator.clipboard) navigator.clipboard.writeText(text).then((function() {
   toast("已複製，貼到 LINE 給主管", "ok");
  })); else prompt("複製這段傳給主管：", text);
 }
@@ -4431,7 +4433,7 @@ PAGES.rvBatch = function() {
   $("app").innerHTML = '<div class="empty">目前沒有待您核准的紀錄。</div>';
   return bar('<button class="btn ghost" onclick="S.stack=[];go(\'home\',{},true)">' + ic("home", 20, 2.2) + "回首頁</button>");
  }
- var h = '<div class="box info"><div class="r">' + ic("info", 22) + '<div class="bt"><b>單位負責人都已核准，待您核准 ' + its.length + ' 份</b><div class="m">每人只列異常和改善狀態，設備正常的不列。有問題的排在前面；不想現在核准的，把勾拿掉就好。</div></div></div></div>';
+ var h = '<div class="box info"><div class="r">' + ic("info", 22) + '<div class="bt"><b>單位負責人都已核准，待您核准 ' + its.length + ' 份</b><div class="m">只列異常和改善狀態。暫不核准的，把勾拿掉。</div></div></div></div>';
  h += its.map((function(it, i) {
   var x = it.x, head = '<label class="ck rvbck"><input type="checkbox"' + (it.on ? " checked" : "") + (it.err || it.v && it.v.status !== "待環安衛審核" ? " disabled" : "") + ' onchange="S.rvb.items[' + i + '].on=this.checked;render()"><b>' + esc(x.who + "・" + x.dept + "・" + ymLabel(x.period)) + '</b><span class="muted">（' + x.n + " 份）</span></label>";
   if (it.err) return '<div class="card">' + head + errBox("讀不到這份", it.err) + "</div>";
@@ -4711,7 +4713,7 @@ PAGES.shareMake = function() {
   }));
  }));
  if (!S.arg.dept && ds.length === 1) S.arg.dept = ds[0].id;
- var h = '<div class="box info"><div class="r">' + ic("info", 22) + '<div class="bt"><b>休假或沒辦法檢點時用</b><div class="m">' + "① 選哪一天　② 選同事，直接分享到他的 App（他會收到通知，用他自己的電子簽名送出）。<br>同事沒有 App 帳號，才用最下面的「代填連結」傳 LINE。只能填那一天的每日檢點表。</div></div></div></div>";
+ var h = '<div class="box info"><div class="r">' + ic("info", 22) + '<div class="bt"><b>休假或沒辦法檢點時用</b><div class="m">' + "① 選哪一天　② 選同事<br>同事沒有 App 帳號，用最下面的「代填連結」。</div></div></div></div>";
  if (ds.length > 1) h += '<div class="sec">哪一課</div><div class="depts">' + ds.map((function(d) {
   var on = S.arg.dept === d.id;
   return '<button class="dept' + (on ? " on" : "") + '" aria-pressed="' + on + '" onclick="S.arg={dept:' + jsq(d.id) + '};render()">' + (on ? ic("check", 16, 3.2) : "") + esc(d.id) + "</button>";
@@ -5122,7 +5124,7 @@ PAGES.mailPref = function() {
  if (!S.perLead) S.perLead = S.me.perLead || 60;
  if (!S.mailOff) S.mailOff = (S.me.mailOff || []).slice();
  var boss = isMgr() || isEhs();
- var h = '<div class="box info"><div class="r">' + ic("info", 22) + '<div class="bt"><b>這裡只管要不要寄 Email 到公司信箱</b><div class="m">App 裡的「通知」照常都會收到，不能關。打勾＝要寄，取消打勾＝不寄。</div></div></div></div>';
+ var h = '<div class="box info"><div class="r">' + ic("info", 22) + '<div class="bt"><b>這裡只管要不要寄 Email 到公司信箱</b><div class="m">App 裡的通知照常會收到。</div></div></div></div>';
  if (S.me.hasEmail === false) h += '<div class="box warn"><div class="r">' + ic("warn", 22) + '<div class="bt"><div class="m">名單上沒有登記您的 Email，目前本來就不會收到信；要收信請洽環安衛中心。' + supAsk("名單上沒有我的 Email，請幫我登記：") + "</div></div></div></div>";
  h += MAIL_KINDS.filter((function(k) {
   return boss || k[0] !== "status";
@@ -5130,7 +5132,7 @@ PAGES.mailPref = function() {
   var on = S.mailOff.indexOf(k[0]) < 0;
   return '<div class="ritem"><label class="ck"><input type="checkbox" id="mk_' + k[0] + '" ' + (on ? "checked" : "") + ' onchange="mailKind(' + jsq(k[0]) + ',this.checked)"><span>' + esc(k[1]) + '<small class="muted" style="display:block;font-weight:400">' + esc(k[2]) + "</small></span></label></div>";
  })).join("");
- if (boss) h += '<div class="muted sm2">關掉「送審、待審核」信後，有紀錄要審核時只會在 App 首頁和通知看到，請記得定期打開 App。</div>';
+ if (boss) h += '<div class="muted sm2">關掉「送審、待審核」信後，要審核的只會在 App 看到。</div>';
  h = '<div class="sec">年檢、兩年檢提醒</div><div class="card"><label class="nl" for="plSel">到期前幾天開始提醒我</label><select id="plSel" class="field" onchange="S.perLead=Number(this.value)">' + [ 30, 45, 60, 75, 90 ].map((function(n) {
   return '<option value="' + n + '"' + (n === S.perLead ? " selected" : "") + ">" + n + " 天前</option>";
  })).join("") + '</select><div class="hint">從上次檢查日起算一年或兩年。剩 30 天、7 天會再提醒一次。</div></div><div class="sec">通知信（Email）</div>' + h;
@@ -5180,7 +5182,7 @@ PAGES.remind = function() {
  var list = (S.me.assigns || []).filter((function(a) {
   return !a.missingEquip && F(a.form);
  }));
- var h = '<div class="box info"><div class="r">' + ic("info", 22) + '<div class="bt"><b>時間到，手機會自己跳通知</b><div class="m">勾選要提醒的項目後按下方按鈕，會下載一個行事曆檔，用手機的「行事曆」開啟加入（不用開著 App）。之後要改，先到行事曆刪掉舊的再重新加入。</div></div></div></div>';
+ var h = '<div class="box info"><div class="r">' + ic("info", 22) + '<div class="bt"><b>時間到，手機會自己跳通知</b><div class="m">勾選後按下方按鈕，把檔案加入手機的「行事曆」。要改時，先刪掉舊的。</div></div></div></div>';
  var row = function(key, title, freq, r) {
   var x = '<div class="ritem"><label class="ck"><input type="checkbox" ' + (r.on ? "checked" : "") + ' onchange="remSet(' + jsq(key) + ",'on',this.checked)\"><span>" + (Array.isArray(title) ? title.map((function(t) {
    return "<span>" + esc(t) + "</span>";
@@ -5363,7 +5365,7 @@ function expRender() {
  var ck = function(kind, v, label) {
   return '<label class="ck"><input type="checkbox" ' + (x[kind].indexOf(v) >= 0 ? "checked" : "") + ' onchange="expPick(' + jsq(kind) + "," + jsq(v) + ',this.checked)"><span>' + esc(label) + "</span></label>";
  };
- var h = expTabs() + '<div class="box info"><div class="r">' + ic("info", 22) + '<div class="bt"><b>每月核准後照常自動歸檔</b><div class="m">這裡是另外要資料時用（例如勞檢、稽核要看某幾個月或某幾張表）。一個部門一個月一份 PDF，多份會打包成 zip 下載。</div></div></div></div>';
+ var h = expTabs() + '<div class="box info"><div class="r">' + ic("info", 22) + '<div class="bt"><b>每月核准後照常自動歸檔</b><div class="m">勞檢、稽核要資料時，從這裡下載。</div></div></div></div>';
  h += '<div class="card"><div class="muted">月份</div><div class="ropts"><input type="month" class="field" value="' + esc(x.from) + '" onchange="S.exp.from=this.value"><span>到</span><input type="month" class="field" value="' + esc(x.to) + '" onchange="S.exp.to=this.value"></div></div>';
  units.forEach((function(u) {
   var ds = o.depts.filter((function(d) {
@@ -5858,7 +5860,7 @@ function sfRender() {
  })).join("") + "</div>";
  var it = list[sf.fi];
  if (sf.review) h += sfRevHead(); else if (sf.period === t.slice(0, 7) && !sfLock(it, Number(t.slice(8)))) h += '<div class="sftool"><button class="btn ghost sm" onclick="sfToday()">' + ic("check", 18, 3) + "今天（" + md(t) + '）全部正常</button><button class="btn ghost sm" onclick="sfTodayNoWork()">今天無作業</button></div>';
- if (!sf.review && !demoDept(v.dept) && (v.status === "填寫中" || v.status === "退回")) h += '<div class="sfhelp">' + ic("info", 16, 2.4) + "<span>點格子直接打字：1 或 V＝正常、2 或 X＝異常、3 或 -＝不適用（依各項的選項）。方向鍵、Tab、Enter 移動；拖曳或 Shift＋方向鍵選一整片一起填；可以從 Excel 複製貼上；Ctrl＋Z 復原。補填的日子會記下填寫時間，單位負責人與環安衛看得到。</span></div>";
+ if (!sf.review && !demoDept(v.dept) && (v.status === "填寫中" || v.status === "退回")) h += '<div class="sfhelp">' + ic("info", 16, 2.4) + "<span>1＝正常、2＝異常、3＝不適用，也可以從 Excel 貼上。補填會記下填寫時間。</span></div>";
  h += '<div class="sfwrap"><div class="sfgrid" id="sfg" tabindex="0" aria-label="' + esc(it.f.name) + '">' + sfTable(it) + '</div><div class="sfside" id="sfs"></div></div>' + sfPeriodic();
  $("app").innerHTML = h;
  for (var d = 1; d <= sfDays(sf.period); d++) sfPaintDay(it, d);
@@ -6759,7 +6761,7 @@ function sfPeriodic() {
   var picks = (S.me.assigns || []).filter((function(a) {
    return a.dept === v.dept && (a.pick || a.missingEquip) && F(a.form);
   }));
-  if (picks.length) h += '<div class="sec">我負責的定期檢查<small>每月、每年這類一次一張的表：點一下逐項填，附照片用電腦選檔案即可</small></div><div class="list sfplist">' + picks.map((function(a) {
+  if (picks.length) h += '<div class="sec">我負責的定期檢查<small>點一下開始填</small></div><div class="list sfplist">' + picks.map((function(a) {
    var f = F(a.form), ttl = f.name + (a.object ? "・" + a.object + (a.objectName ? " " + a.objectName : "") : "") + (a.kind ? "・" + a.kind : "");
    if (a.missingEquip) return '<div class="li"><span class="mn"><span class="nm">' + esc(f.name) + '</span><span class="mt">後台還沒建立' + esc(a.missingEquip) + "編號，請洽環安衛中心</span></span>" + supAsk(f.name + "：後台還沒建立" + a.missingEquip + "編號") + "</div>";
    return '<button class="li" onclick="openFill(' + jsq(a.key) + ')"><span class="mn"><span class="nm">' + esc(ttl) + '</span><span class="mt">' + esc(dueMeta(a)) + "</span></span>" + duePill(a) + "</button>";
@@ -6884,7 +6886,7 @@ function tmxHtml(tm) {
  var nf = cols.filter((function(x) {
   return x.kind === "form";
  })).length;
- var h = '<div class="muted upnote">每一列一位檢點人員、每一欄一張表或一台設備：勾選＝負責，同一項可以多人。改完按下方「今天起生效」或「下月起」一次存。人員、表單、設備的新增或停用請洽環安衛中心。</div>' + '<div class="tmx"><table><thead><tr><th class="t">檢點人員</th>' + (nf ? '<th class="grp" colspan="' + nf + '">表單</th>' : "") + (cols.length - nf ? '<th class="grp" colspan="' + (cols.length - nf) + '">設備</th>' : "") + '</tr><tr><th class="t"></th>' + cols.map((function(x) {
+ var h = '<div class="muted upnote">勾選＝負責，同一項可以多人。人員、表單、設備要增減，請洽環安衛中心。</div>' + '<div class="tmx"><table><thead><tr><th class="t">檢點人員</th>' + (nf ? '<th class="grp" colspan="' + nf + '">表單</th>' : "") + (cols.length - nf ? '<th class="grp" colspan="' + (cols.length - nf) + '">設備</th>' : "") + '</tr><tr><th class="t"></th>' + cols.map((function(x) {
   return '<th class="c' + (x.daily ? " dly" : "") + '" title="' + esc(x.name) + '"><span>' + esc(x.name) + "</span>" + (x.daily ? "<small>每日</small>" : "") + "</th>";
  })).join("") + "</tr></thead><tbody>";
  ops.forEach((function(p) {
@@ -7449,7 +7451,7 @@ PAGES.teamEq = function() {
  if (hasDaily && hasPer) h += '<label class="ck"><input type="checkbox"' + (st.split ? " checked" : "") + ' onchange="teqSplitTick(this.checked)"><span>每日和定期分給不同人<small class="muted">　例：機械手臂每日給操作員、每月給保養的人</small></span></label>';
  var empty = !st.d.length || st.split && !st.q.length;
  if (empty) h += '<div class="box warn"><div class="r">' + ic("warn", 22) + '<div class="bt"><div class="m">' + (st.split && !st.q.length ? "定期檢查至少要一位負責人。" : "沒有負責人＝這台設備本課不再使用（手機上看不到、不算缺漏）。") + "</div></div></div></div>";
- h += '<div class="muted upnote">多人一起負責：任何一位填了就算完成。「今天起」馬上換人；「下月起」這個月照舊，下個月 1 日自動換。當事人都會收到 App 通知。</div>';
+ h += '<div class="muted upnote">多人負責時，任何一位填了就算完成。</div>';
  var ehs = isEhs(), cats = ehs && tm.ehs ? tm.ehs.cats : [];
  h += '<div class="sec">設備資料</div><div class="card"><label class="nl" for="teqLoc">名稱或位置（車號、廠牌也寫這裡）</label><input id="teqLoc" class="field" value="' + esc(st.loc) + '" oninput="S.arg.st.loc=this.value">';
  if (ehs) {
@@ -7590,7 +7592,7 @@ PAGES.eqNew = function() {
  })).map((function(p) {
   return p.name;
  }));
- var h = '<div class="muted upnote">新增到「' + esc(tm.dept) + '」。設備類別決定要做哪些檢查；這一課有開的表才會出現在負責人的手機上（到「表單」分頁的「本課要用的表」設定）。</div><div class="card">' + '<label class="nl" for="enCat">設備類別</label><select id="enCat" class="field" onchange="S.arg.n.cat=this.value;render()">' + tm.ehs.cats.map((function(c) {
+ var h = '<div class="muted upnote">新增到「' + esc(tm.dept) + '」。設備類別決定要做哪些檢查。</div><div class="card">' + '<label class="nl" for="enCat">設備類別</label><select id="enCat" class="field" onchange="S.arg.n.cat=this.value;render()">' + tm.ehs.cats.map((function(c) {
   return "<option" + (c === n.cat ? " selected" : "") + ">" + esc(c) + "</option>";
  })).join("") + "</select>" + '<label class="nl" for="enNo">設備編號</label><input id="enNo" class="field" placeholder="例：3號、M-070" value="' + esc(n.obj) + '" oninput="S.arg.n.obj=this.value">' + '<label class="nl" for="enLoc">名稱或位置（選填）</label><input id="enLoc" class="field" placeholder="例：倉庫、TOYOTA 8FB25" value="' + esc(n.loc) + '" oninput="S.arg.n.loc=this.value">' + (TEQ_POWER_CATS.indexOf(n.cat) >= 0 ? '<label class="nl">動力</label><div class="seg">' + [ [ "", "引擎式" ], [ "電動", "電動" ] ].map((function(o) {
   return '<button class="' + (n.power === o[0] ? "on" : "") + '" onclick="S.arg.n.power=' + jsq(o[0]) + ';render()">' + o[1] + "</button>";
@@ -7640,7 +7642,7 @@ PAGES.deptForms = function() {
   })).join("") + "</div>";
  };
  var fs = tm.ehs.forms;
- $("app").innerHTML = '<div class="muted upnote">「' + esc(tm.dept) + "」要做哪些檢查、多久一次。選「不用」＝這課看不到這張表。分設備的表，還要這課有那類設備才會出現。改好按下方儲存，今天起生效。</div>" + sec("不分設備的表", fs.filter((function(f) {
+ $("app").innerHTML = '<div class="muted upnote">「' + esc(tm.dept) + "」要做哪些檢查、多久一次。儲存後今天起生效。</div>" + sec("不分設備的表", fs.filter((function(f) {
   return !f.equip;
  }))) + sec("分設備的表", fs.filter((function(f) {
   return f.equip;
@@ -7760,7 +7762,7 @@ PAGES.vendor = function() {
  var dep = ds.filter((function(d) {
   return d.dept === v.dept;
  }))[0], f = vdForm(v);
- var h = '<div class="muted upnote">廠商做的定期檢查，報告交到您手上時在這裡登錄：同一次檢查的設備一次勾完，報告每頁拍一張。每台設備會各自留一份紀錄（結果寫「詳附件」、附廠商報告），下月您送審時直接送環安衛。</div>';
+ var h = '<div class="muted upnote">登錄廠商做的定期檢查。同一次檢查的設備一起勾，報告每頁拍一張。</div>';
  if (ds.length > 1) h += '<div class="chips">' + ds.map((function(d) {
   return '<button class="chip' + (d.dept === v.dept ? " on" : "") + "\" onclick=\"vdSet('dept'," + jsq(d.dept) + ')">' + esc(d.dept) + "</button>";
  })).join("") + "</div>";
@@ -7795,7 +7797,7 @@ PAGES.vendor = function() {
  })).join("") + "</div>";
  h += '<div class="sec">④ 上傳廠商檢查報告<small>每頁一張，最多 20 頁</small></div>' + '<div class="box warn"><div class="r">' + ic("warn", 22) + '<div class="bt"><b>請附廠商的檢查證明</b><div class="m">要有廠商名稱、檢查日期、逐台的檢查項目與結果。只附維修單、報價單或發票，會被環安衛退件。</div></div></div></div>' + '<div class="card ev"><div class="pics">' + v.pages.map((function(p, i) {
   return '<div class="pic"><img src="' + esc(p.t) + '" alt="報告第 ' + (i + 1) + ' 頁"><button class="px" aria-label="移除這頁" onclick="vdDel(' + i + ')">' + ic("x", 16, 3) + "</button></div>";
- })).join("") + (v.pages.length < 20 ? '<label class="pic add">' + ic("plus", 26, 2.6) + '<span>拍照／選檔</span><input type="file" accept="image/*" multiple hidden onchange="vdPickFiles(this)"></label>' : "") + "</div>" + '<div class="hint">拍整頁、字要看得清楚；掃描檔請存成 JPG 再選（可以一次選多頁）。一份報告包含多台設備沒關係，每台的紀錄都會附上整份。</div></div>';
+ })).join("") + (v.pages.length < 20 ? '<label class="pic add">' + ic("plus", 26, 2.6) + '<span>拍照／選檔</span><input type="file" accept="image/*" multiple hidden onchange="vdPickFiles(this)"></label>' : "") + "</div>" + '<div class="hint">拍整頁，字要清楚。掃描檔請存成 JPG。</div></div>';
  $("app").innerHTML = h;
  vdBar();
 };
@@ -9146,7 +9148,7 @@ function eqOpen(i) {
   return row(o.dates.split(",")[0] ? md(o.dates.split(",")[0]) : "", o.item + (o.note ? "：" + o.note : "") + "（" + o.state + "）");
  })).join("") : "") + '<div class="chsec">最近紀錄</div>' + (x.recs.length ? x.recs.map((function(r) {
   return row(md(r.date), nm(r.form) + "・" + r.by + (r.sum ? "：" + r.sum : ""));
- })).join("") : '<div class="muted">還沒有定期檢查或保養維修紀錄（每日檢點看月曆）</div>') + '<button class="btn ghost" onclick="$(\'pDlg\').remove();goEqHist(' + jsq(S.eq.dept) + ",{cat:" + jsq(x.cat) + ",no:" + jsq(x.no) + '})">' + ic("cal", 20, 2.4) + "看完整設備履歷</button>" + (k ? "<button class=\"btn\" onclick=\"$('pDlg').remove();S.er=null;go('eqrep',{key:" + jsq(k) + '})">' + ic("pen", 20, 2.6) + '設備回報（保養／異常）</button><div class="tip">保養只記進這台的履歷，不通知；異常會通知單位負責人和環安衛，列管到改善結案。</div>' : "") + "</div>";
+ })).join("") : '<div class="muted">還沒有定期檢查或保養維修紀錄（每日檢點看月曆）</div>') + '<button class="btn ghost" onclick="$(\'pDlg\').remove();goEqHist(' + jsq(S.eq.dept) + ",{cat:" + jsq(x.cat) + ",no:" + jsq(x.no) + '})">' + ic("cal", 20, 2.4) + "看完整設備履歷</button>" + (k ? "<button class=\"btn\" onclick=\"$('pDlg').remove();S.er=null;go('eqrep',{key:" + jsq(k) + '})">' + ic("pen", 20, 2.6) + '設備回報（保養／異常）</button><div class="tip">保養記進履歷；異常會通知單位負責人和環安衛。</div>' : "") + "</div>";
  document.body.appendChild(dd);
  dd.addEventListener("click", (function(e) {
   if (e.target === dd) dd.remove();

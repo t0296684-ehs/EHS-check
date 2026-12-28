@@ -1,4 +1,4 @@
-var PLAT_VER = "0.62.1";
+var PLAT_VER = "0.62.2";
 
 function platHeal() {
  if (!navigator.onLine) return;
@@ -589,7 +589,7 @@ function permAsk(k) {
  d.id = "pDlg";
  d.className = "dlg";
  d.setAttribute("role", "alertdialog");
- d.innerHTML = '<div class="bx">' + ic("lock", 36, 2.2) + "<b>您沒有「" + esc(x.name) + "」權限</b><p>請先向單位負責人申請。按「申請開通」會通知環安衛中心，開通後重新打開 App 就能用。</p>" + '<button class="btn" id="pGo" onclick="permReq(' + jsq(k) + ')">申請開通</button><button class="btn ghost" onclick="$(\'pDlg\').remove()">取消</button></div>';
+ d.innerHTML = '<div class="bx">' + ic("lock", 36, 2.2) + "<b>您沒有「" + esc(x.name) + "」權限</b><p>請先向單位負責人申請，再按「申請開通」。</p>" + '<button class="btn" id="pGo" onclick="permReq(' + jsq(k) + ')">申請開通</button><button class="btn ghost" onclick="$(\'pDlg\').remove()">取消</button></div>';
  d.onclick = function(e) {
   if (e.target === d) d.remove();
  };
@@ -702,7 +702,7 @@ function copyText(txt, okMsg) {
    ok = document.execCommand("copy");
   } catch (e) {}
   el.remove();
-  if (ok) done(); else prompt("請長按複製：", txt);
+  if (ok) done(); else linkDlg("", txt);
  };
  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(done, old); else old();
 }
@@ -710,7 +710,62 @@ function copyText(txt, okMsg) {
 function shareLink(text, url) {
  if (navigator.share) navigator.share({
   text: text + "\n" + url
- }).catch((function() {})); else copyText(text + "\n" + url, "已複製，可以貼到 LINE");
+ }).catch((function(e) {
+  if (!e || e.name !== "AbortError") linkDlg(text, url);
+ })); else copyText(text + "\n" + url, "已複製，可以貼到 LINE");
+}
+
+function linkDlg(text, url, open) {
+ var all = text ? text + "\n" + url : url, late = function() {
+  toast("手機沒有放行，請長按網址選「拷貝」", "err", 4e3);
+ };
+ var copy = function(t, msg) {
+  var old = function() {
+   var el = $("lkUrl"), ok = false;
+   if (el) {
+    el.value = t;
+    el.removeAttribute("readonly");
+    el.focus();
+    el.select();
+    el.setSelectionRange(0, t.length);
+    try {
+     ok = document.execCommand("copy");
+    } catch (e) {}
+    el.value = url;
+    el.setAttribute("readonly", "");
+    el.blur();
+   }
+   if (ok) toast(msg, "ok"); else late();
+  };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then((function() {
+   toast(msg, "ok");
+  }), old); else old();
+ };
+ dlg("<b>連結好了</b>" + (text ? '<p style="white-space:pre-line">' + esc(text) + "</p>" : "") + '<textarea id="lkUrl" class="inp" rows="3" readonly onclick="this.select()" style="width:100%;font-size:13px;word-break:break-all">' + esc(url) + "</textarea>", [], true);
+ var box = $("pDlg").querySelector(".dbtns"), add = function(label, cls, fn) {
+  var b = document.createElement("button");
+  b.className = "btn" + (cls ? " " + cls : "");
+  b.textContent = label;
+  b.onclick = fn;
+  box.appendChild(b);
+ };
+ if (navigator.share) add("傳到 LINE 或其他 App", "", (function() {
+  navigator.share({
+   text: all
+  }).catch((function(e) {
+   if (!e || e.name !== "AbortError") copy(all, "已複製，可以貼到 LINE");
+  }));
+ }));
+ add("複製連結", navigator.share ? "ghost" : "", (function() {
+  copy(all, "已複製，可以貼到 LINE");
+ }));
+ if (open) add("打開看看", "ghost", (function() {
+  openUrl(url);
+ }));
+ add("關閉", "ghost", (function() {
+  var d = $("pDlg");
+  if (d) d.remove();
+ }));
 }
 
 function openUrl(url) {
@@ -1507,7 +1562,7 @@ PLAT_PAGES.envGrid = function() {
  }
  var M = G.m, n = envGDays(per), t = today(), lock = ENV_LK.indexOf(M.status) >= 0;
  var prev = ymd(new Date(Number(per.slice(0, 4)), Number(per.slice(5)) - 2, 1)).slice(0, 7), next = ymd(new Date(Number(per.slice(0, 4)), Number(per.slice(5)), 1)).slice(0, 7);
- var h = '<div class="card"><div class="sfnav"><button class="btn ghost sm" onclick="envGGo(' + jsq(prev) + ')">‹ 上個月</button><b>' + esc(ymLabel(per)) + "</b>" + (next <= t.slice(0, 7) ? '<button class="btn ghost sm" onclick="envGGo(' + jsq(next) + ')">下個月 ›</button>' : "") + '<span class="sfsp"></span>' + (isDesk() ? "" : '<button class="btn ghost sm" onclick="S.env=null;go(\'envSys\',{sys:' + jsq(sys) + '})">手機抄表畫面</button>') + pill(M.status === "已歸檔" ? "ok" : "info", "", M.status) + "</div>" + (lock ? "" : '<div class="sfhelp">' + ic("info", 16, 2.4) + "<span>點格子直接打數字，Enter 往下、Tab 往右、方向鍵移動；拖曳可選一片，Delete 清空；可以從 Excel 複製一整片貼上。Ctrl+Z 復原、Ctrl+S 儲存。0＝停機。</span></div>") + (M.trial ? '<div class="sfhelp">' + ic("warn", 16, 2.4) + "<span>試用中：切換當天兩邊合併，同一天同一項以舊系統為準，舊系統沒有的保留這裡抄的。</span></div>" : "") + "</div>";
+ var h = '<div class="card"><div class="sfnav"><button class="btn ghost sm" onclick="envGGo(' + jsq(prev) + ')">‹ 上個月</button><b>' + esc(ymLabel(per)) + "</b>" + (next <= t.slice(0, 7) ? '<button class="btn ghost sm" onclick="envGGo(' + jsq(next) + ')">下個月 ›</button>' : "") + '<span class="sfsp"></span>' + (isDesk() ? "" : '<button class="btn ghost sm" onclick="S.env=null;go(\'envSys\',{sys:' + jsq(sys) + '})">手機抄表畫面</button>') + pill(M.status === "已歸檔" ? "ok" : "info", "", M.status) + "</div>" + (lock ? "" : '<div class="sfhelp">' + ic("info", 16, 2.4) + "<span>點格子直接打數字，也可以從 Excel 貼上。0＝停機。</span></div>") + (M.trial ? '<div class="sfhelp">' + ic("warn", 16, 2.4) + "<span>試用中：切換當天兩邊合併，同一天同一項以舊系統為準，舊系統沒有的保留這裡抄的。</span></div>" : "") + "</div>";
  h = outboxBlock() + h;
  h += '<div class="eqinfo" id="eqinfo"></div><div class="sfgrid eqgrid" id="eqg" tabindex="0"><table><thead><tr><th class="t">項目</th>';
  for (var d = 1; d <= n; d++) {
@@ -2234,7 +2289,7 @@ PLAT_PAGES.envMonth = function() {
  var t = today(), rows = envCal(M, sys, per, t);
  var act = "", st = M.status;
  if ((st === "填寫中" || st === "退回") && per < t.slice(0, 7)) act = '<button class="btn" onclick="envAct(\'submit\')">' + ic("check", 20, 3) + "檢查並送出 " + Number(per.slice(5)) + " 月抄表紀錄</button>"; else if (st === "待主管確認" && M.canMgr || st === "待環安衛確認" && M.canEhs) act = '<label class="nl" for="envCm">退回原因：<b>寫要改哪一天、哪一項</b>（確認不用填，抄表的人看得到）</label><textarea id="envCm" class="note plain" oninput="rsnLive(this)" placeholder="退回時必填，例：11/5 放流流量計讀數不對，請補 11/12">' + esc(S.envCm || "") + '</textarea><div class="muted sm2 rsnTip" id="rsnTip"></div>' + '<div class="btns"><button class="btn redline rt"' + rtDis(S.envCm) + ' onclick="envAct(\'return\')">退回給抄表的人</button><button class="btn" onclick="envAct(\'approve\')">' + ic("check", 20, 3) + "確認 " + Number(per.slice(5)) + " 月抄表紀錄</button></div>";
- $("app").innerHTML = '<div class="card"><div class="mr"><b>本月狀態</b>' + pill(st === "已歸檔" ? "ok" : st === "退回" ? "ng" : "info", "", st) + "</div>" + '<div class="muted sm2">' + esc(M.layers === 3 ? "流程：抄表人送出 → 單位負責人（" + (M.mgr || "未設定") + "）確認 → 環安衛確認" : "流程：抄表人送出 → 環安衛確認") + "</div>" + (per < t.slice(0, 7) && (st === "填寫中" || st === "退回") ? '<div class="muted sm2">' + esc("沒抄到的日子先點那一天補填，補好再送出。確認的人就是送出的人時，那一關自動跳過；歸檔後隔天把操作紀錄 PDF 存到 NAS。") + "</div>" : "") + (st === "退回" && M.reason ? '<div class="box err"><div class="r">' + ic("ret", 22) + '<div class="bt"><b>退回原因</b><div class="m">' + esc(M.reason) + "</div></div></div></div>" : "") + "</div>" + rows;
+ $("app").innerHTML = '<div class="card"><div class="mr"><b>本月狀態</b>' + pill(st === "已歸檔" ? "ok" : st === "退回" ? "ng" : "info", "", st) + "</div>" + '<div class="muted sm2">' + esc(M.layers === 3 ? "流程：抄表人送出 → 單位負責人（" + (M.mgr || "未設定") + "）確認 → 環安衛確認" : "流程：抄表人送出 → 環安衛確認") + "</div>" + (per < t.slice(0, 7) && (st === "填寫中" || st === "退回") ? '<div class="muted sm2">' + esc("沒抄到的日子先補填，再送出。") + "</div>" : "") + (st === "退回" && M.reason ? '<div class="box err"><div class="r">' + ic("ret", 22) + '<div class="bt"><b>退回原因</b><div class="m">' + esc(M.reason) + "</div></div></div></div>" : "") + "</div>" + rows;
  if (act) bar(act);
 };
 
@@ -3013,7 +3068,7 @@ PLAT_PAGES.edu = function() {
   return;
  }
  if (view === "todo") {
-  h += todoL.length ? '<div class="muted upnote" style="margin:4px 2px 8px">期限近的在上面。教育訓練看完教材、按「我已完成」；要確認的文宣按「我已閱讀」；新的文宣打開看過就好。</div>' + '<div class="list">' + todoL.map(eduRow).join("") + "</div>" : '<div class="empty">都完成了，沒有待完成的</div>';
+  h += todoL.length ? '<div class="muted upnote" style="margin:4px 2px 8px">期限近的在上面</div>' + '<div class="list">' + todoL.map(eduRow).join("") + "</div>" : '<div class="empty">都完成了，沒有待完成的</div>';
   $("app").innerHTML = h;
   return;
  }
@@ -3599,19 +3654,19 @@ PLAT_PAGES.eduPost = function() {
  if (b.draftId) h += '<div class="box info"><div class="r">' + ic("info", 22) + '<div class="bt"><div class="m">這是小恩產生的文宣草稿：內容可以直接改，選好要發給誰再按發布。</div></div></div></div>';
  h += '<div class="sec">1. 類別</div><div class="seg">' + [ "教育訓練", "衛教文宣" ].map((function(c) {
   return '<button class="' + (b.cat === c ? "on" : "") + '" onclick="S.ep.cat=' + jsq(c) + ";S.ep.needAck=" + (c === "教育訓練") + ';render()">' + c + "</button>";
- })).join("") + "</div>" + '<div class="muted sm2">' + (course ? "教育訓練＝要簽到表：同仁看完按「我已完成」自動簽到；全員完成後您確認，電腦產生 P-05-01-A 簽到表放 NAS。" : "衛教文宣＝不出簽到表：只在「閱讀紀錄」看誰還沒看過。") + "</div>";
+ })).join("") + "</div>" + '<div class="muted sm2">' + (course ? "全員完成後產生 P-05-01-A 簽到表" : "不出簽到表，只記錄誰看過") + "</div>";
  h += '<div class="sec">2. 內容</div><div class="card ev"><label class="nl" for="epT">標題</label><input id="epT" class="field" maxlength="60" placeholder="例：有機溶劑危害告知" value="' + esc(b.title) + '" oninput="S.ep.title=this.value;epBar()">' + '<label class="nl" for="epB">說明</label><textarea id="epB" class="note plain" maxlength="3000" placeholder="重點、要注意的事" oninput="S.ep.body=this.value;epBar()">' + esc(b.body) + "</textarea>";
  if (course) h += '<div class="btns r3"><div><label class="nl" for="epH">上課時間（分鐘）</label><input id="epH" class="field" inputmode="numeric" placeholder="例：30、40、60" value="' + esc(b.hours) + '" oninput="S.ep.hours=this.value.replace(/[^0-9]/g,\'\');epBar()">' + eduMinsChips("epH") + "</div>" + '<div><label class="nl" for="epR">講師</label><input id="epR" class="field" value="' + esc(b.teacher) + '" oninput="S.ep.teacher=this.value"></div>' + '<div><label class="nl" for="epD">完成期限</label><input id="epD" class="field" type="date" value="' + esc(b.due) + '" onchange="S.ep.due=this.value"></div></div>';
  if (course) h += '<label class="nl" for="epTp">主題（NAS 歷年教育訓練資料裡的資料夾名稱）</label><input id="epTp" class="field" list="eduTopics" placeholder="例：一般安全衛生教育訓練" value="' + esc(b.topic) + '" oninput="S.ep.topic=this.value">' + '<datalist id="eduTopics">' + EDU_TOPICS.map((function(x) {
   return '<option value="' + esc(x) + '">';
- })).join("") + '</datalist><div class="muted sm2">簽到表與教材會放在 歷年教育訓練資料／民國年／主題；同主題的課會放同一個資料夾。</div>';
+ })).join("") + '</datalist><div class="muted sm2">同主題的課放同一個資料夾</div>';
  h += '<label class="nl">' + (course ? "教材" : "附件") + "（PDF、JPG、PNG，每個 10MB 以內，最多 5 個）</label>" + (b.files.length ? '<div class="list">' + b.files.map((function(f, i) {
   return '<div class="li">' + ic(/^image/.test(f.mime) ? "img" : "pdf", 22, 2.2) + '<span class="mn"><span class="nm">' + esc(f.name) + '</span><span class="mt">' + fsz(f.size) + "</span></span>" + '<select class="field sel" onchange="S.ep.files[' + i + '].lang=this.value">' + [ "zh", "th", "en" ].map((function(l) {
    return '<option value="' + l + '"' + ((f.lang || "zh") === l ? " selected" : "") + ">" + EDU_LANG[l] + "</option>";
   })).join("") + "</select>" + '<button class="lnk" onclick="S.ep.files.splice(' + i + ',1);render()">移除</button></div>';
  })).join("") + "</div>" : "") + (b.up ? loading("上傳中…（" + b.up + " 個）") : "") + (b.files.length < 5 ? '<label class="btn ghost filebtn">' + ic("plus", 18, 2.4) + '選擇檔案<input type="file" accept="application/pdf,image/jpeg,image/png" multiple onchange="epFiles(this)" hidden></label>' : "") + (b.files.length ? '<div class="muted sm2">同一份教材有中文、泰文版，各傳一個並選語言；同仁手機選泰文就先看到泰文版。</div>' : "") + (course ? '<label class="nl">YouTube 影片（選填，最多 8 支）</label>' + b.videos.map((function(u, i) {
   return '<div class="mr2"><input class="field" inputmode="url" placeholder="https://www.youtube.com/watch?v=…" value="' + esc(u) + '" oninput="S.ep.videos[' + i + ']=this.value;epBar()"><button class="lnk" onclick="S.ep.videos.splice(' + i + ',1);render()">移除</button></div>';
- })).join("") + (b.videos.length < 8 ? '<button class="btn ghost" onclick="S.ep.videos.push(\'\');render()">' + ic("plus", 18, 2.4) + "加一支影片</button>" : "") + (b.videos.length ? '<div class="muted sm2">貼網路上公開的 YouTube 影片網址就可以，App 用 YouTube 的播放器播放，不用下載。從同仁第一次打開課程算起，滿上面的「時數」才能考試或完成；作者不允許嵌入播放的影片，發布時會提醒您換一支。</div>' : "") : "") + '<label class="nl" for="epL">相關連結（選填）</label><input id="epL" class="field" inputmode="url" placeholder="https://" value="' + esc(b.link) + '" oninput="S.ep.link=this.value">' + "</div>";
+ })).join("") + (b.videos.length < 8 ? '<button class="btn ghost" onclick="S.ep.videos.push(\'\');render()">' + ic("plus", 18, 2.4) + "加一支影片</button>" : "") + (b.videos.length ? '<div class="muted sm2">貼公開的 YouTube 網址。從第一次打開課程算起，滿上面的時數才能考試或完成。</div>' : "") : "") + '<label class="nl" for="epL">相關連結（選填）</label><input id="epL" class="field" inputmode="url" placeholder="https://" value="' + esc(b.link) + '" oninput="S.ep.link=this.value">' + "</div>";
  if (course) {
   h += '<div class="sec">考題<small>選填，最多 20 題</small></div>' + (b.quiz.length ? '<div class="card"><label class="nl" for="epPass">及格分數（滿分 100，沒到要整份重考）</label><input id="epPass" class="field" inputmode="numeric" value="' + esc(b.pass) + '" oninput="S.ep.pass=this.value;epBar()"><div class="muted sm2">例：5 題、及格 80 分＝最多錯 1 題。沒過不會告訴同仁哪幾題錯，要整份重考。</div></div>' : "") + b.quiz.map((function(q, i) {
    return '<div class="card"><div class="mr"><b>第 ' + (i + 1) + ' 題</b><button class="lnk" onclick="S.ep.quiz.splice(' + i + ',1);render()">刪除</button></div>' + '<textarea class="note plain qtext" rows="2" placeholder="題目" oninput="S.ep.quiz[' + i + '].q=this.value;epBar()">' + esc(q.q) + "</textarea>" + q.opts.map((function(o, k) {
@@ -3790,7 +3845,7 @@ PLAT_PAGES.eduStats = function() {
   var done = a.done, op = s.open[x.id], off = x.status === "下架";
   var lab = x.course ? "完成 " : x.needAck ? "已確認 " : "已讀 ", nd = x.course ? "還沒完成：" : x.needAck ? "還沒確認：" : "還沒打開：";
   return '<div class="li cs' + (off ? " off" : "") + '"><button class="mn" onclick="S.es.open[' + jsq(x.id) + "]=!S.es.open[" + jsq(x.id) + '];render()"><span class="mt">' + esc(x.cat + "・" + x.time.slice(5).replace("-", "/") + "・" + x.to + (off ? "・已下架" : "")) + "</span>" + '<span class="nm">' + esc(x.title) + '</span><span class="mt">打開 ' + a.opened + "/" + a.n + (x.course ? "・完成 " + a.done + "/" + a.n + (x.quiz ? "・測驗 " + x.quiz + " 題" : "") + (x.due ? "・期限 " + md(x.due) : "") : x.needAck ? "・確認 " + a.done + "/" + a.n : "") + "</span>" + (a.idle ? '<span class="mt">' + esc("另有 " + a.idle + " 人還沒開始用 App（不算進人數）") + "</span>" : "") + (op ? '<span class="mt' + (a.notDone.length ? " wn" : "") + '">' + esc(a.notDone.length ? nd + a.notDone.join("、") : "全部都完成了") + "</span>" + (a.idleDepts.length ? '<span class="mt">' + esc("還沒開始用 App：" + a.idleDepts.join("、")) + "</span>" : "") + (x.remind ? '<span class="mt">' + esc("已提醒：" + x.remind) + "</span>" : "") : "") + "</button>" + '<span class="cs2">' + pill(done === a.n ? "ok" : "warn", done === a.n ? "check" : "", lab + done + "/" + a.n) + (x.course ? /^待匯出/.test(x.exported) ? pill("info", "", "待匯入 NAS") : /^已匯出/.test(x.exported) ? pill("ok", "check", "已匯入 NAS") : "" : "") + (x.course && x.done && !/^待匯出/.test(x.exported) ? '<button class="lnk" onclick="eduArch(' + jsq(x.id) + "," + x.done + "," + x.n + ')">' + (/^已匯出/.test(x.exported) ? "再匯入一次" : "確認簽到完成・匯入 NAS") + "</button>" : "") + '<button class="lnk" onclick="eduHide(' + jsq(x.id) + "," + (off ? "true" : "false") + ')">' + (off ? "重新上架" : "下架") + "</button></span></div>";
- })).join("") + '</div><div class="muted upnote">人數只算最近 14 天有打開 App 的人和已經做完的人；還沒開始用 App 的另外列。發布 3 天還沒打開、期限前一天還沒完成的，系統會各提醒一次（App 通知＋手機推播）。完成紀錄存在後台「教育訓練簽到」分頁（含簽名），電腦每天匯出成 NAS 的教育訓練簽到表。</div>';
+ })).join("") + '</div><div class="muted upnote">人數只算最近 14 天用過 App 和已經做完的人。</div>';
 };
 
 function eduArch(id, done, n) {
@@ -3850,7 +3905,7 @@ PLAT_PAGES.patrol = function() {
  var h = '<div class="card"><div class="mr"><b>本月巡視</b>' + (P.list.length ? pill("ok", "check", P.list.length + " 次") : pill("ng", "", "還沒巡視")) + "</div>" + '<div class="pvm">' + ms.map((function(m) {
   var n = P.months[m] || 0;
   return '<span class="' + (n ? "ok" : m < t.slice(0, 7) ? "ng" : "") + '"><b>' + Number(m.slice(5)) + "月</b>" + n + "</span>";
- })).join("") + "</div>" + '<div class="muted sm2">EF-00-012-B 現場查核紀錄表：每月至少一次（可抽查部分區域）。缺失會自動開「異常追蹤」給責任單位，紀錄每天由電腦存進 NAS 08 款現場查核紀錄。</div></div>';
+ })).join("") + "</div>" + '<div class="muted sm2">每月至少一次，可抽查部分區域。缺失會開「異常追蹤」給責任單位。</div></div>';
  if (P.list.length) h += '<div class="sec">本月紀錄</div><div class="list">' + P.list.map((function(x) {
   var st = !x.defects ? pill("ok", "check", "全部符合") : x.closed >= x.defects ? pill("ok", "check", "缺失已全部改善") : pill("warn", "", "已改善 " + x.closed + " / " + x.defects);
   return '<div class="li cs"><span class="mn"><span class="mt">' + esc(md(x.date) + " " + x.time + "・" + x.cat) + '</span><span class="nm">' + esc(x.areas.join("、")) + "</span>" + '<span class="mt">' + esc(x.exported ? /^已匯出/.test(x.exported) ? /改善完成 已匯出/.test(x.exported) ? "已存 NAS（含改善完成版）" : "已存 NAS" : x.exported : "等電腦存 NAS") + "</span></span>" + st + "</div>";
@@ -4309,8 +4364,12 @@ function meetRead(id, v) {
  }
 }
 
+function pageUrl(k) {
+ return location.origin + location.pathname.replace(/[^\/]*$/, "") + k + ".html";
+}
+
 function meetLink(t, date) {
- return location.origin + location.pathname + "#meet=" + (date ? date.slice(5, 7) + date.slice(8, 10) + "-" : "") + t;
+ return pageUrl("meet") + "#meet=" + (date ? date.slice(5, 7) + date.slice(8, 10) + "-" : "") + t;
 }
 
 function meetShareText(m, qrDay) {
@@ -4352,7 +4411,7 @@ PLAT_PAGES.meet = function() {
   }));
   return;
  }
- var h = '<div class="box info"><div class="r">' + ic("helmet", 22) + '<div class="bt"><b>施工當天開工前，在現場開</b><div class="m">按「開始工具箱會議」，畫面會出現 QR Code。施工人員用自己的手機掃描：先看完簡報，再簽名，就完成簽到。沒帶手機的人，用您的手機當面簽。</div></div></div></div>';
+ var h = '<div class="box info"><div class="r">' + ic("helmet", 22) + '<div class="bt"><b>施工當天開工前，在現場開</b><div class="m">施工人員用手機掃 QR Code，看完簡報後簽名。沒帶手機的，用您的手機當面簽。</div></div></div></div>';
  var tbl = h0.list.filter((function(x) {
   return x.kind === "toolbox";
  }));
@@ -4479,7 +4538,7 @@ PLAT_PAGES.meetNew = function() {
   return '<button class="li" onclick="go(\'meetRoom\',{id:' + jsq(x.id) + '})"><span class="mn"><span class="nm">' + esc(x.topic) + '</span><span class="mt">' + esc(md(x.date) + " " + x.start + "～" + x.end + "・已簽 " + x.signed + " 人、完成 " + x.finished + " 人") + "</span></span>" + pill("warn", "clock", "回到會議") + "</button>";
  })).join("") + "</div>" : "";
  top += '<button class="btn ghost" style="margin:6px 0 4px" onclick="meetHistGo(\'train\')">' + ic("review", 18, 2.4) + "教育訓練簽到紀錄（預覽、下載 PDF）</button>";
- var h = top + '<div class="sec">開新的一堂課</div><div class="lead">新人用手機掃 QR Code：先看完簡報，再簽名，就完成簽到。課程結束按「完成會議」，系統產生 P-05-01-A 內訓簽到表，寄給環安衛並存 NAS。</div>' + '<label class="nl req" for="mnT">課程名稱</label><input class="field" id="mnT" maxlength="40" value="新進人員一般安全衛生教育訓練">' + '<label class="nl req" for="mnD">上課日期</label><input class="field" id="mnD" type="date" max="' + t + '" value="' + t + '">' + '<div class="mr2"><div><label class="nl req" for="mnS">開始</label><input class="field" id="mnS" type="time" value="13:00"></div>' + '<div><label class="nl req" for="mnE">結束</label><input class="field" id="mnE" type="time" value="16:00"></div></div>' + '<div class="muted">一般安全衛生教育訓練新僱勞工至少 3 小時。</div>' + '<label class="nl" for="mnP">地點</label><input class="field" id="mnP" maxlength="30" value="會議室"><div id="mnErr"></div>';
+ var h = top + '<div class="sec">開新的一堂課</div><div class="lead">新人用手機掃 QR Code，看完簡報後簽名。結束時按「完成會議」。</div>' + '<label class="nl req" for="mnT">課程名稱</label><input class="field" id="mnT" maxlength="40" value="新進人員一般安全衛生教育訓練">' + '<label class="nl req" for="mnD">上課日期</label><input class="field" id="mnD" type="date" max="' + t + '" value="' + t + '">' + '<div class="mr2"><div><label class="nl req" for="mnS">開始</label><input class="field" id="mnS" type="time" value="13:00"></div>' + '<div><label class="nl req" for="mnE">結束</label><input class="field" id="mnE" type="time" value="16:00"></div></div>' + '<div class="muted">一般安全衛生教育訓練新僱勞工至少 3 小時。</div>' + '<label class="nl" for="mnP">地點</label><input class="field" id="mnP" maxlength="30" value="會議室"><div id="mnErr"></div>';
  $("app").innerHTML = h;
  bar('<button class="btn" id="mnBtn" onclick="meetNewGo()">' + ic("check", 22, 2.6) + "開始，顯示 QR Code</button>");
 };
@@ -4525,7 +4584,7 @@ PLAT_PAGES.meetRoom = function() {
   return;
  }
  var h = '<div class="card"><div class="fh"><b>' + esc(m.kind === "newhire" ? m.topic : m.vendor) + '</b></div><div class="muted">' + esc(m.kind === "newhire" ? md(m.date) + " " + m.start + "～" + m.end + "・" + (m.place || "") : md(m.date) + " " + (m.start || "") + "・" + (m.caseId || "臨時") + "・" + m.work + "・" + m.area) + (m.spec.length ? "<br>特殊作業：" + esc(m.spec.join("、")) : "") + "</div></div>";
- if (m.stale) h += '<div class="box warn"><div class="r">' + ic("warn", 22) + '<div class="bt"><b>' + esc(md(m.date) + " 的工具箱會議還沒完成") + '</b><div class="m">' + (host ? "請廠商補簽：按下方「產生今天的補簽 QR」，把連結傳給施工負責人。補簽的人一樣要先看完簡報再簽名，紀錄上會註明補簽日期。補完後按「完成會議」；當天沒開成或改用紙本，按最下面「取消這場會議」。" : "主持人還沒按完成，沒有產生紀錄。補簽、完成或取消由主持人操作。") + "</div></div></div></div>";
+ if (m.stale) h += '<div class="box warn"><div class="r">' + ic("warn", 22) + '<div class="bt"><b>' + esc(md(m.date) + " 的工具箱會議還沒完成") + '</b><div class="m">' + (host ? "請產生今天的補簽 QR，傳給施工負責人，補完按「完成會議」。當天沒開成或改用紙本，按「取消這場會議」。" : "主持人還沒按完成，沒有產生紀錄。補簽、完成或取消由主持人操作。") + "</div></div></div></div>";
  if (!host && m.status === "進行中") h += '<div class="muted" style="margin:0 2px 8px">' + esc("主持人：" + m.host + "。您可以看簽到狀況，簽到與完成會議由主持人操作。") + "</div>";
  if (m.status !== "進行中") {
   h += '<div class="box ok"><div class="r">' + ic("check", 22) + '<div class="bt"><b>這場會議' + esc(m.status) + "</b>" + (m.sent ? '<div class="m">PDF 寄給：' + esc(m.sent) + "</div>" : "") + "</div></div></div>" + (m.pdf ? '<button class="btn ghost" style="width:100%;margin-bottom:8px" onclick="meetPdfOpen(' + jsq(id) + ')">' + ic("pdf", 18, 2.2) + "看 PDF 紀錄</button>" : "");
@@ -4534,9 +4593,9 @@ PLAT_PAGES.meetRoom = function() {
   h += '<div class="sec">' + (m.stale ? "①　施工人員掃 QR 補簽" : "①　" + (m.kind === "newhire" ? "新進同仁" : "施工人員") + "掃 QR 簽到") + "</div>";
   h += '<div class="card qrcard"><div class="fh" style="justify-content:center"><b>' + esc(md(m.date) + " " + MEET_KIND_NAME[m.kind] + (m.stale ? "・補簽到區" : "簽到區")) + '</b></div><div class="muted" style="text-align:center;color:var(--orT);font-weight:700;margin-bottom:6px">' + esc(m.stale ? "這個補簽 QR 和連結只在今天（" + md(st.today || today()) + "）有效；明天還要補簽，再產生新的" : "這個 QR Code 和連結只在今天（" + md(st.today || today()) + "）有效") + "</div>" + '<div class="qr">' + meetQrSvg(url, 260) + '</div><div class="muted" style="text-align:center">請' + (m.kind === "newhire" ? "新進同仁" : "施工人員") + "用手機相機掃描</div>" + '<div class="btns r3"><button class="btn ghost" onclick="shareLink(' + jsq(shareTx) + "," + jsq(url) + ')">' + ic("share", 18, 2.4) + "傳連結</button>" + '<button class="btn ghost" onclick="copyText(' + jsq(shareTx + "\n" + url) + ",'連結和說明已複製')\">" + ic("copy", 18, 2.2) + "複製</button>" + '<button class="btn ghost" onclick="meetNewQr()">' + ic("refresh", 18, 2.2) + "換新 QR</button></div></div>";
  } else if (m.stale) {
-  h += '<div class="sec">①　施工人員掃 QR 補簽</div><div class="card"><div class="muted">' + esc(st.qrToday ? "今天已經在別的手機或電腦產生過補簽 QR。已經傳給廠商，就請廠商用那個連結；在這裡產生新的，之前傳出去的會失效。" : "開會當天的 QR Code 只在 " + md(m.date) + " 有效。產生今天的補簽 QR，現場掃描或傳連結給施工負責人；連結只在今天有效，每天都不一樣。") + '</div><button class="btn" onclick="meetNewQr(1)">' + ic("refresh", 18, 2.4) + "產生今天的補簽 QR</button></div>";
+  h += '<div class="sec">①　施工人員掃 QR 補簽</div><div class="card"><div class="muted">' + esc(st.qrToday ? "今天已經在別的手機或電腦產生過補簽 QR。已經傳給廠商，就請廠商用那個連結；在這裡產生新的，之前傳出去的會失效。" : "開會當天的 QR Code 只在 " + md(m.date) + " 有效。補簽 QR 只限今天使用。") + '</div><button class="btn" onclick="meetNewQr(1)">' + ic("refresh", 18, 2.4) + "產生今天的補簽 QR</button></div>";
  } else {
-  h += '<div class="sec">①　' + (m.kind === "newhire" ? "新進同仁" : "施工人員") + '掃 QR 簽到</div><div class="card"><div class="muted">這支手機找不到這場會議的 QR Code。按「顯示 QR Code」產生新的（舊的會失效，已掃過還沒完成的人要重掃）。</div><button class="btn" onclick="meetNewQr()">' + ic("refresh", 18, 2.4) + "顯示 QR Code</button></div>";
+  h += '<div class="sec">①　' + (m.kind === "newhire" ? "新進同仁" : "施工人員") + '掃 QR 簽到</div><div class="card"><div class="muted">這支手機沒有這場會議的 QR Code。重新產生後，還沒完成的人要重掃。</div><button class="btn" onclick="meetNewQr()">' + ic("refresh", 18, 2.4) + "顯示 QR Code</button></div>";
  }
  var done = st.atts.filter((function(a) {
   return a.done;
@@ -4988,7 +5047,7 @@ PLAT_PAGES.meetHist = function() {
   var on = !!S.msel[x.id];
   return '<div class="li' + (on ? " sel" : "") + '" id="mh_' + esc(x.id) + '">' + (x.pdf ? '<input type="checkbox" class="mhck" aria-label="選取這份 PDF"' + (on ? " checked" : "") + ' onchange="mhPick(' + jsq(x.id) + ',this.checked)">' : '<span class="mhck"></span>') + '<span class="mn"' + (x.pdf ? ' style="cursor:pointer" onclick="go(\'meetPv\',{id:' + jsq(x.id) + '})"' : "") + '><span class="mt">' + esc(md(x.date) + "・" + MEET_KIND_NAME[x.kind] + "・主持 " + x.host) + '</span><span class="nm">' + esc(meetHistName(x)) + "</span>" + '<span class="mhst">' + (x.stale ? pill("ng", "warn", "沒有完成") : meetStatusPill(x.status)) + (x.finished ? '<span class="mt">' + esc(x.finished + " 人完成") + "</span>" : "") + "</span></span>" + (x.pdf ? '<button class="btn ghost sm" onclick="go(\'meetPv\',{id:' + jsq(x.id) + '})">' + ic("pdf", 16, 2.2) + "預覽</button>" : x.status === "已完成" || x.status === "進行中" ? '<button class="btn ghost sm" onclick="go(\'meetRoom\',{id:' + jsq(x.id) + '})">' + (x.status === "進行中" && !x.stale ? "回到會議" : "明細") + "</button>" : "") + "</div>";
  })).join("") + "</div>" : '<div class="empty">' + (q.from ? "這段期間沒有紀錄" : "最近 90 天沒有紀錄") + "</div>";
- $("app").innerHTML = h + '<div class="muted upnote">PDF 也會存到 NAS 職安資料夾（工具箱會議：承攬管理\\備查資料\\工具箱會議；教育訓練：歷年教育訓練資料）。</div>';
+ $("app").innerHTML = h + "";
  mhBar();
 };
 
@@ -5880,7 +5939,7 @@ PLAT_PAGES.devPick = function() {
   return;
  }
  var d = S.dp, me = S.me.person.name;
- var h = '<div class="box info"><div class="r">' + ic("info", 22) + '<div class="bt"><div class="m">選一位同仁，就能用他的畫面操作 App，看到他看到的東西、找出卡在哪一步。<b>只能看，不會用他的名義送出任何資料。</b></div></div></div></div>';
+ var h = '<div class="box info"><div class="r">' + ic("info", 22) + '<div class="bt"><div class="m">選一位同仁，看他的 App 畫面。只能看，不能送出。</div></div></div></div>';
  if (d.hot.length) h += '<div class="sec">最近 30 天有錯誤回報<small>點進去看他卡在哪</small></div><div class="list">' + d.hot.map((function(x) {
   return '<button class="li" onclick="go(\'devPerson\',{name:' + jsq(x.name) + '})"><span class="mn"><span class="nm">' + esc(x.name) + '</span><span class="mt">最近一次 ' + esc(x.last.slice(5).replace("-", "/")) + "</span></span>" + pill("ng", "", x.n + " 則") + "</button>";
  })).join("") + "</div>";
@@ -6497,7 +6556,7 @@ PLAT_PAGES.classNew = function() {
   return;
  }
  var c = S.cn, t = today();
- var h = '<div class="lead">勾選要上課的同仁 → 按「開始上課」。同仁的 App 首頁會出現「我在現場，簽到」，按下就沿用他在系統裡的簽名；也可以掃您手機上的 QR 打開。下課按「完成上課」，產生 P-05-01-A 內訓簽到表，出席的人自動登記時數。</div>' + '<div class="sec">1. 課程</div><div class="card ev">' + '<label class="nl req" for="cnT">課程名稱</label><input class="field" id="cnT" maxlength="40" placeholder="例：堆高機安全作業" value="' + esc(c.topic) + '" oninput="S.cn.topic=this.value;cnBar()">' + '<div class="btns r3"><div><label class="nl req" for="cnH">上課時間（分鐘）</label><input class="field" id="cnH" inputmode="numeric" value="' + esc(c.hours) + '" oninput="S.cn.hours=this.value.replace(/[^0-9]/g,\'\');cnBar()">' + eduMinsChips("cnH") + "</div>" + '<div><label class="nl" for="cnR">講師</label><input class="field" id="cnR" maxlength="20" value="' + esc(c.teacher) + '" oninput="S.cn.teacher=this.value"></div>' + '<div><label class="nl" for="cnP">地點</label><input class="field" id="cnP" maxlength="30" value="' + esc(c.place) + '" oninput="S.cn.place=this.value"></div></div>' + '<div class="btns r3"><div><label class="nl req" for="cnD">日期</label><input class="field" id="cnD" type="date" max="' + t + '" value="' + t + '"></div>' + '<div><label class="nl req" for="cnS">開始</label><input class="field" id="cnS" type="time" value="' + esc(c.start) + '" onchange="S.cn.start=this.value"></div>' + '<div><label class="nl req" for="cnE">結束</label><input class="field" id="cnE" type="time" value="' + esc(c.end) + '" onchange="S.cn.end=this.value"></div></div></div>';
+ var h = '<div class="lead">勾選同仁後按「開始上課」，同仁在 App 首頁簽到。下課按「完成上課」。</div>' + '<div class="sec">1. 課程</div><div class="card ev">' + '<label class="nl req" for="cnT">課程名稱</label><input class="field" id="cnT" maxlength="40" placeholder="例：堆高機安全作業" value="' + esc(c.topic) + '" oninput="S.cn.topic=this.value;cnBar()">' + '<div class="btns r3"><div><label class="nl req" for="cnH">上課時間（分鐘）</label><input class="field" id="cnH" inputmode="numeric" value="' + esc(c.hours) + '" oninput="S.cn.hours=this.value.replace(/[^0-9]/g,\'\');cnBar()">' + eduMinsChips("cnH") + "</div>" + '<div><label class="nl" for="cnR">講師</label><input class="field" id="cnR" maxlength="20" value="' + esc(c.teacher) + '" oninput="S.cn.teacher=this.value"></div>' + '<div><label class="nl" for="cnP">地點</label><input class="field" id="cnP" maxlength="30" value="' + esc(c.place) + '" oninput="S.cn.place=this.value"></div></div>' + '<div class="btns r3"><div><label class="nl req" for="cnD">日期</label><input class="field" id="cnD" type="date" max="' + t + '" value="' + t + '"></div>' + '<div><label class="nl req" for="cnS">開始</label><input class="field" id="cnS" type="time" value="' + esc(c.start) + '" onchange="S.cn.start=this.value"></div>' + '<div><label class="nl req" for="cnE">結束</label><input class="field" id="cnE" type="time" value="' + esc(c.end) + '" onchange="S.cn.end=this.value"></div></div></div>';
  h += '<div class="sec">2. 上課的同仁<small>可以先勾名單，現場再加人</small></div>' + c.depts.map((function(d) {
   var all = d.people.every((function(x) {
    return c.pick[x.name];

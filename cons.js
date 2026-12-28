@@ -71,9 +71,9 @@ function cnPub(action, body) {
  if (P.demo) {
   if (action === "consPubVHome") return Promise.resolve(P.demo.home);
   if (action === "consPubCase") return Promise.resolve(P.demo.cases[P.cid]);
-  var e0 = new Error("示範模式：這個動作不會真的送出");
+  var e0 = new Error("示範畫面，未送出");
   e0.biz = true;
-  toast("示範模式：不會真的送出", "", 2500);
+  toast("示範畫面，未送出", "", 2500);
   return Promise.reject(e0);
  }
  if (P.i) b.i = P.i;
@@ -332,27 +332,27 @@ PLAT_PAGES.consPub = function() {
 var CN_FLOW = [ {
  t: "廠商建檔",
  who: "廠商",
- m: "第一次到員和施工才要，約 2 分鐘；建過檔的會自動跳過"
+ m: "第一次合作才要，約 2 分鐘"
 }, {
  t: "填施工申請、施工負責人簽名",
  who: "廠商",
- m: "約 10 分鐘；有動火、高架、局限空間、吊掛作業就一起填許可"
+ m: "約 10 分鐘，特殊作業許可一起填"
 }, {
  t: "施工人員各自簽名",
  who: "施工人員",
- m: "每人用自己的手機掃 ① QR（或點 LINE 收到的連結），看完危害告知後簽名"
+ m: "每人用自己的手機掃 ① 簽名"
 }, {
  t: "員和承辦人員簽名",
  who: "員和承辦",
- m: "把 ② 的連結傳給負責這件工程的員和人員，他點開簽名就自動送審（不用 App 帳號），您不用再按任何按鈕"
+ m: "把 ② 傳給負責的員和人員，簽完自動送審"
 }, {
  t: "環安衛審核",
  who: "員和環安衛",
- m: "核准後入廠施工許可證寄到 Email；要補件也會寄 Email 說明要改什麼"
+ m: "結果寄到 Email"
 }, {
  t: "施工當天進場",
  who: "全體施工人員",
- m: "先開工具箱會議（現場掃 QR 簽到、看簡報），再開始施工"
+ m: "先開工具箱會議，再施工"
 } ];
 
 function cnFlow(cur, fold) {
@@ -368,7 +368,7 @@ function cnFlow(cur, fold) {
 function cnPrep(late) {
  return '<div class="sec">開始前請先準備好</div><div class="card"><ul class="cnprep">' + [ "貴公司統一編號（第一次來的，還要負責人、聯絡人、電話、Email、地址）", "工程名稱、施工區域、預計開工日與完工日", "每位施工人員的姓名、身分證末 4 碼（外籍人員填居留證末 4 碼）", "施工負責人（現場監督）的姓名、手機，最後由他本人在手機上簽名", "有動火、高架、局限空間、吊掛作業：作業日期與時間", "施工計畫書、證照等附件（選填，可以直接拍照）" ].map((function(x) {
   return "<li>" + esc(x) + "</li>";
- })).join("") + "</ul>" + '<div class="muted sm" style="margin-top:6px">' + esc("有特殊作業請在開工前 " + (late || 3) + " 天申請。填到一半可以按最下面的「暫存」，下次用同一支手機打開會帶回來。") + "</div></div>";
+ })).join("") + "</ul>" + '<div class="muted sm" style="margin-top:6px">' + esc("有特殊作業請在開工前 " + (late || 3) + " 天申請。沒填完可以先按「暫存」。") + "</div></div>";
 }
 
 var CN_ERR_AT = {
@@ -451,12 +451,12 @@ function cnBad(kind, msg) {
 function cnLogin() {
  var P = S.cpub;
  setTitle("承攬商登入");
- cnHero("承攬商登入", "看貴公司全部施工案件與施工前必讀");
+ cnHero("承攬商登入", P.demoLogin ? "示範" : "看貴公司全部施工案件與施工前必讀");
  if (P.demoLogin) {
   P.f.clTax = P.f.clTax || P.demoLogin.tax;
   P.f.clCode = P.f.clCode || P.demoLogin.code;
  }
- $("app").innerHTML = (P.demoLogin ? '<div class="box info"><div class="r">' + ic("info", 22) + '<div class="bt"><b>示範模式</b><div class="m">帳號、登入碼是示範用的假資料，已經幫您填好，直接按「登入」。示範中不會送出任何資料。</div></div></div></div>' : "") + cnField("clTax", "帳號（統一編號）", P.f.clTax, {
+ $("app").innerHTML = cnField("clTax", "帳號（統一編號）", P.f.clTax, {
   mode: "numeric",
   max: 8,
   ph: "8 位數字"
@@ -464,8 +464,8 @@ function cnLogin() {
   mode: "numeric",
   max: 6,
   ph: "建檔時寄到 Email 的 6 碼",
-  hint: "不是員工的 4 碼啟用碼。登入一次後這支手機會記住。"
- }) + '<div id="clErr"></div>' + '<div class="sec">忘記登入碼、還沒有登入碼？</div><div class="card"><div class="muted">在上面輸入統一編號後按下面的按鈕，系統會把新的登入碼寄到貴公司<b>建檔時登記的信箱</b>（舊的作廢；這個畫面不會顯示任何資料）。</div>' + '<button class="btn line" id="clFind" onclick="cnFindGo()">' + ic("mail", 18, 2.4) + '寄新的登入碼到建檔信箱</button><div id="clFindMsg"></div></div>' + '<button class="btn ghost" onclick="S.cpub=null;S.page=\'login\';render()">' + ic("back", 18, 2.4) + "回員工登入</button>";
+  hint: "登入一次，這支手機就會記住"
+ }) + '<div id="clErr"></div>' + '<div class="sec">忘記登入碼、還沒有登入碼？</div><div class="card"><div class="muted">輸入統一編號後按下面的按鈕，新的登入碼會寄到建檔時登記的信箱。</div>' + '<button class="btn line" id="clFind" onclick="cnFindGo()">' + ic("mail", 18, 2.4) + '寄新的登入碼到建檔信箱</button><div id="clFindMsg"></div></div>' + '<button class="btn ghost" onclick="S.cpub=null;S.page=\'login\';render()">' + ic("back", 18, 2.4) + "回員工登入</button>";
  bar('<button class="btn" id="clBtn" onclick="cnLoginGo()">' + ic("arrow", 22, 2.6) + "登入</button>");
 }
 
@@ -537,13 +537,13 @@ function cnReg() {
  if (P.done) {
   var dn = P.done;
   if (dn.vs) cnVs(dn.vs);
-  $("app").innerHTML = cnStCard("ok", dn.name + " 建檔完成", dn.updated ? "已更新貴公司原本的建檔資料。" : "「承攬商安全衛生承諾書」已寄到您的 Email：請負責人簽名、蓋公司大小章，拍照或掃描後在下面上傳（不用寄紙本）。") + (dn.code ? '<div class="card"><div class="kv"><span>帳號（統編）</span><b>' + esc(dn.tax) + '</b></div><div class="kv"><span>登入碼</span><b style="font-size:22px;letter-spacing:4px">' + esc(dn.code) + "</b></div>" + '<div class="muted sm">以後在員和環安衛系統登入頁按「承攬商登入」，就能看貴公司全部施工案件與施工前必讀。這支手機已經登入，不用再輸入。登入碼也寄到 Email 了。</div></div>' : "") + (dn.vs ? '<div class="sec">① 上傳用印後的承諾書<small>拍照或掃描都可以；現在手上沒有，可以先跳過，之後在承攬商專區上傳</small></div><div class="card">' + cnFilesBox("crCommit", {
+  $("app").innerHTML = cnStCard("ok", dn.name + " 建檔完成", dn.updated ? "已更新貴公司原本的建檔資料。" : "承諾書已寄到 Email。請負責人簽名、蓋公司大小章後，拍照上傳。") + (dn.code ? '<div class="card"><div class="kv"><span>帳號（統編）</span><b>' + esc(dn.tax) + '</b></div><div class="kv"><span>登入碼</span><b style="font-size:22px;letter-spacing:4px">' + esc(dn.code) + "</b></div>" + '<div class="muted sm">下次在登入頁按「承攬商登入」。登入碼也寄到 Email 了。</div></div>' : "") + (dn.vs ? '<div class="sec">① 上傳用印後的承諾書<small>可以之後再上傳</small></div><div class="card">' + cnFilesBox("crCommit", {
    fileMax: 2
   }) + (S.cpub.f.files && S.cpub.f.files.length ? '<button class="btn" id="crUp" onclick="cnCommitUp(\'crUp\')">' + ic("up", 18, 2.6) + "上傳承諾書</button>" : "") + "</div>" : "") + '<div class="sec">' + (dn.vs ? "② " : "") + "接著填施工申請<small>統一編號已帶入，不用再打</small></div>" + '<button class="btn" onclick="cnBackToApply(' + jsq(dn.tax) + ')">' + ic("arrow", 20, 2.6) + "接著填施工申請（統編已帶入）</button>" + (dn.vs ? '<button class="btn ghost" onclick="S.cpub={kind:\'vhome\',vs:' + jsq(dn.vs) + ',f:{}};render()">' + ic("helmet", 18, 2.4) + "進入承攬商專區</button>" : "") + cnFlow(1, true);
   bar("");
   return;
  }
- $("app").innerHTML = cnFlow(0, true) + (P.fromApply ? cnStCard("info", "貴公司第一次到員和施工，先建檔", "約 2 分鐘。送出後會自動回到施工申請，統一編號不用再打。") : '<div class="muted">第一次到員和施工的廠商填一次；資料有變更可以再填一次（同一統編會更新原資料）。</div>') + cnField("crTax", "統一編號", f.crTax, {
+ $("app").innerHTML = cnFlow(0, true) + (P.fromApply ? cnStCard("info", "貴公司第一次到員和施工，先建檔", "約 2 分鐘。送出後會自動回到施工申請，統一編號不用再打。") : '<div class="muted">資料有變更時，用同一個統編再填一次。</div>') + cnField("crTax", "統一編號", f.crTax, {
   mode: "numeric",
   max: 8,
   ph: "8 位數字"
@@ -662,7 +662,7 @@ function cnApply() {
   day: "numeric",
   hour: "2-digit",
   minute: "2-digit"
- })) + "）</b>" + '<div class="m">附件和簽名沒有暫存，送出前請重新上傳、簽名。<button class="btn ghost sm" onclick="cnDraftClear()">清除，重新填</button></div></div></div></div>' : "") + '<div class="muted" style="margin:2px 2px 8px">' + esc("這一頁由上往下填完：施工內容 → 施工人員 → 施工負責人 → 閱讀規定並簽名，最後按最下面的「送出申請」。有漏填的，系統會直接帶您到那一格。") + "</div>" + (P.vendor.commit ? "" : '<div class="box warn"><div class="r">' + ic("warn", 22) + '<div class="bt"><b>環安衛還沒確認貴公司的承攬商安全衛生承諾書</b><div class="m">可以照常申請、簽名、提交；環安衛核准前會確認承諾書。</div></div></div></div>' + '<label class="cnagree"><input type="checkbox" id="caCommitDecl"' + (f.commitDeclared ? " checked" : "") + ' onchange="S.cpub.f.commitDeclared=this.checked"><span>本公司已上傳用印承諾書</span></label>' + '<div class="muted sm">還沒交的話，請把負責人簽名、蓋公司大小章的承諾書拍照或掃描，在這裡上傳：</div>' + cnFilesBoxK("commitFiles", "caCommit", 2)) + cnCaseForm(P.form, f) + cnFilesBox("caFiles", P.form) + cnAgree() + cnSigBox("施工負責人請簽全名") + cnPrivacy("apply") + cnOk("caBtn", "提交審核前還可以用案件連結修改；提交審核後，要等環安衛退回才能改") + cnPrivNote("送出申請") + '<div id="caErr"></div>';
+ })) + "）</b>" + '<div class="m">附件和簽名沒有暫存，送出前請重新上傳、簽名。<button class="btn ghost sm" onclick="cnDraftClear()">清除，重新填</button></div></div></div></div>' : "") + (P.vendor.commit ? "" : '<div class="box warn"><div class="r">' + ic("warn", 22) + '<div class="bt"><b>環安衛還沒確認貴公司的承攬商安全衛生承諾書</b><div class="m">可以先申請，核准前會確認。</div></div></div></div>' + '<label class="cnagree"><input type="checkbox" id="caCommitDecl"' + (f.commitDeclared ? " checked" : "") + ' onchange="S.cpub.f.commitDeclared=this.checked"><span>本公司已上傳用印承諾書</span></label>' + '<div class="muted sm">還沒交的，請上傳簽名並蓋公司大小章的承諾書：</div>' + cnFilesBoxK("commitFiles", "caCommit", 2)) + cnCaseForm(P.form, f) + cnFilesBox("caFiles", P.form) + cnAgree() + cnSigBox("施工負責人請簽全名") + cnPrivacy("apply") + cnOk("caBtn", "送審後要改，需由環安衛退回") + cnPrivNote("送出申請") + '<div id="caErr"></div>';
  bar('<button class="btn ghost" onclick="cnDraftPut(true)">' + ic("down", 18, 2.4) + '暫存</button><button class="btn off" id="caBtn" onclick="cnApplyGo()">' + ic("check", 22, 3) + "送出申請</button>");
  sigInit();
  if (!$("app").dataset.dr) {
@@ -764,7 +764,7 @@ function cnAreaVal() {
 function cnJointQ(v, fn) {
  return '<label class="nl req">施工期間，同一區域是否有員和員工或其他廠商同時作業？</label><div class="cwrap">' + [ "是", "否" ].map((function(x) {
   return '<button type="button" class="chip' + (v === x ? " on" : "") + '" onclick="' + fn + "(" + jsq(x) + ')">' + (v === x ? ic("check", 14, 3) : "") + esc(x) + "</button>";
- })).join("") + "</div>" + '<div class="muted sm">有的話，開工前要召開協議組織會議（職業安全衛生法第 27 條），核准時會附上會議簽到表。</div>';
+ })).join("") + "</div>" + '<div class="muted sm">有的話，開工前要召開協議組織會議。</div>';
 }
 
 function cnJoint(x) {
@@ -791,7 +791,7 @@ function cnCaseForm(o, f, fix) {
   type: "date",
   max: 10,
   change: "cnRedraw()"
- }) + "</div>" + '<label class="nl">特殊作業（有的才勾）</label>' + cnChips("spec", o.spec, spec) + (spec.indexOf("動火作業") >= 0 ? '<label class="nl req">動火方式</label>' + cnChips("hot", o.hot, f.hot) : "") + (pmT.length ? '<div class="cnno"><b>' + ic("warn", 16, 2.6) + " 您勾了「" + esc(pmT.join("、")) + "」</b>這" + (pmT.length > 1 ? "幾" : "") + '項作業要另外申請作業許可。<b style="display:inline">請在下面一起填完</b>，送出申請時一併送出，不用再填其他表單。' + "有特殊作業請在開工前 " + (o.lateDays || 3) + " 天提出申請。</div>" + pmT.map((function(t) {
+ }) + "</div>" + '<label class="nl">特殊作業（有的才勾）</label>' + cnChips("spec", o.spec, spec) + (spec.indexOf("動火作業") >= 0 ? '<label class="nl req">動火方式</label>' + cnChips("hot", o.hot, f.hot) : "") + (pmT.length ? '<div class="cnno"><b>' + ic("warn", 16, 2.6) + " 您勾了「" + esc(pmT.join("、")) + "」</b>請在下面填作業許可，和申請一起送出。" + "有特殊作業請在開工前 " + (o.lateDays || 3) + " 天提出申請。</div>" + pmT.map((function(t) {
   return cnPmBlock(o, f, t);
  })).join("") : "") + (fix && spec.some((function(x) {
   return (o.permit || [ "動火作業", "吊掛作業", "局限空間作業", "高架作業" ]).indexOf(x) >= 0;
@@ -1043,7 +1043,7 @@ function cnApplyGo() {
 }
 
 function cnQrPair(d, wUrl, hUrl, showH) {
- return '<div class="cnqrbox"><h4>① 施工人員簽名</h4><div class="muted sm">每位施工人員用<b>自己的手機</b>掃、看完危害告知後親簽，不用圍著同一支手機。工人不在旁邊：按「傳連結給施工人員」傳到工班 LINE 群組，點連結就能簽。</div>' + '<div class="cnqr">' + meetQrSvg(wUrl, 220) + '</div><button class="btn" onclick="shareLink(' + jsq("員和工業施工人員簽名（" + d.id + "）：每個人點連結，看完危害告知後簽名") + "," + jsq(wUrl) + ')">' + ic("share", 18, 2.4) + "傳連結給施工人員</button>" + '<div class="btns"><button class="btn ghost" onclick="cnQrImg(' + jsq(wUrl) + "," + jsq("施工人員簽名QR_" + d.id) + ')">' + ic("share", 18, 2.4) + "分享 QR 圖</button>" + '<button class="btn ghost" onclick="copyText(' + jsq(wUrl) + "," + jsq("已複製") + ')">' + ic("copy", 18, 2.2) + "複製連結</button></div></div>" + (showH ? '<div class="cnqrbox"><h4>② 員和承辦人員簽名</h4><div class="muted sm">請負責這件工程的員和人員簽名（不用 App 帳號）：在旁邊就請他掃這個 QR；不在旁邊就按「傳連結」用 LINE 傳給他。他簽名時自動送審，您不用再按。' + '</div><div class="cnqr">' + meetQrSvg(hUrl, 220) + "</div>" + '<div class="btns r3"><button class="btn ghost" onclick="cnQrImg(' + jsq(hUrl) + "," + jsq("承辦人員簽名QR_" + d.id) + ')">' + ic("share", 18, 2.4) + "分享 QR 圖</button>" + '<button class="btn ghost" onclick="shareLink(' + jsq("員和工業施工申請・承辦人員簽名（" + d.id + "）") + "," + jsq(hUrl) + ')">' + ic("share", 18, 2.4) + "傳連結</button>" + '<button class="btn ghost" onclick="copyText(' + jsq(hUrl) + "," + jsq("已複製") + ')">' + ic("copy", 18, 2.2) + "複製</button></div></div>" : "");
+ return '<div class="cnqrbox"><h4>① 施工人員簽名</h4><div class="muted sm">每人用自己的手機掃，看完危害告知後簽名。</div>' + '<div class="cnqr">' + meetQrSvg(wUrl, 220) + '</div><button class="btn" onclick="shareLink(' + jsq("員和工業施工人員簽名（" + d.id + "）：每個人點連結，看完危害告知後簽名") + "," + jsq(wUrl) + ')">' + ic("share", 18, 2.4) + "傳連結給施工人員</button>" + '<div class="btns"><button class="btn ghost" onclick="cnQrImg(' + jsq(wUrl) + "," + jsq("施工人員簽名QR_" + d.id) + ')">' + ic("share", 18, 2.4) + "分享 QR 圖</button>" + '<button class="btn ghost" onclick="copyText(' + jsq(wUrl) + "," + jsq("已複製") + ')">' + ic("copy", 18, 2.2) + "複製連結</button></div></div>" + (showH ? '<div class="cnqrbox"><h4>② 員和承辦人員簽名</h4><div class="muted sm">請負責這件工程的員和人員簽名，簽完自動送審。' + '</div><div class="cnqr">' + meetQrSvg(hUrl, 220) + "</div>" + '<div class="btns r3"><button class="btn ghost" onclick="cnQrImg(' + jsq(hUrl) + "," + jsq("承辦人員簽名QR_" + d.id) + ')">' + ic("share", 18, 2.4) + "分享 QR 圖</button>" + '<button class="btn ghost" onclick="shareLink(' + jsq("員和工業施工申請・承辦人員簽名（" + d.id + "）") + "," + jsq(hUrl) + ')">' + ic("share", 18, 2.4) + "傳連結</button>" + '<button class="btn ghost" onclick="copyText(' + jsq(hUrl) + "," + jsq("已複製") + ')">' + ic("copy", 18, 2.2) + "複製</button></div></div>" : "");
 }
 
 function cnQrImg(url, name) {
@@ -1087,7 +1087,7 @@ function cnQrImg(url, name) {
 
 function cnApplyDone() {
  var d = S.cpub.done;
- $("app").innerHTML = cnStCard("ok", "申請已送出（" + d.id + "）", (d.status === "暫緩－文件不齊" ? "承諾書用印檔上傳、環安衛確認後才會進入審核；施工人員可以先簽名。" : "兩組 QR 與案件連結也已寄到您的 Email。") + (d.late ? "<br>注意：有特殊作業，開工日距今不到 3 天。" : "")) + '<div class="sec">您現在只要做一件事</div><div class="cnno"><b>請施工人員簽名（下面 ① 的 QR）</b>' + esc("在旁邊的人：用自己的手機掃 ①。不在旁邊：按「傳連結給施工人員」傳到工班 LINE 群組，點連結就能簽。") + "<br>" + esc("再把下面 ② 的連結傳給負責這件工程的員和人員，他簽名就會自動送審，環安衛核准後寄 Email 給您。您不用再按任何按鈕。") + "</div>" + '<div class="card"><div class="kv"><span>案件編號</span><b>' + esc(d.id) + "</b></div>" + '<div class="muted sm">貴公司全部案件：員和環安衛系統登入頁按「承攬商登入」，帳號＝統一編號 ' + esc(d.tax) + "、登入碼＝建檔時寄到 Email 的 6 碼。</div></div>" + (d.permits && d.permits.length ? '<div class="sec">特殊作業許可（已一起送出）</div><div class="card">' + d.permits.map((function(x) {
+ $("app").innerHTML = cnStCard("ok", "申請已送出（" + d.id + "）", (d.status === "暫緩－文件不齊" ? "承諾書用印檔上傳、環安衛確認後才會進入審核；施工人員可以先簽名。" : "兩組 QR 與案件連結也已寄到您的 Email。") + (d.late ? "<br>注意：有特殊作業，開工日距今不到 3 天。" : "")) + '<div class="sec">接下來</div><div class="cnno"><b>請施工人員簽名（下面 ① 的 QR）</b>' + esc("每人用自己的手機掃 ① 簽名。") + "<br>" + esc("再把 ② 傳給負責的員和人員，審核結果會寄到 Email。") + "</div>" + '<div class="card"><div class="kv"><span>案件編號</span><b>' + esc(d.id) + "</b></div>" + '<div class="muted sm">貴公司全部案件：員和環安衛系統登入頁按「承攬商登入」，帳號＝統一編號 ' + esc(d.tax) + "、登入碼＝建檔時寄到 Email 的 6 碼。</div></div>" + (d.permits && d.permits.length ? '<div class="sec">特殊作業許可（已一起送出）</div><div class="card">' + d.permits.map((function(x) {
   return '<div class="cnwk"><span>' + esc(x.type + "・" + x.start + (x.end !== x.start ? "～" + x.end.slice(5) : "")) + "</span>" + pill(CN_PM_PILL[x.status] || "na", "", x.status) + "</div>";
  })).join("") + (d.permits.some((function(x) {
   return x.status === "待測定";
@@ -1416,7 +1416,7 @@ function cnWkSend(body, nm) {
    return cnUnbusy("csBtn", "再送一次");
   }
   var off = navigator.onLine === false;
-  $("csErr").innerHTML = cnStCard("warn", off ? "目前沒有網路訊號，簽名還沒送出" : "系統忙碌，簽名還沒送出", "您的簽名已保存在這支手機，" + (off ? "恢復訊號後" : "30 秒後") + "會自動送出，請盡量不要關閉這個畫面。關掉了也沒關係：再掃一次同一個 QR，按「送出這份簽名」，不用重簽。");
+  $("csErr").innerHTML = cnStCard("warn", off ? "目前沒有網路訊號，簽名還沒送出" : "系統忙碌，簽名還沒送出", "您的簽名已保存在這支手機，" + (off ? "恢復訊號後" : "30 秒後") + "會自動送出，請先不要關閉畫面。關掉了就再掃一次同一個 QR，按「送出這份簽名」。");
   cnUnbusy("csBtn", "立即重新送出");
   $("csBtn").onclick = cnWkResend;
   window.removeEventListener("online", cnWkResend);
@@ -1474,11 +1474,11 @@ function cnHSign() {
  } catch (e) {
   tok = "";
  }
- h += tok ? '<div class="sec">用 App 帳號簽名<small>這支手機已登入員和環安衛系統</small></div><div class="card"><div class="muted">直接帶入您在 App 存好的簽名，不用再簽一次；簽名後本案的承辦人就是您。</div>' + '<button class="btn" id="hsApp" onclick="cnHSignApp()">' + ic("check", 20, 3) + '用 App 裡的簽名簽名並提交</button><div id="hsAppErr"></div></div><div class="muted sm">不是用這支手機的 App？在下面手寫簽名。</div>' : cnStCard("info", "有員和環安衛系統帳號嗎？", "打開 App →「施工申請」→ 點這個案件 →「簽名並提交審核」，會直接用 App 裡存好的簽名，不用再簽。沒有帳號的在下面手寫簽名。");
+ h += tok ? '<div class="sec">用 App 帳號簽名<small>這支手機已登入員和環安衛系統</small></div><div class="card"><div class="muted">帶入您在 App 存好的簽名，本案承辦人就是您。</div>' + '<button class="btn" id="hsApp" onclick="cnHSignApp()">' + ic("check", 20, 3) + '用 App 裡的簽名簽名並提交</button><div id="hsAppErr"></div></div><div class="muted sm">不是用這支手機的 App？在下面手寫簽名。</div>' : cnStCard("info", "有員和環安衛系統帳號嗎？", "可以到 App 的「施工申請」簽這個案件。沒有帳號的在下面手寫。");
  h += '<div class="sec">手寫簽名</div>' + cnField("hsName", "您的姓名（員和工業負責這件工程的人）", P.f.hsName, {
   max: 30,
   ph: "請輸入全名"
- }) + '<div class="muted sm" style="margin:-4px 2px 8px">' + esc("申請連結是 " + d.handler + " 產生的。實際負責這件工程的是您，就填您自己的名字，簽名後本案的承辦人改成您；不用 App 帳號。") + ' <button type="button" class="btn ghost sm" onclick="var e=$(\'hsName\');e.value=' + jsq(d.handler) + ';S.cpub.f.hsName=e.value">' + esc("我就是 " + d.handler) + "</button></div>" + cnField("hsMail", "Email（審核結果和核准文件會寄到這裡）", P.f.hsMail, {
+ }) + '<div class="muted sm" style="margin:-4px 2px 8px">' + esc("簽名的人就是本案承辦人。") + ' <button type="button" class="btn ghost sm" onclick="var e=$(\'hsName\');e.value=' + jsq(d.handler) + ';S.cpub.f.hsName=e.value">' + esc("我就是 " + d.handler) + "</button></div>" + cnField("hsMail", "Email（審核結果和核准文件會寄到這裡）", P.f.hsMail, {
   max: 80,
   type: "email",
   mode: "email",
@@ -1592,11 +1592,11 @@ var cnOldPage = PLAT_PAGES.cons;
 PLAT_PAGES.cons = function() {
  if (!(plat() && plat().consNew)) return cnOldPage();
  setTitle("施工申請");
- var h = '<div id="cnTodo">' + (S.cnHome ? cnTodoHtml(S.cnHome) : "") + "</div>" + '<button class="card fcard tbm" onclick="S.mh=null;go(\'meet\')"><div class="fh">' + ic("helmet", 22, 2.2) + "<b>工具箱會議</b></div>" + '<div class="muted">施工當天開工前在現場開：施工人員掃 QR 簽名、看完簡報，完成後自動產生紀錄。</div></button>' + '<div class="sec">傳給廠商<small>連結 30 天內有效；案件會掛在您名下</small></div>' + '<div class="card fcard"><div class="fh"><b>施工申請連結</b></div><div class="muted">廠商填統編 → 施工內容（有特殊作業就一起填許可）→ 施工人員（按「＋」逐人新增）→ 施工負責人簽名。沒建檔的會先導去建檔。' + "送出後廠商的 Email 會收到兩組 QR：施工人員各自掃碼簽名、您（承辦人員）掃碼簽名。</div>" + '<div class="btns r3"><button class="btn" onclick="cnInvite(\'apply\',\'share\')">' + ic("share", 18, 2.4) + "傳給廠商</button>" + "<button class=\"btn ghost\" onclick=\"cnInvite('apply','copy')\">" + ic("copy", 18, 2.2) + "複製連結</button><button class=\"btn ghost\" onclick=\"cnInvite('apply','open')\">" + ic("ext", 18, 2.2) + "打開看看</button></div></div>" + '<div class="card fcard"><div class="fh"><b>承攬商登入</b></div><div class="muted">已建檔的廠商看自己公司全部案件、核准文件、施工前必讀：打開員和環安衛系統，登入頁右上角按「承攬商登入」，帳號＝統一編號、登入碼＝建檔時寄到 Email 的 6 碼（忘記可在登入頁重寄）。這個連結不會過期。</div>' + '<div class="btns r3"><button class="btn ghost" onclick="shareLink(\'員和工業承攬商登入（帳號＝統一編號）\',cnVLoginUrl())">' + ic("share", 18, 2.4) + "傳給廠商</button>" + '<button class="btn ghost" onclick="copyText(cnVLoginUrl(),\'連結已複製\')">' + ic("copy", 18, 2.2) + '複製連結</button><button class="btn ghost" onclick="openUrl(cnVLoginUrl())">' + ic("ext", 18, 2.2) + "打開看看</button></div></div>";
+ var h = '<div id="cnTodo">' + (S.cnHome ? cnTodoHtml(S.cnHome) : "") + "</div>" + '<button class="card fcard tbm" onclick="S.mh=null;go(\'meet\')"><div class="fh">' + ic("helmet", 22, 2.2) + "<b>工具箱會議</b></div>" + '<div class="muted">施工當天開工前，在現場開。</div></button>' + '<div class="sec">傳給廠商<small>連結 30 天內有效；案件會掛在您名下</small></div>' + '<div class="card fcard"><div class="fh"><b>施工申請連結</b></div><div class="muted">每件工程填一次，沒建檔的會先請他建檔。</div>' + '<div class="btns r3"><button class="btn" onclick="cnInvite(\'apply\',\'share\')">' + ic("share", 18, 2.4) + "傳給廠商</button>" + "<button class=\"btn ghost\" onclick=\"cnInvite('apply','copy')\">" + ic("copy", 18, 2.2) + "複製連結</button><button class=\"btn ghost\" onclick=\"cnInvite('apply','open')\">" + ic("ext", 18, 2.2) + "打開看看</button></div></div>" + '<div class="card fcard"><div class="fh"><b>承攬商登入</b></div><div class="muted">已建檔的廠商看自己的案件和核准文件。</div>' + '<div class="btns r3"><button class="btn ghost" onclick="shareLink(\'【員和工業｜承攬商登入】帳號為統一編號\',cnVLoginUrl())">' + ic("share", 18, 2.4) + "傳給廠商</button>" + '<button class="btn ghost" onclick="copyText(cnVLoginUrl(),\'連結已複製\')">' + ic("copy", 18, 2.2) + '複製連結</button><button class="btn ghost" onclick="openUrl(cnVLoginUrl())">' + ic("ext", 18, 2.2) + "打開看看</button></div></div>";
  if (isEhs() || S.me && (S.me.depts || []).some((function(d) {
   return /^示範/.test(d.id || d);
- }))) h += '<button class="card fcard" onclick="cnDemoStart()"><div class="fh">' + ic("helmet", 22, 2.2) + "<b>承攬商端示範（給勞檢看）</b></div>" + '<div class="muted">示範廠商登入後看到的畫面：施工案件、施工前必讀、承諾書。帳號密碼是假的、已填好，不會寫入任何資料。</div></button>';
- if (isEhs() && S.cnTab !== "v") h += '<button class="card fcard" onclick="S.cnTab=\'v\';render()"><div class="fh">' + ic("helmet", 22, 2.2) + "<b>廠商管理（環安衛）</b></div>" + '<div class="muted">所有建檔過的廠商：聯絡資料、承諾書打勾確認、登入碼、上傳的承諾書。也可以在後台試算表「廠商」頁的「承諾書已收到」欄直接打勾。</div></button>';
+ }))) h += '<button class="card fcard" onclick="cnDemoStart()"><div class="fh">' + ic("helmet", 22, 2.2) + "<b>承攬商端示範</b></div>" + '<div class="muted">廠商登入後看到的畫面</div></button>';
+ if (isEhs() && S.cnTab !== "v") h += '<button class="card fcard" onclick="S.cnTab=\'v\';render()"><div class="fh">' + ic("helmet", 22, 2.2) + "<b>廠商管理（環安衛）</b></div>" + '<div class="muted">聯絡資料、承諾書、登入碼</div></button>';
  if (isEhs()) h += '<div class="seg2 cstab"><button class="' + (S.cnTab !== "v" ? "on" : "") + '" onclick="S.cnTab=\'c\';render()">案件</button><button class="' + (S.cnTab === "v" ? "on" : "") + '" onclick="S.cnTab=\'v\';render()">廠商・承諾書</button></div>';
  h += '<div id="cnList">' + loading("讀取中…") + "</div>";
  $("app").innerHTML = h;
@@ -1648,22 +1648,34 @@ function cnVFocus(vid) {
 }
 
 function cnVLoginUrl() {
- return location.origin + location.pathname + "#cons=vlogin";
+ return pageUrl("vlogin") + "#cons=vlogin";
 }
 
 var CN_MSG = {
- apply: "員和工業入廠施工申請（請在施工前 3 天填寫；第一次合作會先請您建檔）",
- reg: "員和工業承攬商建檔"
+ apply: "【員和工業｜入廠施工申請】\n請在施工前 3 天填寫；上鐵皮、塑膠屋頂，或進廢水池、下水道，請在施工前 5 個工作天填寫\n第一次合作會先請您建檔；連結 30 天內有效",
+ reg: "【員和工業｜承攬商建檔】"
 };
 
 function cnInvite(kind, how) {
- toast("產生連結中…", "", 1500);
+ var show = function(url) {
+  linkDlg(CN_MSG[kind], url, true);
+ }, day = today(), hit = (S.cnInv || {})[kind];
+ if (hit && hit.day === day && hit.me === S.me.person.name) return show(hit.url);
+ busyOn("產生連結中…", "約 3～5 秒");
  api("consInvite", {
   kind
  }).then((function(r) {
-  if (how === "share") shareLink(CN_MSG[kind], r.url); else if (how === "copy") copyText(r.url, "連結已複製（30 天內有效）"); else openUrl(r.url);
+  busyOff();
+  S.cnInv = S.cnInv || {};
+  S.cnInv[kind] = {
+   url: r.url,
+   day,
+   me: S.me.person.name
+  };
+  show(r.url);
  })).catch((function(e) {
-  toast(esc(e.message), "err", 4e3);
+  busyOff();
+  infoDlg("沒有產生連結：" + e.message);
  }));
 }
 
@@ -1776,7 +1788,7 @@ function cnSiteHtml(d, ro) {
  var ms = d.meets || [], mt = d.meetToday, h = '<div class="sec">施工紀錄<small>每天開工前的工具箱會議，完成後自動記在這裡</small></div><div class="card">';
  if (d.closed) h += '<div class="box ok"><div class="r">' + ic("check", 20) + '<div class="bt"><b>施工完成，已結案</b><div class="m">' + esc(d.closed.at.slice(5) + "　" + d.closed.who) + "<br>" + esc(d.closed.note || "") + "</div></div></div></div>";
  if (d.canMeet && !ro) {
-  if (mt && mt.status === "進行中") h += '<button class="btn" onclick="go(\'meetRoom\',{id:' + jsq(mt.id) + '})">' + ic("helmet", 20, 2.4) + "回到今天的工具箱會議</button>"; else if (mt) h += '<div class="muted" style="margin-bottom:6px">' + ic("check", 16, 2.6) + " 今天的工具箱會議：" + esc(mt.status) + "</div>"; else h += '<button class="btn" onclick="meetStart(' + jsq(d.id) + ',this)">' + ic("helmet", 20, 2.4) + '開始今天的工具箱會議</button><div class="muted sm" style="margin:4px 0 8px">施工當天、開工前在現場開。施工人員掃 QR、看完簡報後簽名。</div>';
+  if (mt && mt.status === "進行中") h += '<button class="btn" onclick="go(\'meetRoom\',{id:' + jsq(mt.id) + '})">' + ic("helmet", 20, 2.4) + "回到今天的工具箱會議</button>"; else if (mt) h += '<div class="muted" style="margin-bottom:6px">' + ic("check", 16, 2.6) + " 今天的工具箱會議：" + esc(mt.status) + "</div>"; else h += '<button class="btn" onclick="meetStart(' + jsq(d.id) + ',this)">' + ic("helmet", 20, 2.4) + '開始今天的工具箱會議</button><div class="muted sm" style="margin:4px 0 8px">施工當天開工前，在現場開。</div>';
  }
  h += ms.length ? ms.map((function(m) {
   var live = m.status === "進行中", line = function(t, st) {
@@ -1801,7 +1813,7 @@ function cnCloseAsk() {
  }))[0];
  if (live) return toast(open && open.date < d.today ? md(open.date) + " 的工具箱會議還沒完成，請先完成或取消會議" : "今天的工具箱會議還沒完成，請先完成或取消會議", "err", 4500);
  var early = d.end && d.today < d.end;
- dlg('<b>施工完成，結案？</b><div class="kv"><span>施工期間</span><b>' + esc(d.start + " ～ " + d.end) + '</b></div><div class="kv"><span>工具箱會議</span><b>' + ms.length + " 天</b></div>" + (early ? '<p class="sm">比預定完工日（' + esc(d.end) + "）提早結束，實際完工日記為今天。</p>" : "") + (!ms.length ? '<p class="sm" style="color:var(--orT)">這個案件沒有任何工具箱會議紀錄，請確認是否有施工、是否用紙本簽署。</p>' : "") + '<label class="nl" for="clNote">完工備註（選填）</label><input class="field" id="clNote" maxlength="200" placeholder="例：現場已清理復原，無異常">' + '<p class="sm">結案後廠商不能再用這個案件進場，工具箱會議也不會再列出這個案件。</p>', [ [ "確認結案", function() {
+ dlg('<b>施工完成，結案？</b><div class="kv"><span>施工期間</span><b>' + esc(d.start + " ～ " + d.end) + '</b></div><div class="kv"><span>工具箱會議</span><b>' + ms.length + " 天</b></div>" + (early ? '<p class="sm">比預定完工日（' + esc(d.end) + "）提早結束，實際完工日記為今天。</p>" : "") + (!ms.length ? '<p class="sm" style="color:var(--orT)">這個案件沒有任何工具箱會議紀錄，請確認是否有施工、是否用紙本簽署。</p>' : "") + '<label class="nl" for="clNote">完工備註（選填）</label><input class="field" id="clNote" maxlength="200" placeholder="例：現場已清理復原，無異常">' + '<p class="sm">結案後，廠商不能再用這個案件進場。</p>', [ [ "確認結案", function() {
   cnCloseGo($("clNote") ? $("clNote").value : "");
  }, "" ], [ "取消", function() {}, "ghost" ] ]);
 }
@@ -1823,8 +1835,8 @@ function cnRvSteps(d) {
  })), ok = pm.filter((function(x) {
   return x.status === "已核准";
  }));
- var s1 = !pm.length ? "本案沒有特殊作業許可" : wait.length ? "還有 " + wait.length + " 張待審核（可以在下面逐張核准；或直接按最下面「核准」，條件符合的會一起核准）" : "已核准 " + ok.length + " 張";
- var s2 = d.status === "已核准" ? "已核准，廠商可以依期間進場" : d.canReview ? "還沒核准：檢查完按畫面最下面的「核准」，案件才算核准、廠商才會收到通知" : "等承辦提交審核";
+ var s1 = !pm.length ? "本案沒有特殊作業許可" : wait.length ? "還有 " + wait.length + " 張待審核，按「核准」時符合條件的一併核准" : "已核准 " + ok.length + " 張";
+ var s2 = d.status === "已核准" ? "已核准，廠商可以依期間進場" : d.canReview ? "檢查完按最下面的「核准」" : "等承辦提交審核";
  return '<div class="box info"><div class="r">' + ic("info", 22) + '<div class="bt"><b>環安衛審核步驟</b><div class="m">' + (d.vendorInfo && !d.vendorInfo.commit ? "① 承諾書：還沒確認（核准前要先在「聯絡」那一欄按「確認已收到承諾書」）<br>" : "") + (d.vendorInfo && !d.vendorInfo.commit ? "② " : "① ") + "特殊作業許可：" + esc(s1) + "<br>" + (d.vendorInfo && !d.vendorInfo.commit ? "③ " : "② ") + "施工案件：" + esc(s2) + "</div></div></div></div>";
 }
 
@@ -2090,7 +2102,7 @@ function cnReviewForm(d, h) {
   return a.indexOf(x) === i;
  })).map((function(x) {
   return '<button type="button" class="chip" onclick="cnRvAdd(' + jsq(x) + ')">' + esc(x) + "</button>";
- })).join("") + "</div>" : "") + '<label class="nl' + (must ? " req" : "") + '" for="rvTxt">' + (must ? name + "原因" : "備註") + '</label><textarea class="field" id="rvTxt" rows="4" maxlength="500" oninput="S.cnRv.txt=this.value">' + esc(R.txt || "") + "</textarea>" + (R.uns && R.uns.length ? '<div class="box bad"><div class="r">' + ic("warn", 20) + '<div class="bt"><b>施工人員還有 ' + R.uns.length + ' 位沒簽危害告知</b><div class="m">' + esc(R.uns.join("、")) + "<br>原則上請他們先掃 ① 簽名再核准。確實要先核准（例：這位今天沒來），請寫原因。</div></div></div></div>" + '<label class="nl req" for="rvUns">未簽仍核准的原因（只記進歷程，廠商看不到）</label><input class="field" id="rvUns" maxlength="200" placeholder="例：李志豪今天沒進場，進場前補簽" value="' + esc(R.uWhy || "") + '" oninput="S.cnRv.uWhy=this.value">' : "") + (R.dec === "reject" ? '<div class="box bad"><div class="r">' + ic("warn", 20) + '<div class="bt"><b>駁回＝這件申請結束</b><div class="m">廠商不能再補件，要重新申請。只是缺東西請用「退回補件」。</div></div></div></div>' : "") + "</div>";
+ })).join("") + "</div>" : "") + '<label class="nl' + (must ? " req" : "") + '" for="rvTxt">' + (must ? name + "原因" : "備註") + '</label><textarea class="field" id="rvTxt" rows="4" maxlength="500" oninput="S.cnRv.txt=this.value">' + esc(R.txt || "") + "</textarea>" + (R.uns && R.uns.length ? '<div class="box bad"><div class="r">' + ic("warn", 20) + '<div class="bt"><b>施工人員還有 ' + R.uns.length + ' 位沒簽危害告知</b><div class="m">' + esc(R.uns.join("、")) + "<br>請他們先簽名；要先核准，請寫原因。</div></div></div></div>" + '<label class="nl req" for="rvUns">未簽仍核准的原因（只記進歷程，廠商看不到）</label><input class="field" id="rvUns" maxlength="200" placeholder="例：李志豪今天沒進場，進場前補簽" value="' + esc(R.uWhy || "") + '" oninput="S.cnRv.uWhy=this.value">' : "") + (R.dec === "reject" ? '<div class="box bad"><div class="r">' + ic("warn", 20) + '<div class="bt"><b>駁回＝這件申請結束</b><div class="m">廠商不能再補件，要重新申請。只是缺東西請用「退回補件」。</div></div></div></div>' : "") + "</div>";
  $("app").innerHTML = f + h + '<div id="cnErr"></div>';
  bar('<button class="btn ghost" onclick="S.cnRv=null;cnCaseStaff(S.cnD)">取消</button><button class="btn' + (R.dec === "reject" ? " red" : "") + '" id="cnBtn" onclick="cnReviewGo()">' + ic("check", 20, 3) + "確認" + name + "</button>");
 }
@@ -2308,7 +2320,7 @@ function cnPmForm() {
  var same = types.some((function(t) {
   return d.pmSameDay.indexOf(t) >= 0;
  }));
- var h = '<div class="muted">施工期間 ' + esc(d.start + "～" + d.end) + "。動火、吊掛許可限當天，隔天要重新申請。注意事項要逐項確認做到才能送出。</div>" + '<label class="nl req">作業類別</label>' + cnChips("types", d.pmTypes, types) + '<div class="r2">' + cnField("pmStart", "作業日期", f.pmStart, {
+ var h = '<div class="muted">施工期間 ' + esc(d.start + "～" + d.end) + "。動火、吊掛許可限當天，隔天要重新申請。</div>" + '<label class="nl req">作業類別</label>' + cnChips("types", d.pmTypes, types) + '<div class="r2">' + cnField("pmStart", "作業日期", f.pmStart, {
   type: "date",
   max: 10,
   change: "cnRedraw()"
@@ -2327,7 +2339,7 @@ function cnPmForm() {
  }) + (types.indexOf("動火作業") >= 0 ? '<label class="nl req">動火方式</label>' + cnChips("hot", d.hotList, f.hot) : "");
  if (types.indexOf("局限空間作業") >= 0) {
   var gToday = (f.pmStart || "") === d.today;
-  h += '<div class="sec">作業環境測定<small>O2 ≥ ' + d.pmSafe.O2_MIN + "%、LEL ≤ " + d.pmSafe.LEL_MAX + "%、H2S ≤ " + d.pmSafe.H2S_MAX + "ppm、CO ≤ " + d.pmSafe.CO_MAX + "ppm</small></div>" + (gToday ? '<div class="muted sm">今天作業、已經在現場測好才填；還沒測就空著，進入前在案件頁按「填氣體測定值」。</div>' + '<div class="r2">' + cnField("pmO2", "O2（%）", f.pmO2, {
+  h += '<div class="sec">作業環境測定<small>O2 ≥ ' + d.pmSafe.O2_MIN + "%、LEL ≤ " + d.pmSafe.LEL_MAX + "%、H2S ≤ " + d.pmSafe.H2S_MAX + "ppm、CO ≤ " + d.pmSafe.CO_MAX + "ppm</small></div>" + (gToday ? '<div class="muted sm">還沒測就先空著，進入前再到案件頁填。</div>' + '<div class="r2">' + cnField("pmO2", "O2（%）", f.pmO2, {
    mode: "decimal",
    max: 6,
    req: false
@@ -2346,7 +2358,7 @@ function cnPmForm() {
   }) + "</div>" + cnField("pmWho", "測定人員", f.pmWho, {
    max: 20,
    req: false
-  }) : '<div class="cnno">氣體要在<b>作業當天、進入前</b>現場測定。申請後許可單是「待測定」，當天進入前在案件頁按<b>「填氣體測定值」</b>，合格才放行。</div>') + cnField("pmLift", "關聯吊掛許可編號（需要吊掛才填）", f.pmLift, {
+  }) : '<div class="cnno">作業當天進入前測定，在案件頁填測定值，合格才能進入。</div>') + cnField("pmLift", "關聯吊掛許可編號（需要吊掛才填）", f.pmLift, {
    max: 20,
    req: false
   });
@@ -2449,7 +2461,7 @@ function cnVHome() {
  }
  var d = P.d, tab = P.tab || "c";
  cnHero(d.vendor.name, "承攬商專區・統編 " + d.vendor.tax);
- var h = (P.demo ? '<div class="box info"><div class="r">' + ic("info", 22) + '<div class="bt"><b>示範模式（資料是假的）</b><div class="m">這是廠商登入後看到的畫面。<button class="btn sm" style="margin-top:6px" onclick="S.cpub=null;go(\'cons\',{},true)">結束示範，回員工畫面</button></div></div></div></div>' : "") + '<div class="seg2 cstab" style="grid-template-columns:repeat(3,minmax(0,1fr))">' + [ [ "c", "施工案件" ], [ "r", "施工前必讀" ], [ "v", "公司・承諾書" ] ].map((function(x) {
+ var h = (P.demo ? '<div style="display:flex;justify-content:space-between;align-items:center;margin:0 2px 8px"><span class="muted">示範</span><button class="btn ghost sm" onclick="S.cpub=null;go(\'cons\',{},true)">結束示範</button></div>' : "") + '<div class="seg2 cstab" style="grid-template-columns:repeat(3,minmax(0,1fr))">' + [ [ "c", "施工案件" ], [ "r", "施工前必讀" ], [ "v", "公司・承諾書" ] ].map((function(x) {
   return '<button class="' + (tab === x[0] ? "on" : "") + '" onclick="S.cpub.tab=' + jsq(x[0]) + ';render()">' + esc(x[1]) + "</button>";
  })).join("") + "</div>";
  if (d.commit.st !== "ok" && tab !== "v") h += '<div class="box warn"><div class="r">' + ic("warn", 22) + '<div class="bt"><b>承攬商安全衛生承諾書</b><div class="m">' + esc(d.commit.text) + '</div><button class="btn sm" style="margin-top:8px" onclick="S.cpub.tab=\'v\';render()">去處理</button></div></div></div>';
@@ -2466,7 +2478,7 @@ function cnVHome() {
    var st = x.status === "已核准" ? x.start > d.today ? "已核准・待進場" : x.end < d.today ? "已完工" : "施工中" : x.status;
    return '<button class="li cs" onclick="S.cpub={kind:\'case\',vs:S.cpub.vs,demo:S.cpub.demo,cid:' + jsq(x.id) + ',f:{}};render()"><span class="mn"><span class="mt">' + esc(x.id + "・承辦 " + (x.handler || "—")) + '</span><span class="nm">' + esc(x.work) + "</span>" + '<span class="mt">' + esc(x.area + "・" + x.start + (x.end !== x.start ? "～" + x.end.slice(5) : "")) + "</span>" + (x.todo && on.indexOf(x) >= 0 ? '<span class="mt" style="color:#B45309;font-weight:800">▶ ' + esc(x.todo) + "</span>" : "") + '<span class="mt">' + esc("施工人員 " + x.wSigned + "/" + x.workers + " 已簽" + (x.permits ? "・許可 " + x.permits + " 張" : "") + (x.docs ? "・文件 " + x.docs + " 份" : "")) + "</span></span>" + '<span class="csr">' + pill(CN_ST_PILL[x.status] || "na", "", st) + ic("chev", 18, 2.6) + "</span></button>";
   };
-  h += '<div class="sec">進行中 ' + on.length + "</div>" + (on.length ? '<div class="list">' + on.map(row).join("") + "</div>" : '<div class="empty">目前沒有進行中的案件</div>') + '<div class="card" style="margin-top:10px"><div class="fh"><b>要申請新的施工？</b></div><div class="muted">施工申請連結由員和承辦人員提供（案件由他負責）。按下面的按鈕，傳訊息請承辦人員給您連結；他 30 天內傳給您的施工申請連結也可以再用。</div>' + '<button class="btn line" onclick="cnAskLink()">' + ic("share", 18, 2.4) + "傳訊息給員和承辦人員索取連結</button></div>" + cnFlow(-1, true) + '<div class="sec">歷史紀錄 ' + off.length + "</div>" + (off.length ? '<div class="list">' + off.map(row).join("") + "</div>" : '<div class="empty">沒有歷史紀錄</div>');
+  h += '<div class="sec">進行中 ' + on.length + "</div>" + (on.length ? '<div class="list">' + on.map(row).join("") + "</div>" : '<div class="empty">目前沒有進行中的案件</div>') + '<div class="card" style="margin-top:10px"><div class="fh"><b>要申請新的施工？</b></div><div class="muted">請向員和承辦人員索取申請連結，30 天內拿到的也可以再用。</div>' + '<button class="btn line" onclick="cnAskLink()">' + ic("share", 18, 2.4) + "傳訊息給員和承辦人員索取連結</button></div>" + cnFlow(-1, true) + '<div class="sec">歷史紀錄 ' + off.length + "</div>" + (off.length ? '<div class="list">' + off.map(row).join("") + "</div>" : '<div class="empty">沒有歷史紀錄</div>');
  } else if (tab === "r") {
   h += '<div class="muted sm" style="margin:6px 2px 4px">進廠施工前，請負責人和每位施工人員都看過。</div>' + '<div class="sec">員和施工安全衛生規定</div><div class="card"><ol style="margin:0 0 0 20px">' + d.rules.map((function(x) {
    return '<li style="margin:4px 0">' + esc(x) + "</li>";
@@ -2540,7 +2552,9 @@ function cnAskLink() {
  var t = "您好，我是" + (v.name || "") + "（統編 " + (v.tax || "") + "），要申請新的入廠施工：" + String.fromCharCode(10) + "工程：" + String.fromCharCode(10) + "預計日期：" + String.fromCharCode(10) + "麻煩傳「施工申請連結」給我，謝謝。";
  if (navigator.share) navigator.share({
   text: t
- }).catch((function() {})); else copyText(t, "已複製，可以貼到 LINE 傳給承辦人員");
+ }).catch((function(e) {
+  if (!e || e.name !== "AbortError") linkDlg("", t);
+ })); else copyText(t, "已複製，可以貼到 LINE 傳給承辦人員");
 }
 
 function cnVLogout() {
