@@ -1,4 +1,4 @@
-var PLAT_VER = "0.63.0";
+var PLAT_VER = "0.64.0";
 
 function platHeal() {
  if (!navigator.onLine) return;
