@@ -1,4 +1,4 @@
-var PLAT_VER = "0.64.0";
+var PLAT_VER = "0.64.1";
 
 function platHeal() {
  if (!navigator.onLine) return;
@@ -48,7 +48,7 @@ var MODS = [ {
  color: "#2E7D5B"
 }, {
  key: "env",
- name: "環保抄表",
+ name: "環保數據",
  icon: "wind",
  page: "env",
  color: "#1C5FB0"
@@ -285,7 +285,7 @@ function lobbyClose() {
  if (d) d.remove();
 }
 
-var NAV_TABS = [ [ "home", "home", "首頁" ], [ "chk", "pen", "檢點" ], [ "eq", "gear", "設備" ], [ "ref", "book", "SDS／訓練" ], [ "more", "helmet", "施工／抄表" ] ];
+var NAV_TABS = [ [ "home", "home", "首頁" ], [ "chk", "pen", "檢點" ], [ "eq", "gear", "設備" ], [ "ref", "book", "SDS／訓練" ], [ "more", "helmet", "施工／環保" ] ];
 
 var NAV_PAGE = {
  home: "home",
@@ -526,7 +526,7 @@ function navList(L, g) {
    chk: "每日、定期、送審",
    eq: n ? "您負責 " + n + " 台設備" : "異常、設備資料",
    ref: "化學品安全資料、教育訓練",
-   more: "廠商施工、空污水污抄表"
+   more: "廠商施工、空污水污數據"
   }[g];
   S.hero = '<div class="hero-in thero">' + heroHead(esc(ttl), esc(sub), true) + "</div>";
   $("app").innerHTML = (n ? eqRepBtns() : "") + navList(navGroups()[g], g);
@@ -789,7 +789,7 @@ function openAir(url, gas, nav) {
 }
 
 PLAT_PAGES.env = function() {
- setTitle("環保抄表");
+ setTitle("環保數據");
  if (!modOn("env")) {
   $("app").innerHTML = lockedBox("env");
   return;
@@ -804,7 +804,7 @@ PLAT_PAGES.env = function() {
    S.envL = r.systems;
    if (S.page === "env") render();
   })).catch((function(e) {
-   $("app").innerHTML = errBox("讀不到環保抄表", e.message) + '<button class="btn navy" onclick="render()">再試一次</button>';
+   $("app").innerHTML = errBox("讀不到環保數據", e.message) + '<button class="btn navy" onclick="render()">再試一次</button>';
   }));
   return;
  }
@@ -5818,7 +5818,7 @@ var PAGE_NAME = {
  tabChk: "檢點",
  tabEq: "設備",
  tabRef: "SDS／訓練",
- tabMore: "施工／抄表",
+ tabMore: "施工／環保",
  eqrep: "設備回報",
  fill: "填寫單張檢點表",
  month: "月份紀錄",
@@ -5843,7 +5843,7 @@ var PAGE_NAME = {
  eduItem: "教育訓練內容",
  eduPost: "發布教育訓練",
  cons: "施工申請",
- env: "環保抄表",
+ env: "環保數據",
  envGrid: "抄表整月表格",
  months: "月結紀錄（舊）",
  pick: "其他檢查表",
@@ -6183,7 +6183,7 @@ function drawSide() {
  var h = '<div class="sbrand"><span class="slogo slimg"><img src="icon-192.png" alt=""></span><b>員和環安衛系統</b></div>';
  h += sItem("home", "grid", modOn("check") ? "工作台" : "首頁", modOn("check") ? "go('home',{},true)" : "go('menu',{},true)", modOn("check") && window.todoCount ? todoCount() : 0);
  var G = navGroups();
- [ [ "chk", "檢點" ], [ "eq", "設備" ], [ "ref", "SDS／訓練" ], [ "more", "施工／抄表" ], [ "set", "說明與設定" ] ].forEach((function(g) {
+ [ [ "chk", "檢點" ], [ "eq", "設備" ], [ "ref", "SDS／訓練" ], [ "more", "施工／環保" ], [ "set", "說明與設定" ] ].forEach((function(g) {
   var L = G[g[0]].filter((function(x) {
    return !x.phone;
   }));

@@ -8786,14 +8786,14 @@ function hubCards(h) {
   })) : [ hubLine("最近 45 天沒有發布", "m") ], "看完成名單", "go('eduStats')"));
  }
  var v = h.env;
- if (v.err) out.push(hubErrCard("環保抄表", "wind", v)); else if (v.list.length) {
+ if (v.err) out.push(hubErrCard("環保數據", "wind", v)); else if (v.list.length) {
   var miss = v.list.reduce((function(n, x) {
    return n + (x.idle ? 0 : x.need - x.got);
   }), 0);
-  out.push(hubCard(miss ? "warn" : "ok", "wind", "環保抄表", miss ? String(miss) : "0", "天沒抄（本月上班日）", v.list.map((function(x) {
+  out.push(hubCard(miss ? "warn" : "ok", "wind", "環保數據", miss ? String(miss) : "0", "天沒抄（本月上班日）", v.list.map((function(x) {
    if (x.idle) return hubLine([ x.name + "　", "本月還沒有紀錄" ], "m");
    return hubLine([ x.name + "　", "本月 " + x.got + "/" + x.need + " 天", x.today ? "・今天已抄" : "・今天還沒抄", x.prevSt ? "・" + Number(x.prev.slice(5)) + " 月 " + x.prevSt : "", x.miss.length ? "・沒抄 " + x.miss.map(mdTxt).join("、") : "" ], x.need - x.got ? "warn" : "");
-  })), "看環保抄表", "go('env')"));
+  })), "看環保數據", "go('env')"));
  }
  if (h.cons.err) out.push(hubErrCard("施工申請", "helmet", h.cons)); else out.push(hubCard(h.cons.todo ? "warn" : "ok", "helmet", "施工申請", String(h.cons.todo), "件等您處理", [ hubLine(h.cons.todo ? "審核、承諾書確認或補件" : "沒有等您處理的案件", "m") ], "看施工申請", "go('cons')"));
  var s = h.sys;

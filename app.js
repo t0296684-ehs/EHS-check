@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.64.0";
+var APP_VERSION = "0.64.1";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
@@ -3348,7 +3348,7 @@ function taskHtml(x, i) {
 
 function taskKind(x) {
  var s = String(x.tag || "") + " " + String(x.title || "");
- return /異常|缺失/.test(s) ? [ "warn", "ng" ] : /教育訓練|衛教|實體課/.test(s) ? [ "book", "ref" ] : /抄表/.test(s) ? [ "wind", "chk" ] : /廣播|通知/.test(s) ? [ "bell", "na" ] : /表單申請|負責人|沒人負責/.test(s) ? [ "swap", "eq" ] : /審核|核准|歸檔|確認/.test(s) ? [ "review", "chk" ] : /送審|送出|退回/.test(s) && !/填到一半/.test(s) ? [ "up", "chk" ] : /定期/.test(s) ? [ "clip", "eq" ] : [ "pen", "chk" ];
+ return /異常|缺失/.test(s) ? [ "warn", "ng" ] : /教育訓練|衛教|實體課/.test(s) ? [ "book", "ref" ] : /抄表|環保數據/.test(s) ? [ "wind", "chk" ] : /廣播|通知/.test(s) ? [ "bell", "na" ] : /表單申請|負責人|沒人負責/.test(s) ? [ "swap", "eq" ] : /審核|核准|歸檔|確認/.test(s) ? [ "review", "chk" ] : /送審|送出|退回/.test(s) && !/填到一半/.test(s) ? [ "up", "chk" ] : /定期/.test(s) ? [ "clip", "eq" ] : [ "pen", "chk" ];
 }
 
 function taskProg(x) {
@@ -3481,7 +3481,7 @@ function homeTasks(quiet) {
    red: !x.per,
    low: x.per,
    lb: !x.per,
-   tag: x.kind === "envd" ? "環保抄表・抄了還沒送出" : "填到一半・還沒送出",
+   tag: x.kind === "envd" ? "環保數據・抄了還沒送出" : "填到一半・還沒送出",
    title: x.title,
    meta: x.sub,
    btn: x.btn,
@@ -3842,7 +3842,7 @@ function homeTasks(quiet) {
   var mo = Number(x.period.slice(5)), go_ = "S.envM=null;go('envMonth',{sys:" + jsq(x.sys) + ",period:" + jsq(x.period) + "})";
   if (x.need === "confirm") {
    tasks.push({
-    tag: "環保抄表・等您確認",
+    tag: "環保數據・等您確認",
     title: x.name + " " + mo + " 月抄表紀錄",
     meta: "確認後歸檔，操作紀錄 PDF 隔天存到 NAS",
     btn: "去確認 " + mo + " 月",
@@ -3855,7 +3855,7 @@ function homeTasks(quiet) {
   var task = {
    red: late,
    lb: true,
-   tag: "環保抄表・" + (late ? "送出逾時 " + -dDays(sd) + " 天" : dueTxt(x.period) + " 前・" + leftTxt(sd)),
+   tag: "環保數據・" + (late ? "送出逾時 " + -dDays(sd) + " 天" : dueTxt(x.period) + " 前・" + leftTxt(sd)),
    title: "送出 " + x.name + " " + mo + " 月抄表紀錄",
    meta,
    btn: "檢查並送出 " + mo + " 月",

@@ -29,7 +29,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .ic{flex-shrink:0;display:block}
 
 
-#top.topbar{position:sticky;top:0;z-index:10;background:var(--navy);color:#fff;padding-top:env(safe-area-inset-top)}
+#sbar{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--navy);z-index:11;pointer-events:none}body.hasside #sbar{display:none}#top.topbar{position:sticky;top:0;z-index:10;background:var(--navy);color:#fff;padding-top:env(safe-area-inset-top)}
 .tb{display:flex;align-items:center;gap:2px;padding:8px 14px 10px 4px;max-width:720px;margin:0 auto;min-height:62px}
 .mnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px}.mnav b{font-size:18px;color:var(--navy);text-align:center;flex:1;white-space:nowrap}.mnav .mnb{width:auto;min-width:96px;min-height:48px;padding:6px 12px;font-size:16px;gap:2px;flex:0 0 auto}.mnav .mnb:disabled{opacity:.35}
 html,body{overscroll-behavior-x:none}.calcard{touch-action:pan-y}
@@ -1149,7 +1149,7 @@ try {
 } catch (e) {}
 </script>
 <nav id="side" aria-label="主選單"></nav>
-<div id="top" class="topbar"></div>
+<div id="sbar" aria-hidden="true"></div><div id="top" class="topbar"></div>
 <div id="app" class="page"><div class="loading">載入中…</div></div>
 <div id="bar"></div>
 <script>(function() {
