@@ -1,4 +1,4 @@
-var PLAT_VER = "0.62.2";
+var PLAT_VER = "0.63.0";
 
 function platHeal() {
  if (!navigator.onLine) return;
@@ -5473,9 +5473,11 @@ function pubOpen(id, sig, dl) {
    sig
   });
  };
- if (!dl) return pdfShow(get);
- toast("PDF 下載中…");
+ var nm = S.pubF && S.pubF.name || "", pdf = !nm || /\.pdf$/i.test(nm);
+ if (!dl && pdf) return pdfShow(get);
+ toast(pdf ? "PDF 下載中…" : "下載中…");
  get().then((function(r) {
+  if (!pdf) return saveFile(new Blob([ b64bytes(r.data) ]), r.name || nm);
   saveFile(new Blob([ b64bytes(r.data) ], {
    type: "application/pdf"
   }), (r.name || id).replace(/(\.pdf)?$/i, ".pdf"));
@@ -5533,6 +5535,7 @@ PLAT_PAGES.pubDoc = function() {
   }
   var kb = Math.max(1, Math.round((S.pubF.size || 0) / 1024));
   $("app").innerHTML = '<div class="card"><div class="nm" style="font-size:17px;font-weight:700" data-raw="1">' + esc(S.pubF.name) + '</div><div class="mt">' + esc(kb >= 1024 ? (kb / 1024).toFixed(1) + " MB" : kb + " KB") + "</div></div>" + '<div class="muted upnote">這個連結只看得到這一份檔案，不能修改。</div>';
+  if (!/\.pdf$/i.test(S.pubF.name || "")) return bar('<button class="btn" onclick="pubOpen(' + jsq(P.id) + "," + jsq(P.sig) + ',1)">下載這份</button>');
   bar('<button class="btn ghost" onclick="pubOpen(' + jsq(P.id) + "," + jsq(P.sig) + ',1)">下載這份</button><button class="btn" onclick="pubOpen(' + jsq(P.id) + "," + jsq(P.sig) + ')">' + ic("pdf", 20, 2.2) + "開啟 PDF</button>");
   return;
  }
