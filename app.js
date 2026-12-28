@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.61.0";
+var APP_VERSION = "0.62.0";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
@@ -1514,7 +1514,7 @@ function ibDrop() {
 function ibReopen(i) {
  var x = S.ib && S.ib.back && S.ib.back[i];
  if (!x) return;
- var b = x.body || {}, a = (S.me.assigns || []).filter((function(y) {
+ var b = x.body || {}, a = (S.me.assigns || []).concat(S.me.past || []).filter((function(y) {
   return y.dept === b.deptId && y.form === b.formId && String(y.object || "") === String(b.object || "") && String(y.kind || "") === String(b.kind || "");
  }))[0];
  if (!a) return toast("這張表已不在你的清單，請找單位負責人", "err", 5e3);
@@ -1707,6 +1707,7 @@ function obDropTrial() {
 
 function normMe(m) {
  m.assigns = [];
+ m.past = [];
  m.months = [];
  m.confirms = [];
  m.claimable = [];
@@ -1738,6 +1739,22 @@ function normMe(m) {
      todayNoWork: x.state === "nowork",
      state: x.state,
      signer: x.signer || ""
+    }
+   });
+  }));
+  (d.past || []).forEach((function(x) {
+   m.past.push({
+    key: d.id + "|" + x.form + "||",
+    dept: d.id,
+    form: x.form,
+    object: "",
+    kind: "",
+    freq: "作業日",
+    daily: true,
+    until: x.until,
+    due: {
+     state: "todo",
+     signer: ""
     }
    });
   }));
@@ -1883,8 +1900,14 @@ function loadPkgs(force) {
 }
 
 function A(key) {
- return (S.me.assigns || []).filter((function(a) {
+ return (S.me.assigns || []).concat(S.me.past || []).filter((function(a) {
   return a.key === key;
+ }))[0];
+}
+
+function dayA(dept, form) {
+ return (S.me.assigns || []).concat(S.me.past || []).filter((function(y) {
+  return y.daily && y.dept === dept && y.form === form;
  }))[0];
 }
 
@@ -4172,9 +4195,7 @@ function bfCollect(v) {
  (v.model.daily || []).forEach((function(x) {
   var f = S.me.forms[x.form];
   if (!f) return;
-  var a = (S.me.assigns || []).filter((function(y) {
-   return y.daily && y.dept === v.dept && y.form === x.form;
-  }))[0];
+  var a = dayA(v.dept, x.form);
   if (!a || fillLock(v.dept, x.form, v.period + "-01")) return;
   blankDays(x, v.period).forEach((function(d) {
    var date = v.period + "-" + pad(d);

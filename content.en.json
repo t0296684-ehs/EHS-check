@@ -1,5 +1,5 @@
 {
- "version": "0.61.0",
+ "version": "0.62.0",
  "chapters": [
   {
    "no": 1,
@@ -335,6 +335,7 @@
       "Check the calendar: if you did a check but forgot to record it, tap that day to fill it in. Days with no operation need nothing. Then tap <b>\"Send my ○ forms to the supervisor\"</b>.",
       "The confirmation page lists how many days each form was checked and how many have no record (no record = not used that day). Tick <b>\"I have checked the records for month ○ and want to send them to the unit supervisor\"</b> and tap <b>\"Confirm and submit\"</b>.",
       "If the confirmation page says \"The ○ checklists you just filled in are still being saved\", you do not need to wait. Tap \"Confirm and submit\" anyway; the system submits for you once saving is done.",
+      "<b>A shared form is submitted by one person only</b>: whoever filled in the most days that month. If you filled in fewer days, the confirmation page says how many days each of you filled in and suggests who submits. Just tap <b>\"Let ○○ submit\"</b>. If that person is on leave, tick <b>\"○○ is on leave, I will submit it\"</b> and submit.",
       "Once sent it is locked and <b>cannot be changed</b>; to change it, ask your unit supervisor to <b>return</b> it. Before your supervisor reviews it, you can tap <b>\"Withdraw, fix and resend (only before your supervisor reviews it)\"</b> yourself.",
       "To see which step it has reached, open <b>\"Submission progress\"</b> (see 2-11)."
      ],

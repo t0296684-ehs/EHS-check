@@ -2886,6 +2886,10 @@ function fillDate(v) {
   lockDlg(v.slice(0, 7), lk);
   return render();
  }
+ if (a0 && a0.until && v.slice(0, 7) > a0.until) {
+  toast("這張表從 " + (Number(a0.until.slice(5)) % 12 + 1) + " 月起一區一張，請從「檢點」填各區的那一張", "err", 5e3);
+  return render();
+ }
  S.fill = lsGet(LS.DRAFT, {})[S.fill.key + "@" + v] || {
   key: S.fill.key,
   date: v,
@@ -3373,7 +3377,9 @@ function monthRender() {
   var nx = new Date(Number(v.period.slice(0, 4)), Number(v.period.slice(5)), 1);
   bar('<button class="btn" disabled>' + Number(v.period.slice(5)) + " 月還沒結束，" + (nx.getMonth() + 1) + "/1 起才能送審</button>");
  } else if (v.status === "待主管審核" && !boss && !ehs && v.submitter === S.me.person.name) {
-  bar('<button class="btn redline" onclick="withdrawMonth()">' + ic("ret", 20, 2.4) + "撤回送審，改好再送（主管審核前才能撤回）</button>");
+  bar(((v.co || []).length && !subBusy(v.dept, v.period) ? '<button class="btn ghost" onclick="submitMonth()">' + ic("team", 20, 2.2) + "共同負責的表 " + v.co.length + " 張，看由誰送審</button>" : "") + '<button class="btn redline" onclick="withdrawMonth()">' + ic("ret", 20, 2.4) + "撤回送審，改好再送（主管審核前才能撤回）</button>");
+ } else if ((v.status === "填寫中" || v.status === "退回") && !ehs && v.who && !v.nSend && (v.co || []).length && !subBusy(v.dept, v.period)) {
+  bar('<button class="btn" id="smBtn" onclick="submitMonth()">' + ic("team", 20, 2.2) + "共同負責的表 " + v.co.length + " 張，看由誰送審</button>");
  } else if ((v.status === "填寫中" || v.status === "退回") && !ehs && v.who && !v.nSend) {
   bar('<button class="btn" disabled>這個月沒有要由您送審的表（代填的日子由負責人一起送）</button>');
  } else if ((v.status === "填寫中" || v.status === "退回") && !ehs && subBusy(v.dept, v.period)) {
@@ -3384,6 +3390,8 @@ function monthRender() {
   bar('<label class="nl" for="cm">退回原因：<b>寫要改哪一天、哪一項</b>（核准不用填，本課看得到）</label><textarea id="cm" class="note plain" oninput="rsnLive(this)" placeholder="退回時必填，例：10/3、10/7 堆高機第 5 項沒寫異常說明">' + esc(S.cm) + '</textarea><div class="muted sm2 rsnTip" id="rsnTip"></div>' + '<div class="btns r3"><button class="btn ghost" onclick="revLeave()">先離開</button><button class="btn redline rt"' + rtDis(S.cm) + ' onclick="doReview(\'return\')">退回本課修改</button><button class="btn" onclick="doReview(\'approve\')">' + ic("pen", 22) + "核准並簽名</button></div>");
  } else if (v.status === "待環安衛審核" && ehs) {
   bar('<button class="btn ghost" onclick="openPdf(' + jsq(v.monthId) + ')">' + ic("pdf", 20, 2.2) + "開啟 PDF</button>" + '<label class="nl" for="cm">退回原因：<b>寫要改哪一天、哪一項</b>（核准不用填，本課與單位負責人看得到）</label><textarea id="cm" class="note plain" oninput="rsnLive(this)" placeholder="退回時必填，例：10/3、10/7 堆高機第 5 項沒寫異常說明">' + esc(S.cm || "") + '</textarea><div class="muted sm2 rsnTip" id="rsnTip"></div>' + '<div class="btns r3"><button class="btn ghost" onclick="revLeave()">先離開</button><button class="btn redline rt"' + rtDis(S.cm) + ' onclick="doEhs(\'return\')">退回本課修改</button><button class="btn" onclick="doEhs(\'approve\')">' + ic("check", 22, 2.8) + "核准歸檔</button></div>");
+ } else if (v.status !== "已歸檔" && !boss && !ehs && v.who === S.me.person.name && (v.co || []).length && !subBusy(v.dept, v.period)) {
+  bar('<button class="btn ghost" onclick="submitMonth()">' + ic("team", 20, 2.2) + "共同負責的表 " + v.co.length + " 張，看由誰送審</button>");
  } else if (v.status === "已歸檔" || v.status === "待環安衛審核") {
   bar('<button class="btn ghost" onclick="openPdf(' + jsq(v.monthId) + ')">' + ic("pdf", 20, 2.2) + "開啟 PDF</button>");
  }
@@ -3584,9 +3592,7 @@ function dayAction(x, period, d) {
  if (isEhs() || !(v.status === "填寫中" || v.status === "退回") || date > t || demoDept(v.dept) && date !== t) return "";
  var minD = fillMin() + "-01";
  if (date < minD) return '<div class="muted">超過補填期限（只能補到 ' + Number(minD.slice(5, 7)) + " 月 1 日），要更正請洽環安衛中心。" + supAsk("要更正 " + date + " 的紀錄（已超過補填期限）") + "</div>";
- var a = (S.me.assigns || []).filter((function(y) {
-  return y.daily && y.dept === v.dept && y.form === x.form;
- }))[0];
+ var a = dayA(v.dept, x.form);
  if (!a) return "";
  var r = x.days[d], me = S.me.person.name;
  if (!r) return '<button class="btn' + (date === t ? "" : " amber") + '" onclick="openFill(' + jsq(a.key) + "," + jsq(date) + ')">' + ic("pen", 20, 2.4) + (date === t ? "填寫今天" : "補填這天（" + md(date) + "）") + "</button>";
@@ -3750,18 +3756,20 @@ function submitMonth() {
  v.model.daily.forEach((function(x) {
   var f = F(x.form, v.period);
   if (!f) return;
+  if (v.sk ? v.sk.indexOf("D:" + x.form) < 0 : v.co && smCo(v, "D:" + x.form)) return;
   var work = 0, nw = 0, blank = [];
   for (var d = 1; d <= nd; d++) {
    var r = x.days[d];
    if (r && r.noWork) nw++; else if (r) work++; else if (workDay(v.period + "-" + pad(d)) && !demoDept(v.dept)) blank.push(d);
   }
   if (blank.length) blanks.push(f.name);
-  lines.push("・" + f.name + "：檢點 " + work + " 天、無作業 " + nw + " 天" + (blank.length ? "、沒紀錄 " + blank.length + " 天" : ""));
+  lines.push("・" + (x.name || f.name) + "：檢點 " + work + " 天、無作業 " + nw + " 天" + (blank.length ? "、沒紀錄 " + blank.length + " 天" : ""));
  }));
  if (v.model.periodic.length) lines.push("・定期檢查 " + v.model.periodic.length + " 份");
  if (!S.smOk) {
   S.smLines = lines;
   S.smBlank = blanks;
+  S.smTake = {};
   return go("smConfirm", {
    dept: v.dept,
    period: v.period
@@ -3777,10 +3785,12 @@ function submitMonth() {
  busyOn("鎖定送審中…", "要檢查整個月的紀錄並鎖定試算表，約 10～30 秒");
  var sk = v.dept + "|" + v.period;
  (S.subAt = S.subAt || {})[sk] = Date.now();
- bgWait(obSend("submitMonth", {
+ bgWait(obSend("submitMonth", Object.assign({
   deptId: v.dept,
   period: v.period
- }, obMon(v, "送審"))).then((function(r) {
+ }, smTakes(v).length ? {
+  take: smTakes(v)
+ } : {}), obMon(v, "送審"))).then((function(r) {
   busyOff();
   r = r || {
    monthId: v.monthId
@@ -3847,16 +3857,102 @@ function ibWaitMonth(v) {
  }));
 }
 
+function smCo(v, key) {
+ return (v.co || []).filter((function(c) {
+  return c.key === key;
+ }))[0];
+}
+
+function smTakes(v) {
+ return (v.co || []).map((function(c) {
+  return c.key;
+ })).filter((function(k) {
+  return (S.smTake || {})[k];
+ }));
+}
+
+function smMains(v) {
+ return (v.co || []).filter((function(c) {
+  return !(S.smTake || {})[c.key];
+ })).map((function(c) {
+  return c.main;
+ })).filter((function(n, i, a) {
+  return a.indexOf(n) === i;
+ }));
+}
+
+function smCoHtml(v) {
+ if (!(v.co || []).length) return "";
+ return '<div class="box info" id="smCo"><div class="r">' + ic("team", 22, 2.2) + '<div class="bt"><b>共同負責的表，建議交給填最多天的人送</b>' + v.co.map((function(c, i) {
+  return '<div class="m"><b>' + esc(c.name) + '</b></div><div class="m">' + esc("您填 " + c.mine + " 天，" + c.main + " 填 " + c.n + " 天，建議由 " + c.main + " 送出") + "</div>" + '<label class="ck smck"><input type="checkbox"' + ((S.smTake || {})[c.key] ? " checked" : "") + ' onchange="smTakeSet(' + i + ',this.checked)">' + esc(c.main + " 請假，由我送") + "</label>";
+ })).join("") + '<div class="m">沒有勾的，送審提醒只會發給上面建議的人。</div></div></div></div>';
+}
+
+function smTakeSet(i, on) {
+ var c = S.view.co[i];
+ S.smTake = S.smTake || {};
+ S.smTake[c.key] = on;
+ render();
+}
+
+function smLeave() {
+ var n = smMains(S.view).join("、");
+ back();
+ toast("已交給 " + n + " 送審", "ok", 4e3);
+}
+
+function smOthers(v) {
+ var by = {}, out = [], me = v.who, mo = Number(v.period.slice(5)), rows = (v.byOthers || []).slice(), tk = smTakes(v);
+ (v.model.daily || []).forEach((function(x) {
+  if (tk.indexOf("D:" + x.form) < 0) return;
+  Object.keys(x.days).map(Number).sort((function(a, b) {
+   return a - b;
+  })).forEach((function(d) {
+   var s = x.days[d].signer;
+   if (s && s !== me) rows.push({
+    name: x.name,
+    md: mo + "/" + d,
+    by: s
+   });
+  }));
+ }));
+ rows.forEach((function(o) {
+  var k = o.name + "|" + o.by;
+  if (!by[k]) {
+   by[k] = {
+    name: o.name,
+    by: o.by,
+    md: []
+   };
+   out.push(by[k]);
+  }
+  if (by[k].md.indexOf(o.md) < 0) by[k].md.push(o.md);
+ }));
+ return out;
+}
+
 PAGES.smConfirm = function() {
  var v = S.view;
  if (!v) return back();
  setTitle("送出 " + ymLabel(v.period));
- var h = '<div class="h2">送出前請確認</div><div class="lead">' + esc(v.dept + "・" + ymLabel(v.period)) + (v.who ? '</div><div class="lead">' + esc("送您負責的 " + (v.nSend || 0) + " 份表，別人幫您代填的日子一起送；送出後由單位負責人審核。") : "，整課一起送，送出後由單位負責人審核。") + "</div>" + ((v.byOthers || []).length ? '<div class="box info"><div class="r">' + ic("team", 22, 2.2) + '<div class="bt"><b>這幾天是別人填的，跟著您這份一起送</b>' + v.byOthers.map((function(o) {
-  return '<div class="m">・<span>' + esc(o.name) + "</span> " + esc(o.md + "：" + o.by) + "</div>";
- })).join("") + '<div class="m">請先點月曆那天看過內容；有問題先找代填的人，或請單位負責人處理。</div></div></div></div>' : "") + (v._ibLeft ? '<div class="box info"><div class="r">' + ic("info", 22, 2.2) + '<div class="bt"><b>剛填的 ' + v._ibLeft + " 張系統還在寫入</b>" + '<div class="m">不用等：按「確認送出」後，系統寫完會自動幫您送審，不用再按一次。下面的天數可能還沒算到這幾張。</div></div></div></div>' : "") + '<div class="card"><div class="muted">這個月的紀錄</div>' + (S.smLines || []).map((function(l) {
+ var sent0 = !(v.status === "填寫中" || v.status === "退回"), own = sent0 ? 0 : v.nSend || 0, tk = v.who ? smTakes(v) : [], nAll = own + tk.length, oth = smOthers(v);
+ var lines = (own || !v.who ? S.smLines || [] : []).concat((v.model.daily || []).filter((function(x) {
+  return tk.indexOf("D:" + x.form) >= 0;
+ })).map((function(x) {
+  var ds = Object.keys(x.days).map((function(d) {
+   return x.days[d];
+  })), nw = ds.filter((function(r) {
+   return r.noWork;
+  })).length;
+  return x.name + "：檢點 " + (ds.length - nw) + " 天、無作業 " + nw + " 天";
+ })));
+ var h = '<div class="h2">送出前請確認</div><div class="lead">' + esc(v.dept + "・" + ymLabel(v.period)) + (v.who ? '</div><div class="lead">' + esc(!nAll ? "這個月您沒有要送的表。" : sent0 ? "您這個月已經送審。加送這 " + nAll + " 份後，整份會請單位負責人重新審核。" : "送您負責的 " + nAll + " 份表，別人幫您代填的日子一起送；送出後由單位負責人審核。") : "，整課一起送，送出後由單位負責人審核。") + "</div>" + (v.who ? smCoHtml(v) : "") + (oth.length ? '<div class="box info"><div class="r">' + ic("team", 22, 2.2) + '<div class="bt"><b>這幾天是別人填的，跟著您這份一起送</b>' + oth.map((function(o) {
+  return '<div class="m">・<span>' + esc(o.name) + "</span> " + esc(o.md.join("、") + "：" + o.by) + "</div>";
+ })).join("") + '<div class="m">請先點月曆那天看過內容；有問題先找代填的人，或請單位負責人處理。</div></div></div></div>' : "") + (v._ibLeft ? '<div class="box info"><div class="r">' + ic("info", 22, 2.2) + '<div class="bt"><b>剛填的 ' + v._ibLeft + " 張系統還在寫入</b>" + '<div class="m">不用等：按「確認送出」後，系統寫完會自動幫您送審，不用再按一次。下面的天數可能還沒算到這幾張。</div></div></div></div>' : "") + (v.who && !nAll ? "" : '<div class="card"><div class="muted">這個月的紀錄</div>' + lines.map((function(l) {
   return '<div class="sml">' + esc(l.replace(/^・/, "")) + "</div>";
- })).join("") + ((S.smBlank || []).length && !demoDept(v.dept) ? '<div class="muted sm2">沒紀錄的日子＝當天沒有運作，不用另外勾。</div>' : "") + "</div>" + '<div class="box warn"><div class="r">' + ic("warn", 24) + '<div class="bt"><b>送出後就鎖定</b><div class="m">App 和試算表都不能再修改，<b>除非單位負責人退回補正</b>。單位負責人還沒審核前，送出的人可以自己撤回。</div></div></div></div>' + '<label class="ck smck"><input type="checkbox" id="smChk" onchange="$(\'smGo\').disabled=!this.checked">' + "我已確認 " + Number(v.period.slice(5)) + " 月的紀錄，要送給單位負責人" + "</label>";
+ })).join("") + ((S.smBlank || []).length && !demoDept(v.dept) ? '<div class="muted sm2">沒紀錄的日子＝當天沒有運作，不用另外勾。</div>' : "") + "</div>" + '<div class="box warn"><div class="r">' + ic("warn", 24) + '<div class="bt"><b>送出後就鎖定</b><div class="m">App 和試算表都不能再修改，<b>除非單位負責人退回補正</b>。單位負責人還沒審核前，送出的人可以自己撤回。</div></div></div></div>' + '<label class="ck smck"><input type="checkbox" id="smChk" onchange="$(\'smGo\').disabled=!this.checked">' + "我已確認 " + Number(v.period.slice(5)) + " 月的紀錄，要送給單位負責人" + "</label>");
  $("app").innerHTML = h;
+ if (v.who && !nAll) return bar('<button class="btn ghost" onclick="back()">' + ic("cal", 20, 2.2) + '回月曆</button><button class="btn" id="smLv" onclick="smLeave()">' + ic("team", 22, 2.2) + esc("交給 " + smMains(v).join("、") + " 送") + "</button>");
  bar('<button class="btn ghost" onclick="back()">' + ic("cal", 20, 2.2) + (demoDept(v.dept) ? "回月曆" : "回月曆補填") + '</button><button class="btn" id="smGo" disabled onclick="smGo()">' + ic("check", 22, 2.8) + "確認送出</button>");
 };
 
@@ -5504,9 +5600,7 @@ function sfT(s) {
 
 function sfMine(v, review) {
  return (v.model.daily || []).map((function(x) {
-  var a = (S.me.assigns || []).filter((function(y) {
-   return y.daily && y.dept === v.dept && y.form === x.form;
-  }))[0];
+  var a = dayA(v.dept, x.form);
   var f = (a || review) && (F(x.form, v.period + "-01") || S.me.forms[x.form]);
   return (a || review) && f && f.items && f.items.length ? {
    a,
