@@ -7,6 +7,7 @@ var CN_ST_PILL = {
  已核准: "ok",
  補件退回: "bad",
  已駁回: "na",
+ 已取消: "na",
  已結案: "na"
 };
 
@@ -1157,8 +1158,8 @@ function cnCase() {
  var left = d.workers.filter((function(w) {
   return !w.signed;
  }));
- var h = (P.vs || P.demo ? "<button class=\"btn ghost\" onclick=\"S.cpub={kind:'vhome',vs:S.cpub.vs,demo:S.cpub.demo,d:S.cpub.demo?S.cpub.demo.home:null,f:{},tab:'c'};render()\">" + ic("back", 18, 2.4) + "回我的案件</button>" : "") + '<div class="card"><div class="kv"><span>狀態</span><b>' + pill(CN_ST_PILL[d.status] || "na", "", d.status) + "</b></div>" + (d.comment && (d.status === "補件退回" || d.status === "已駁回") ? '<div class="box bad"><div class="r">' + ic("warn", 22) + '<div class="bt"><b>環安衛意見</b><div class="m">' + esc(d.comment).replace(/\n/g, "<br>") + "</div></div></div></div>" : "") + '<div class="kv"><span>工程</span><b>' + esc(d.work) + '</b></div><div class="kv"><span>區域</span><b>' + esc(d.area) + "</b></div>" + (d.joint ? '<div class="kv"><span>共同作業</span><b>' + esc(d.joint === "是" ? "有（開工前召開協議組織會議）" : "無") + "</b></div>" : "") + '<div class="kv"><span>期間</span><b>' + esc(d.start + " ～ " + d.end) + '</b></div><div class="kv"><span>特殊作業</span><b>' + esc(d.spec) + "</b></div>" + '<div class="kv"><span>員和承辦</span><b>' + esc(d.handler) + (d.handlerSigned ? "（已簽）" : "") + "</b></div></div>" + cnProgress(d);
- if (d.status !== "已核准" && d.status !== "已駁回") h += '<div class="sec">還要做的事</div><div class="card">' + d.todo.map((function(t) {
+ var h = (P.vs || P.demo ? "<button class=\"btn ghost\" onclick=\"S.cpub={kind:'vhome',vs:S.cpub.vs,demo:S.cpub.demo,d:S.cpub.demo?S.cpub.demo.home:null,f:{},tab:'c'};render()\">" + ic("back", 18, 2.4) + "回我的案件</button>" : "") + '<div class="card"><div class="kv"><span>狀態</span><b>' + pill(CN_ST_PILL[d.status] || "na", "", d.status) + "</b></div>" + (d.comment && [ "補件退回", "已駁回", "已取消" ].indexOf(d.status) >= 0 ? '<div class="box bad"><div class="r">' + ic("warn", 22) + '<div class="bt"><b>環安衛意見</b><div class="m">' + esc(d.comment).replace(/\n/g, "<br>") + "</div></div></div></div>" : "") + '<div class="kv"><span>工程</span><b>' + esc(d.work) + '</b></div><div class="kv"><span>區域</span><b>' + esc(d.area) + "</b></div>" + (d.joint ? '<div class="kv"><span>共同作業</span><b>' + esc(d.joint === "是" ? "有（開工前召開協議組織會議）" : "無") + "</b></div>" : "") + '<div class="kv"><span>期間</span><b>' + esc(d.start + " ～ " + d.end) + '</b></div><div class="kv"><span>特殊作業</span><b>' + esc(d.spec) + "</b></div>" + '<div class="kv"><span>員和承辦</span><b>' + esc(d.handler) + (d.handlerSigned ? "（已簽）" : "") + "</b></div></div>" + cnProgress(d);
+ if ([ "已核准", "已駁回", "已取消" ].indexOf(d.status) < 0) h += '<div class="sec">還要做的事</div><div class="card">' + d.todo.map((function(t) {
   return '<div class="cntd"><i class="' + (t.done ? "y" : "n") + '">' + (t.done ? "✓" : "!") + "</i><span><b>" + esc(t.label) + "</b>" + (t.note ? "<small>" + esc(t.note) + "</small>" : "") + "</span></div>";
  })).join("") + "</div>";
  if (d.pmMissing && d.pmMissing.length && [ "施工人員簽名中", "補件退回", "暫緩－文件不齊" ].indexOf(d.status) >= 0) h += '<div class="box bad"><div class="r">' + ic("warn", 22) + '<div class="bt"><b>「' + esc(d.pmMissing.join("、")) + '」還沒申請作業許可</b><div class="m">申請了特殊作業就要有許可單，沒有不能提交審核。' + (d.canPermit ? '<button class="btn sm" onclick="cnPmStart()">' + ic("plus", 16, 2.6) + "現在申請</button>" : "") + "</div></div></div></div>";
@@ -1547,7 +1548,7 @@ function cnHSign() {
 }
 
 function cnHMailBox(d) {
- if ([ "已駁回", "已結案" ].indexOf(d.status) >= 0) return "";
+ if ([ "已駁回", "已取消", "已結案" ].indexOf(d.status) >= 0) return "";
  return '<div class="sec">收審核結果的 Email</div><div class="card"><div class="muted">' + (d.hMail ? esc("目前寄到 " + d.hMail + "；要改再填一次。") : esc("填了之後，審核結果和核准文件（入廠施工許可證等）會寄給您。")) + "</div>" + cnField("hsMail2", "Email", S.cpub.f.hsMail2, {
   max: 80,
   type: "email",
@@ -1739,7 +1740,7 @@ function cnInvite(kind, how) {
 function cnListHtml(d) {
  if (!d.list.length) return '<div class="empty">' + (d.ehs ? "目前沒有案件" : "目前沒有您承辦的案件") + "</div>";
  var on = d.list.filter((function(x) {
-  return [ "已核准", "已駁回", "已結案" ].indexOf(x.status) < 0 || x.status === "已核准" && (x.end >= d.today || !!x.todo);
+  return [ "已核准", "已駁回", "已取消", "已結案" ].indexOf(x.status) < 0 || x.status === "已核准" && (x.end >= d.today || !!x.todo);
  }));
  var off = d.list.filter((function(x) {
   return on.indexOf(x) < 0;
@@ -1837,7 +1838,7 @@ function cnCaseStaff(d) {
  if (d.pmMissing && d.pmMissing.length && [ "施工人員簽名中", "待審核", "補件退回" ].indexOf(d.status) >= 0) h += cnStCard("warn", "「" + d.pmMissing.join("、") + "」還沒有作業許可", "要請施工負責人在案件連結申請，沒有不能提交審核。");
  var left = d.workers.length - d.wSigned;
  if (d.canSign || d.canSubmit) h += cnOk("cnBtn", left ? "施工人員還有 " + left + " 位沒簽：您先簽名，全部簽完系統會自動送審" : "");
- $("app").innerHTML = h + '<div id="cnErr"></div>';
+ $("app").innerHTML = h + cnStopHtml(d) + '<div id="cnErr"></div>';
  if (d.canSign) bar('<button class="btn" id="cnBtn" onclick="cnHandlerSign()">' + ic("pen", 20, 2.4) + "簽名並提交審核</button>"); else if (d.canSubmit) bar('<button class="btn" id="cnBtn" onclick="cnSubmit()">' + ic("up", 20, 2.6) + "提交審核</button>"); else if (d.canReview && d.hz && d.hz.gate) bar('<button class="btn ghost" onclick="cnReview(\'return\')">退回補件</button><button class="btn ghost" onclick="cnReview(\'reject\')">駁回</button><button class="btn" id="cnBtn" onclick="cnHzGo()">' + ic("arrow", 20, 2.6) + "危險作業</button>"); else if (d.canReview) bar('<button class="btn ghost" onclick="cnReview(\'return\')">退回補件</button><button class="btn ghost" onclick="cnReview(\'reject\')">駁回</button><button class="btn" id="cnBtn" onclick="cnReview(\'approve\')">' + ic("check", 20, 3) + "核准</button>"); else if (d.canClose) bar('<button class="btn" id="cnBtn" onclick="cnCloseAsk()">' + ic("check", 20, 3) + "施工完成，結案</button>"); else bar("");
 }
 
@@ -1958,11 +1959,12 @@ function cnProgress(d) {
   }
   return false;
  }));
- var nw = st === "已駁回" ? '<div class="nw bad">已駁回：這件申請結束，要重新申請</div>' : st === "補件退回" ? '<div class="nw bad">退回補件：施工負責人用案件連結修改後重新送出，回到簽名階段</div>' : st === "已結案" ? '<div class="nw ok">施工完成，已結案</div>' : okd ? '<div class="nw ok">全部完成：已核准，可以依期間進場</div>' : '<div class="nw">共 ' + steps.length + " 關，完成 " + steps.filter((function(x) {
+ var nw = st === "已取消" ? '<div class="nw bad">已取消施工</div>' : st === "已駁回" ? '<div class="nw bad">已駁回：這件申請結束，要重新申請</div>' : st === "補件退回" ? '<div class="nw bad">退回補件：施工負責人用案件連結修改後重新送出，回到簽名階段</div>' : st === "已結案" ? '<div class="nw ok">施工完成，已結案</div>' : okd ? '<div class="nw ok">全部完成：已核准，可以依期間進場</div>' : '<div class="nw">共 ' + steps.length + " 關，完成 " + steps.filter((function(x) {
   return x.done;
  })).length + " 關・現在輪到：" + esc(steps[cur].t) + "</div>";
+ if (st === "已取消") return '<div class="sec">申請進度</div><div class="card cnprog">' + nw + "</div>";
  return '<div class="sec">申請進度</div><div class="card cnprog">' + nw + steps.map((function(x, i) {
-  var c = x.done ? "y" : i === cur && st !== "已駁回" && st !== "補件退回" ? "c" : "";
+  var c = x.done ? "y" : i === cur && st !== "已駁回" && st !== "已取消" && st !== "補件退回" ? "c" : "";
   return '<div class="ps ' + c + '"><i>' + (x.done ? "✓" : i + 1) + "</i><span><b>" + esc(x.t) + "</b><small>" + esc(x.who) + "</small></span></div>";
  })).join("") + "</div>";
 }
@@ -2530,7 +2532,7 @@ function cnVHome() {
  if (d.commit.st !== "ok" && tab !== "v") h += '<div class="box warn"><div class="r">' + ic("warn", 22) + '<div class="bt"><b>承攬商安全衛生承諾書</b><div class="m">' + esc(d.commit.text) + '</div><button class="btn sm" style="margin-top:8px" onclick="S.cpub.tab=\'v\';render()">去處理</button></div></div></div>';
  if (tab === "c") {
   var on = d.cases.filter((function(x) {
-   return [ "已駁回", "已結案" ].indexOf(x.status) < 0 && x.end >= d.today;
+   return [ "已駁回", "已取消", "已結案" ].indexOf(x.status) < 0 && x.end >= d.today;
   })), off = d.cases.filter((function(x) {
    return on.indexOf(x) < 0;
   }));
@@ -2827,9 +2829,62 @@ function cnHzFile(fid, pub) {
 
 function cnHzNotifyForm(d, F, pub) {
  F.files = F.files || [];
- return '<label class="nl req">通報日期</label><input class="field" id="hzDay" type="date" value="' + esc(F.day || "") + '" onchange="' + (pub ? "S.cpub.f.hzN" : "S.cnHzN") + '.day=this.value">' + '<label class="nl">平台案件編號</label><input class="field" id="hzNo" maxlength="40" value="' + esc(F.no || "") + '" oninput="' + (pub ? "S.cpub.f.hzN" : "S.cnHzN") + '.no=this.value">' + '<label class="nl req">通報完成的畫面或文件</label>' + F.files.map((function(x, i) {
+ return '<label class="nl req">通報日期</label><input class="field" id="hzDay" type="date" value="' + esc(F.day || "") + '" onchange="' + (pub ? "S.cpub.f.hzN" : "S.cnHzN") + '.day=this.value">' + '<label class="nl req">平台案件編號</label><input class="field" id="hzNo" maxlength="40" value="' + esc(F.no === undefined ? F.no = d.hz.prevNo || "" : F.no) + '" oninput="' + (pub ? "S.cpub.f.hzN" : "S.cnHzN") + '.no=this.value">' + '<label class="nl req">平台下載的通報完成檔案，或完成畫面</label>' + cnHzFiles(F, pub) + '<button class="btn" id="hzNBtn" onclick="cnHzNGo(' + (pub ? 1 : 0) + ')">' + ic("check", 20, 3) + '登錄通報</button><div id="hzErr"></div>';
+}
+
+function cnHzFiles(F, pub) {
+ F.files = F.files || [];
+ return F.files.map((function(x, i) {
   return '<div class="cnfile"><span data-raw="1">' + esc(x.name) + '</span><button type="button" class="btn ghost sm" onclick="cnHzN(' + (pub ? 1 : 0) + ").files.splice(" + i + ',1);render()">移除</button></div>';
- })).join("") + (F.files.length < 3 ? '<label class="btn line" for="hzFile">' + ic("plus", 18, 2.6) + '選擇檔案</label><input type="file" id="hzFile" multiple accept=".pdf,.jpg,.jpeg,.png" style="display:none" onchange="cnHzPick(this,' + (pub ? 1 : 0) + ')">' : "") + '<button class="btn" id="hzNBtn" onclick="cnHzNGo(' + (pub ? 1 : 0) + ')">' + ic("check", 20, 3) + '登錄通報</button><div id="hzErr"></div>';
+ })).join("") + (F.files.length < 3 ? '<label class="btn line" for="hzFile">' + ic("plus", 18, 2.6) + '選擇檔案</label><input type="file" id="hzFile" multiple accept=".pdf,.jpg,.jpeg,.png" style="display:none" onchange="cnHzPick(this,' + (pub ? 1 : 0) + ')">' : "");
+}
+
+function cnHzCxl(d, pub) {
+ var z = d.hz, c = z && z.cur;
+ if (!c || !c.nd) return "";
+ var h = '<div class="sec" id="hzSec">危險作業通報</div>';
+ if (c.cd) return h + cnStCard("ok", "平台已取消（" + c.cd + "）", "");
+ if (!z.cxl) return "";
+ if (pub && z.who === "員和") return h + cnStCard("info", "", "由員和到平台取消通報。");
+ if (!pub && !d.isEhs) return h + cnStCard("warn", "還沒登錄平台取消", "");
+ var F = cnHzN(pub), k = pub ? "S.cpub.f.hzN" : "S.cnHzN";
+ return h + '<div class="card"><b>到平台取消通報</b><div class="muted sm">要在原定作業前取消。</div>' + (c.nno ? '<div class="kv"><span>平台案件編號</span><b>' + esc(c.nno) + "</b></div>" : "") + '<a class="btn line" href="https://hwri.osha.gov.tw/reportWaring/login.html" target="_blank" rel="noopener">' + ic("arrow", 18, 2.4) + "開啟通報平台</a>" + '<label class="nl req">取消日期</label><input class="field" id="hzDay" type="date" value="' + esc(F.day || "") + '" onchange="' + k + '.day=this.value"><label class="nl req">取消完成的畫面或文件</label>' + cnHzFiles(F, pub) + '<button class="btn" id="hzNBtn" onclick="cnHzCxlGo(' + (pub ? 1 : 0) + ')">' + ic("check", 20, 3) + '登錄平台取消</button><div id="hzErr"></div></div>';
+}
+
+function cnHzCxlGo(pub) {
+ var F = cnHzN(pub), d = pub ? S.cpub.d : S.cnD;
+ if (!F.day) return toast("請填取消日期", "err");
+ if (!(F.files || []).length) return toast("請上傳平台取消完成的畫面或文件", "err", 4e3);
+ cnHzRun("hzNBtn", "上傳中…", "登錄平台取消", pub, pub ? "consPubHzNotify" : "consHzNotify", {
+  cancel: true,
+  day: F.day,
+  files: F.files
+ }, "已登錄平台取消");
+}
+
+function cnStopHtml(d) {
+ if (!d.canStop) return "";
+ var m = S.cnStop && S.cnStop.id === d.id ? S.cnStop.m : "";
+ if (!m) return '<div class="btns"><button class="btn line" onclick="S.cnStop={id:S.cnD.id,m:\'change\'};render()">改期或改內容</button><button class="btn line" onclick="S.cnStop={id:S.cnD.id,m:\'cancel\'};render()">取消施工</button></div>';
+ return '<div class="card"><b>' + (m === "cancel" ? "取消施工" : "改期或改內容") + '</b><div class="muted sm">' + (m === "cancel" ? "會通知施工負責人不要進場，許可證一併取消。" : "會通知停工，退回給施工負責人修改。重新核准前不能施工，許可證要重新申請。") + "</div>" + '<label class="nl req">原因</label><input class="field" id="stWhy" maxlength="200"><div class="btns"><button class="btn ghost" onclick="S.cnStop=null;render()">返回</button><button class="btn" id="stBtn" onclick="cnStopGo()">' + (m === "cancel" ? "確認取消施工" : "通知停工並退回修改") + '</button></div><div id="stErr"></div></div>';
+}
+
+function cnStopGo() {
+ var m = S.cnStop.m, w = $("stWhy").value.trim(), lb = $("stBtn").textContent;
+ if (w.length < 2) return toast("請寫原因", "err");
+ cnBusy("stBtn", "送出中…");
+ api("consStop", {
+  id: S.cnD.id,
+  mode: m,
+  why: w
+ }).then((function(r) {
+  S.cnStop = null;
+  S.cnHzN = null;
+  cnAfter(r.cancelReport ? "已取消施工，請再到平台取消通報" : m === "cancel" ? "已取消施工" : "已通知停工並退回修改")();
+ })).catch((function(e) {
+  $("stErr").innerHTML = errBox("沒有完成", e.message);
+  cnUnbusy("stBtn", lb);
+ }));
 }
 
 function cnHzN(pub) {
@@ -2886,6 +2941,7 @@ function cnHzRun(btn, busy, label, pub, act, body, msg) {
 function cnHzNGo(pub) {
  var F = cnHzN(pub), d = pub ? S.cpub.d : S.cnD;
  if (!F.day) return toast("請填通報日期", "err");
+ if (!String(F.no || "").trim()) return toast("請填平台案件編號", "err");
  if (!F.files.length) return toast("請上傳通報完成的畫面或文件", "err");
  cnHzRun("hzNBtn", "上傳中…", "登錄通報", pub, pub ? "consPubHzNotify" : "consHzNotify", {
   hid: d.hz.cur.id,
@@ -2897,13 +2953,14 @@ function cnHzNGo(pub) {
 
 function cnHzVendor(d) {
  var z = d.hz;
- if (!z || !z.need || !z.need.length || !z.cur || d.status === "已駁回") return "";
+ if (!z || !z.need || !z.need.length || !z.cur) return "";
+ if ([ "已駁回", "已取消" ].indexOf(d.status) >= 0) return cnHzCxl(d, 1);
  var c = z.cur, f = S.cpub.f, h = '<div class="sec" id="hzSec">危險作業評估、通報<small>' + esc(z.kind) + "</small></div>";
  if (c.st === "待評估") return h + '<div class="card"><div class="muted">' + (d.status === "待審核" ? "環安衛評估中，完成後會寄 Email 給您。" : "全部簽完名後，環安衛會進行評估。") + "</div></div>";
  if (c.st === "待施工負責人確認") return h + cnStCard("warn", "請施工負責人確認評估表", "") + cnHzTable(c) + '<label class="cnagree cnok"><input type="checkbox" id="hzAg"><span>我是施工負責人 ' + esc(d.sup) + '，已看過評估表，會照措施施工</span></label><button class="btn" id="hzOkBtn" onclick="cnHzOkGo()">' + ic("check", 20, 3) + '確認評估表</button><div id="hzErr"></div>';
  if (!c.pdf) h += cnStCard("warn", "評估表還沒產生", "") + '<button class="btn" id="hzOkBtn" onclick="cnHzOkGo(1)">' + ic("refresh", 18, 2.4) + '重新產生評估表</button><div id="hzErr"></div>';
  h += cnHzPdfBtn(d, 1);
- if (!c.nd) return h + (z.who === "員和" ? cnStCard("info", "", "本案由員和到平台通報。") : '<div class="card"><b>到職安署平台通報</b><div class="muted sm">上傳評估表，通報完成後回來登錄。沒有登錄不能核准。</div>' + '<a class="btn line" href="https://hwri.osha.gov.tw/reportWaring/login.html" target="_blank" rel="noopener">' + ic("arrow", 18, 2.4) + "開啟通報平台</a>" + cnHzNotifyForm(d, cnHzN(1), 1) + "</div>");
+ if (!c.nd) return h + (z.who === "員和" ? cnStCard("info", "", "本案由員和到平台通報。") : '<div class="card"><b>' + (z.prevNo ? "到職安署平台更新通報" : "到職安署平台通報") + '</b><div class="muted sm">上傳評估表，通報完成後回來登錄。沒有登錄不能核准。</div>' + '<a class="btn line" href="https://hwri.osha.gov.tw/reportWaring/login.html" target="_blank" rel="noopener">' + ic("arrow", 18, 2.4) + "開啟通報平台</a>" + cnHzNotifyForm(d, cnHzN(1), 1) + "</div>");
  h += '<div class="card"><div class="kv"><span>通報日期</span><b>' + esc(c.nd) + "</b></div>" + (c.nno ? '<div class="kv"><span>平台案件編號</span><b>' + esc(c.nno) + "</b></div>" : "") + "</div>";
  if (!z.canDay) return h;
  if (z.today) return h + cnStCard("ok", "今天開工前已確認（" + z.today.t + " " + z.today.by + "）", "");
@@ -2935,6 +2992,7 @@ function cnHzDayGo() {
 function cnHzStaff(d) {
  var z = d.hz;
  if (!z) return "";
+ if ([ "已駁回", "已取消" ].indexOf(d.status) >= 0 && z.cur) return cnHzCxl(d, 0);
  var ehs = d.isEhs, pre = [ "施工人員簽名中", "暫緩－文件不齊", "待審核", "補件退回" ].indexOf(d.status) >= 0, h = '<div class="sec" id="hzSec">危險作業評估、通報' + (z.kind ? "<small>" + esc(z.kind) + "</small>" : "") + "</div>";
  var q = {
   roof: "屋頂、採光罩",
@@ -2962,7 +3020,7 @@ function cnHzStaff(d) {
  })).join("") + "</div>";
  h += '<details class="cnpriv cnno"><summary><b>評估內容</b></summary>' + cnHzTable(c) + "</details>";
  if (c.st === "待施工負責人確認" && ehs && d.status === "待審核") h += '<button class="btn line" onclick="cnHzEdit()">' + ic("pen", 18, 2.4) + "修改評估</button>";
- if (c.st === "已確認" && !c.nd && ehs) h += '<div class="card"><b>' + (z.who === "員和" ? "由員和到平台通報" : "施工單位通報後會自己登錄") + "</b>" + (z.who === "員和" ? '<a class="btn line" href="https://hwri.osha.gov.tw/reportWaring/login.html" target="_blank" rel="noopener">' + ic("arrow", 18, 2.4) + "開啟通報平台</a>" : "") + (z.who === "員和" || S.cnHzNOpen ? cnHzNotifyForm(d, cnHzN(0), 0) : '<button class="btn ghost" onclick="S.cnHzNOpen=true;render()">由我登錄</button>') + "</div>";
+ if (c.st === "已確認" && !c.nd && ehs) h += '<div class="card"><b>' + (z.who === "員和" ? z.prevNo ? "由員和到平台更新通報" : "由員和到平台通報" : "施工單位通報後會自己登錄") + "</b>" + (z.who === "員和" ? '<a class="btn line" href="https://hwri.osha.gov.tw/reportWaring/login.html" target="_blank" rel="noopener">' + ic("arrow", 18, 2.4) + "開啟通報平台</a>" : "") + (z.who === "員和" || S.cnHzNOpen ? cnHzNotifyForm(d, cnHzN(0), 0) : '<button class="btn ghost" onclick="S.cnHzNOpen=true;render()">由我登錄</button>') + "</div>";
  if (d.status === "已核准") h += '<div class="card"><b>開工前確認</b>' + (c.days.length ? c.days.slice().reverse().slice(0, 10).map((function(x) {
   return '<div class="cnwk"><span>' + esc(x.d.slice(5).replace("-", "/") + " " + x.t) + "</span><b>" + esc(x.by) + "</b></div>";
  })).join("") : '<div class="muted">還沒有紀錄</div>') + (z.canDay && !z.today ? cnStCard("warn", "今天還沒確認", "") : "") + "</div>";

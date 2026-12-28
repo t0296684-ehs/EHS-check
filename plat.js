@@ -1,4 +1,4 @@
-var PLAT_VER = "0.64.1";
+var PLAT_VER = "0.65.0";
 
 function platHeal() {
  if (!navigator.onLine) return;
@@ -2502,6 +2502,7 @@ var CONS_PILL = {
  已核准: "ok",
  補件退回: "ng",
  已駁回: "ng",
+ 已取消: "na",
  已結案: "na"
 };
 
@@ -2711,7 +2712,7 @@ function consStage(x) {
  return x.status;
 }
 
-var CONS_DONE_ST = [ "已結案", "已駁回", "已完工" ];
+var CONS_DONE_ST = [ "已結案", "已駁回", "已取消", "已完工" ];
 
 function consIsDone(x) {
  return CONS_DONE_ST.indexOf(consStage(x)) >= 0;
