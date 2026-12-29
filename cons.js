@@ -13,7 +13,7 @@ var CN_ST_PILL = {
 
 (function() {
  var st = document.createElement("style");
- st.textContent = ".cwrap{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 6px}.cwrap .chip{min-height:40px;font-size:15px}" + ".cnw{display:grid;grid-template-columns:1fr 92px 44px;gap:6px;align-items:center;margin-bottom:6px}.cnw .field{margin:0}" + ".cnwh{margin-bottom:2px}.cnwh span{font-size:13px;font-weight:800;color:var(--sub);padding-left:4px}.cnw .rm{min-height:44px;border:0;background:#F1F4F8;border-radius:10px;font-size:20px}.cnqr{display:flex;justify-content:center;margin:10px 0}.cnqr svg{width:220px;height:220px}" + ".cnno{background:#FFF8EC;border-left:4px solid #E58A00;border-radius:0 10px 10px 0;padding:10px 14px;margin:8px 0}.cnno b{display:block;margin-bottom:4px}.cnno li{margin:3px 0}" + ".cntip{background:#F6F8FB;border-radius:10px;padding:9px 12px;margin:6px 0;font-size:15px;line-height:1.5}.cntip>div{display:flex;gap:8px;margin-top:3px}.cntip i{flex:none;font-style:normal;font-size:13px;font-weight:800;border-radius:6px;padding:1px 7px;height:22px}.cntip i.r{background:#FEE2E2;color:#991B1B}.cntip i.d{background:#DCFCE7;color:#166534}.cnzs{display:grid;gap:6px}.cnzg{background:#fff;border:1px solid #D5DCE6;border-radius:12px}.cnzg.has{border-color:#13233D}.cnzg>button{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 14px;border:0;background:none;font:inherit;text-align:left;cursor:pointer}.cnzg>button b{flex:none}.cnzg>button span{flex:1;font-size:15px;color:#13233D}.cnzg i{font-style:normal}.cnzg em{font-style:normal;color:#64748B}.cnzg .cwrap{padding:0 12px 12px}.cnhzw ol{margin:6px 0 0;padding-left:22px}.cnhzw li{margin:3px 0}.cnmiss .btn{display:block;width:100%;text-align:left;margin-top:6px;white-space:normal}.cntip.cnpv>.nl{margin-top:8px}.cntip.cnpv>.cwrap{display:flex}.cntip.rows>div{margin:0;padding:4px 0}.cntip.rows>div+div{border-top:1px solid #E3E8EF}.cntip.rows b{flex:0 0 6.2em}" + ".cnpriv{background:#F3F5F8;border-left-color:#8A96A8;font-size:13px}.cnpriv summary{cursor:pointer;list-style:revert}.cnpriv summary b{display:inline}.cnpriv ul{margin:6px 0 0;padding-left:18px}.cnprivn{margin:4px 2px 8px}" + ".cnwk{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #EEF1F5}.cnagree{display:flex;gap:10px;align-items:flex-start;margin:12px 0;font-size:15px}" + ".cnagree input{width:24px;height:24px;flex-shrink:0;margin-top:2px}.cnok{border:2px solid #E58A00;border-radius:12px;padding:12px;background:#FFF8EC}.cnok small{display:block;color:#5A6472;font-size:13px;margin-top:2px}.btn.off{background:#DDE2E9;color:#4A5564;box-shadow:none}.shake{animation:cnsh .5s}@keyframes cnsh{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}.cnpm{border:1.5px solid #E58A00;border-radius:12px;padding:10px 12px;margin:10px 0;background:#FFFCF5}" + ".cnpm h4{margin:0 0 6px;font-size:16px;color:#92400E}.cntd{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid #EEF1F5}.cntd i{flex-shrink:0;width:22px;height:22px;border-radius:50%;" + "display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-weight:900;font-size:13px}.cntd .y{background:#DCFCE7;color:#166534}.cntd .n{background:#FEF3C7;color:#92400E}" + ".cntd small{display:block;color:var(--sub)}.cnqrbox{border:1.5px solid #D5DCE6;border-radius:12px;padding:10px 12px;margin:10px 0}.cnqrbox h4{margin:0;font-size:16px}" + '.cnprog{position:relative}.cnprog .ps{display:flex;gap:10px;align-items:flex-start;position:relative;padding:0 0 12px}.cnprog .ps:not(:last-child):before{content:"";position:absolute;left:12px;top:26px;bottom:0;width:2px;background:#D5DCE6}' + ".cnprog .ps.y:not(:last-child):before{background:#86EFAC}.cnprog i{flex-shrink:0;width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-weight:900;font-size:13px;background:#EEF1F5;color:#5A6472;z-index:1}" + ".cnprog .y i{background:#DCFCE7;color:#166534}.cnprog .c i{background:#E58A00;color:#fff;box-shadow:0 0 0 4px #FDE7C2}.cnprog .x i{background:#FEE2E2;color:#991B1B}.cnprog .c b{color:#92400E}.cnprog small{display:block;color:var(--sub);font-size:13px}" + ".cnprog .nw{font-size:15px;font-weight:800;margin:0 0 10px;padding:8px 10px;border-radius:10px;background:#FFF8EC;color:#92400E}.cnprog .nw.ok{background:#DCFCE7;color:#166534}.cnprog .nw.bad{background:#FEE2E2;color:#991B1B}" + ".cnfile{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #EEF1F5;font-size:15px}" + ".cnwho{font-style:normal;font-size:12px;font-weight:800;color:#33507A;background:#E8EEF7;border-radius:6px;padding:1px 6px;margin-left:4px;white-space:nowrap}" + ".cnhere{font-style:normal;font-size:12px;font-weight:900;color:#fff;background:#E58A00;border-radius:6px;padding:1px 6px;margin-left:4px;white-space:nowrap}" + ".cnflow summary{cursor:pointer;font-weight:800;font-size:15px;list-style:revert;margin-bottom:8px}.cnprep{margin:0;padding-left:20px}.cnprep li{margin:5px 0}" + ".cnbad{outline:3px solid #DC2626;outline-offset:3px;border-radius:10px}.cnbadmsg,.cnlate{color:#B91C1C;font-weight:800;font-size:15px;margin:8px 2px 4px;display:flex;gap:6px;align-items:flex-start}";
+ st.textContent = ".cwrap{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 6px}.cwrap .chip{min-height:40px;font-size:15px}" + ".cnw{display:grid;grid-template-columns:1fr 92px 44px;gap:6px;align-items:center;margin-bottom:6px}.cnw .field{margin:0}" + ".cnwh{margin-bottom:2px}.cnwh span{font-size:13px;font-weight:800;color:var(--sub);padding-left:4px}.cnw .rm{min-height:44px;border:0;background:#F1F4F8;border-radius:10px;font-size:20px}.cnqr{display:flex;justify-content:center;margin:10px 0}.cnqr svg{width:220px;height:220px}" + ".cnno{background:#FFF8EC;border-left:4px solid #E58A00;border-radius:0 10px 10px 0;padding:10px 14px;margin:8px 0}.cnno b{display:block;margin-bottom:4px}.cnno li{margin:3px 0}" + ".cntip{background:#F6F8FB;border-radius:10px;padding:9px 12px;margin:6px 0;font-size:15px;line-height:1.5}.cntip>div{display:flex;gap:8px;margin-top:3px}.cntip i{flex:none;font-style:normal;font-size:13px;font-weight:800;border-radius:6px;padding:1px 7px;height:22px}.cntip i.r{background:#FEE2E2;color:#991B1B}.cntip i.d{background:#DCFCE7;color:#166534}.cnzs{display:grid;gap:6px}.cnzg{background:#fff;border:1px solid #D5DCE6;border-radius:12px}.cnzg.has{border-color:#13233D}.cnzg>button{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 14px;border:0;background:none;font:inherit;text-align:left;cursor:pointer}.cnzg>button b{flex:none}.cnzg>button span{flex:1;font-size:15px;color:#13233D}.cnzg i{font-style:normal}.cnzg em{font-style:normal;color:#64748B}.cnzg .cwrap{padding:0 12px 12px}.cnhzw ol{margin:6px 0 0;padding-left:22px}.cnhzw li{margin:3px 0}.cnmiss .btn{display:block;width:100%;text-align:left;margin-top:6px;white-space:normal}.cntip.cnpv>.nl{margin-top:8px}.cntip.cnpv>.cwrap{display:flex}.cntip.rows>div{margin:0;padding:4px 0}.cntip.rows>div+div{border-top:1px solid #E3E8EF}.cntip.rows b{flex:0 0 6.2em}" + ".cnpriv{background:#F3F5F8;border-left-color:#8A96A8;font-size:13px}.cnpriv summary{cursor:pointer;list-style:revert}.cnpriv summary b{display:inline}.cnpriv ul{margin:6px 0 0;padding-left:18px}.cnprivn{margin:4px 2px 8px}" + ".cnwk{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #EEF1F5}.cnagree{display:flex;gap:10px;align-items:flex-start;margin:12px 0;font-size:15px}" + ".cnagree input{width:24px;height:24px;flex-shrink:0;margin-top:2px}.cnok{border:2px solid #E58A00;border-radius:12px;padding:12px;background:#FFF8EC}.cnok small{display:block;color:#5A6472;font-size:13px;margin-top:2px}.btn.off{background:#DDE2E9;color:#4A5564;box-shadow:none}.shake{animation:cnsh .5s}@keyframes cnsh{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}.cnpm{border:1.5px solid #E58A00;border-radius:12px;padding:10px 12px;margin:10px 0;background:#FFFCF5}" + ".cnpm h4{margin:0 0 6px;font-size:16px;color:#92400E}.cntd{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid #EEF1F5}.cntd i{flex-shrink:0;width:22px;height:22px;border-radius:50%;" + "display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-weight:900;font-size:13px}.cntd .y{background:#DCFCE7;color:#166534}.cntd .n{background:#FEF3C7;color:#92400E}" + ".cntd small{display:block;color:var(--sub)}.cnqrbox{border:1.5px solid #D5DCE6;border-radius:12px;padding:10px 12px;margin:10px 0}.cnqrbox h4{margin:0;font-size:16px}" + '.cnprog{position:relative}.cnprog .ps{display:flex;gap:10px;align-items:flex-start;position:relative;padding:0 0 12px}.cnprog .ps:not(:last-child):before{content:"";position:absolute;left:12px;top:26px;bottom:0;width:2px;background:#D5DCE6}' + ".cnprog .ps.y:not(:last-child):before{background:#86EFAC}.cnprog i{flex-shrink:0;width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-weight:900;font-size:13px;background:#EEF1F5;color:#5A6472;z-index:1}" + ".cnprog .y i{background:#DCFCE7;color:#166534}.cnprog .c i{background:#E58A00;color:#fff;box-shadow:0 0 0 4px #FDE7C2}.cnprog .x i{background:#FEE2E2;color:#991B1B}.cnprog .c b{color:#92400E}.cnprog small{display:block;color:var(--sub);font-size:13px}" + ".cnprog .nw{white-space:normal;font-size:15px;font-weight:800;margin:0 0 10px;padding:8px 10px;border-radius:10px;background:#FFF8EC;color:#92400E}.cnprog .nw.ok{background:#DCFCE7;color:#166534}.cnprog .nw.bad{background:#FEE2E2;color:#991B1B}" + ".cnfile{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #EEF1F5;font-size:15px}" + ".cnwho{font-style:normal;font-size:12px;font-weight:800;color:#33507A;background:#E8EEF7;border-radius:6px;padding:1px 6px;margin-left:4px;white-space:nowrap}" + ".cnhere{font-style:normal;font-size:12px;font-weight:900;color:#fff;background:#E58A00;border-radius:6px;padding:1px 6px;margin-left:4px;white-space:nowrap}" + ".cnflow summary{cursor:pointer;font-weight:800;font-size:15px;list-style:revert;margin-bottom:8px}.cnprep{margin:0;padding-left:20px}.cnprep li{margin:5px 0}" + ".cnfine>div{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid #E5E9F0}.cnfine>div:first-child{border-top:0}.cnfine span{flex:1}.cnfine b{text-align:right;max-width:46%;margin:0}" + ".cnbad{outline:3px solid #DC2626;outline-offset:3px;border-radius:10px}.cnbadmsg,.cnlate{color:#B91C1C;font-weight:800;font-size:15px;margin:8px 2px 4px;display:flex;gap:6px;align-items:flex-start}";
  document.head.appendChild(st);
 })();
 
@@ -686,7 +686,7 @@ function cnApply() {
   day: "numeric",
   hour: "2-digit",
   minute: "2-digit"
- })) + "）</b>" + '<div class="m">附件和簽名沒有暫存，送出前請重新上傳、簽名。<button class="btn ghost sm" onclick="cnDraftClear()">清除，重新填</button></div></div></div></div>' : "") + (P.vendor.commit ? "" : '<div class="box warn"><div class="r">' + ic("warn", 22) + '<div class="bt"><b>環安衛還沒確認貴公司的承攬商安全衛生承諾書</b><div class="m">可以先申請，核准前會確認。</div></div></div></div>' + '<label class="cnagree"><input type="checkbox" id="caCommitDecl"' + (f.commitDeclared ? " checked" : "") + ' onchange="S.cpub.f.commitDeclared=this.checked"><span>本公司已上傳用印承諾書</span></label>' + '<div class="muted sm">還沒交的，請上傳簽名並蓋公司大小章的承諾書：</div>' + cnFilesBoxK("commitFiles", "caCommit", 2)) + cnCaseForm(P.form, f) + (P.form.self ? cnSelfMgr(P.form, f) : "") + cnFilesBox("caFiles", P.form) + cnAgree() + cnSigBox("施工負責人請簽全名") + cnPrivacy("apply") + cnOk("caBtn", "送審後要改，需由環安衛退回") + cnPrivNote("送出申請") + '<div id="caErr"></div>';
+ })) + "）</b>" + '<div class="m">附件和簽名沒有暫存，送出前請重新上傳、簽名。<button class="btn ghost sm" onclick="cnDraftClear()">清除，重新填</button></div></div></div></div>' : "") + (P.vendor.commit ? "" : '<div class="box warn"><div class="r">' + ic("warn", 22) + '<div class="bt"><b>環安衛還沒確認貴公司的承攬商安全衛生承諾書</b><div class="m">可以先申請，核准前會確認。</div></div></div></div>' + '<label class="cnagree"><input type="checkbox" id="caCommitDecl"' + (f.commitDeclared ? " checked" : "") + ' onchange="S.cpub.f.commitDeclared=this.checked"><span>本公司已上傳用印承諾書</span></label>' + '<div class="muted sm">還沒交的，請上傳簽名並蓋公司大小章的承諾書：</div>' + cnFilesBoxK("commitFiles", "caCommit", 2)) + cnCaseForm(P.form, f) + (P.form.self ? cnSelfMgr(P.form, f) : "") + cnFilesBox("caFiles", P.form) + cnAgree(P.form) + cnSigBox("施工負責人請簽全名") + cnPrivacy("apply") + cnOk("caBtn", "送審後要改，需由環安衛退回") + cnPrivNote("送出申請") + '<div id="caErr"></div>';
  bar('<button class="btn ghost" onclick="cnDraftPut(true)">' + ic("down", 18, 2.4) + '暫存</button><button class="btn off" id="caBtn" onclick="cnApplyGo()">' + ic("check", 22, 3) + "送出申請</button>");
  sigInit();
  if (!$("app").dataset.dr) {
@@ -930,6 +930,43 @@ function cnToolQ(o, f) {
  })).join("");
 }
 
+function cnAskList(o, f) {
+ var w = $("caWork") ? cnV("caWork") : String(f.caWork || "");
+ return ((o.site || {}).ask || []).filter((function(x) {
+  return w.length >= 2 && (f.spec || []).indexOf(x[1]) < 0 && new RegExp(x[0]).test(w);
+ }));
+}
+
+function cnAskQ(o, f) {
+ var L = cnAskList(o, f), A = f.ask = f.ask || {};
+ if (!L.length) return "";
+ return '<div class="cnno"><b><span>這項工程還要確認</span></b>' + L.map((function(x) {
+  return '<label class="nl req">' + esc(x[2]) + '</label><div class="cwrap">' + [ "會", "不會" ].map((function(v) {
+   var on = v === "不會" && A[x[1]];
+   return '<button type="button" class="chip' + (on ? " on" : "") + '" onclick="cnAskA(' + jsq(x[1]) + "," + (v === "會") + ')">' + (on ? ic("check", 14, 3) : "") + v + "</button>";
+  })).join("") + "</div>";
+ })).join("") + "</div>";
+}
+
+function cnAskA(k, yes) {
+ var f = S.cpub.f;
+ if (yes) {
+  f.ask[k] = false;
+  f.noSpec = false;
+  return cnTog("spec", k);
+ }
+ f.ask[k] = true;
+ cnRedraw();
+}
+
+function cnAskDraw() {
+ var e = $("cnAsk");
+ if (e) {
+  S.cpub.f.caWork = cnV("caWork");
+  e.innerHTML = cnAskQ(S.cpub.form || (S.cpub.d || {}).form || {}, S.cpub.f);
+ }
+}
+
 function cnToolMiss(o, f) {
  return ((o.site || {}).tool || []).filter((function(x) {
   return x[2] && (f.tool || []).indexOf(x[0]) >= 0 && (f.spec || []).indexOf(x[2]) < 0;
@@ -959,7 +996,12 @@ function cnSiteOut(f) {
   v: 2,
   tool: cnOthOut(f.tool, "caToolO"),
   need: f.need || [],
-  prot
+  prot,
+  ask: cnAskList(o, f).map((function(x) {
+   return x[1];
+  })).filter((function(k) {
+   return (f.ask || {})[k];
+  }))
  };
 }
 
@@ -980,6 +1022,9 @@ function cnFormMiss(o, f, b, fix) {
    add("您選的機具要加勾特殊作業：" + x);
   }));
   add(!(f.spec || []).length && !f.noSpec && "請選特殊作業，沒有就選「沒有特殊作業」");
+  cnAskList(o, f).forEach((function(x) {
+   add(!(f.ask || {})[x[1]] && "請回答：" + x[2]);
+  }));
   (f.spec || []).forEach((function(k) {
    add((!b.site.prot[k].length || ((f.pv || {})[k] || []).indexOf(CN_OTH) >= 0 && cnV("caPv" + o.spec.indexOf(k)).length < 2) && "請填防護措施：" + k);
   }));
@@ -1049,7 +1094,9 @@ function cnCaseForm(o, f, fix) {
  var spec = f.spec || [], pmT = fix ? [] : spec.filter((function(x) {
   return (o.permit || []).indexOf(x) >= 0;
  }));
- var T0 = o.site || {}, h = '<div class="sec">施工內容</div>' + cnField("caWork", "工程名稱", f.caWork) + cnAreaPick(o, f) + '<div class="r2">' + cnField("caStart", "預計開工日", f.caStart, {
+ var T0 = o.site || {}, h = '<div class="sec">施工內容</div>' + cnField("caWork", "工程名稱", f.caWork, {
+  change: "cnAskDraw()"
+ }) + cnAreaPick(o, f) + '<div class="r2">' + cnField("caStart", "預計開工日", f.caStart, {
   type: "date",
   max: 10,
   change: "cnRedraw()"
@@ -1057,7 +1104,7 @@ function cnCaseForm(o, f, fix) {
   type: "date",
   max: 10,
   change: "cnRedraw()"
- }) + "</div>" + cnHzForm(o, f) + cnToolQ(o, f) + '<label class="nl req">特殊作業（可複選）</label>' + cnChips("spec", o.spec, spec).replace(/<\/div>$/, "") + '<button type="button" class="chip' + (f.noSpec && !spec.length ? " on" : "") + '" onclick="cnNoSpec()">' + (f.noSpec && !spec.length ? ic("check", 14, 3) : "") + "沒有特殊作業</button></div>" + cnProtQ(o, f) + (spec.indexOf("動火作業") >= 0 ? '<label class="nl req">動火方式</label>' + cnChips("hot", o.hot, f.hot) : "") + (pmT.length ? '<div class="cnno"><b>' + ic("warn", 16, 2.6) + " 您勾了「" + esc(pmT.join("、")) + "」</b>請在下面填作業許可，和申請一起送出。" + "有特殊作業請在開工前 " + (o.lateDays || 3) + " 天提出申請。</div>" + pmT.map((function(t) {
+ }) + "</div>" + cnHzForm(o, f) + cnToolQ(o, f) + '<label class="nl req">特殊作業（可複選）</label>' + cnChips("spec", o.spec, spec).replace(/<\/div>$/, "") + '<button type="button" class="chip' + (f.noSpec && !spec.length ? " on" : "") + '" onclick="cnNoSpec()">' + (f.noSpec && !spec.length ? ic("check", 14, 3) : "") + '沒有特殊作業</button></div><div id="cnAsk">' + cnAskQ(o, f) + "</div>" + cnProtQ(o, f) + (spec.indexOf("動火作業") >= 0 ? '<label class="nl req">動火方式</label>' + cnChips("hot", o.hot, f.hot) : "") + (pmT.length ? '<div class="cnno"><b>' + ic("warn", 16, 2.6) + " 您勾了「" + esc(pmT.join("、")) + "」</b>請在下面填作業許可，和申請一起送出。" + "有特殊作業請在開工前 " + (o.lateDays || 3) + " 天提出申請。</div>" + pmT.map((function(t) {
   return cnPmBlock(o, f, t);
  })).join("") : "") + (fix && spec.some((function(x) {
   return (o.permit || [ "動火作業", "吊掛作業", "局限空間作業", "高架作業" ]).indexOf(x) >= 0;
@@ -1112,7 +1159,7 @@ function cnPmBlock(o, f, t) {
  });
  h += cnPmX(o, t, pm.x = pm.x || {}, "S.cpub.f.pm[" + jsq(t) + "].x");
  h += '<label class="nl req">注意事項（逐項確認做得到才勾）</label>' + (o.pmCheck[t] || []).map((function(x, i) {
-  return '<label class="cnagree" style="margin:6px 0"><input type="checkbox"' + (pm.chk[i] ? " checked" : "") + ' onchange="S.cpub.f.pm[' + jsq(t) + "].chk[" + i + ']=this.checked"><span>' + (i + 1) + ". " + esc(x) + "</span></label>";
+  return '<label class="cnagree" style="margin:6px 0"><input type="checkbox"' + (pm.chk[i] ? " checked" : "") + ' onchange="S.cpub.f.pm[' + jsq(t) + "].chk[" + i + ']=this.checked"><span>' + (i + 1) + ". <span>" + esc(x) + "</span></span></label>";
  })).join("") + '<button type="button" class="btn ghost sm" onclick="cnPmAll(' + jsq(t) + ')">全部都確認了</button></div>';
  return h;
 }
@@ -1219,8 +1266,22 @@ function cnFilesAdd(el) {
  }));
 }
 
-function cnAgree() {
- return '<div class="cnno"><b>員和工業施工安全衛生規定（摘要）</b><ul><li>進廠換證登記、配戴識別證；廠區全面禁菸</li><li>依作業穿戴安全帽、安全鞋與防護具</li>' + "<li>動火、吊掛、局限空間、高架作業須申請許可，核准後才能作業</li><li>進場當天先參加工具箱會議；發生異常立即停工並通知員和承辦人員</li></ul></div>" + '<label class="cnagree"><input type="checkbox" id="caAgree"' + (S.cpub.f.agree ? " checked" : "") + ' onchange="S.cpub.f.agree=this.checked"><span>我已閱讀，並會要求施工人員遵守員和工業施工安全衛生規定</span></label>';
+function cnDuty(d, only) {
+ if (!d) return "";
+ return d.list.filter((function(s) {
+  return !only || only.indexOf(s.k) >= 0;
+ })).map((function(s) {
+  return '<div class="cnno"><b>' + esc(s.t) + "</b><ul>" + s.x.map((function(x) {
+   return "<li>" + esc(x) + "</li>";
+  })).join("") + "</ul></div>";
+ })).join("") + (d.fine.length ? '<div class="cnno"><b>罰則（從工程款扣）</b><div class="cnfine">' + d.fine.map((function(x) {
+  return "<div><span>" + esc(x[0]) + "</span><b>" + esc(x[1]) + "</b></div>";
+ })).join("") + "</div></div>" : "");
+}
+
+function cnAgree(o) {
+ var vend = !(o || {}).self;
+ return '<div class="sec">' + (vend ? "權利義務與罰則" : "施工安全衛生規定") + "<small>請看完再簽名</small></div>" + '<div class="cnno"><b>施工安全衛生規定</b><ul><li>進廠換證登記、配戴識別證；只能在指定吸菸區抽菸</li><li>依作業穿戴安全帽、安全鞋與防護具</li>' + "<li>動火、吊掛、局限空間、高架作業須申請許可，核准後才能作業</li><li>進場當天先參加工具箱會議；發生異常立即停工並通知員和承辦人員</li></ul></div>" + cnDuty((o || {}).duty) + '<label class="cnagree"><input type="checkbox" id="caAgree"' + (S.cpub.f.agree ? " checked" : "") + ' onchange="S.cpub.f.agree=this.checked"><span>' + (vend ? "我已閱讀上面的規定、責任與罰則，會告訴每位施工人員並要求遵守" : "我已閱讀，並會要求施工人員遵守員和工業施工安全衛生規定") + "</span></label>";
 }
 
 function cnSigBox(t) {
@@ -1507,6 +1568,10 @@ function cnFixStart() {
  F.tool = cnOthIn(F.tool, F, "caToolO");
  F.noSpec = !F.spec.length;
  F.pv = {};
+ F.ask = {};
+ ((d.site || {}).ask || []).forEach((function(k) {
+  F.ask[k] = true;
+ }));
  F.spec.forEach((function(k) {
   if (pr[k] && pr[k].length) F.pv[k] = cnOthIn(pr[k], F, "caPv" + d.form.spec.indexOf(k));
  }));
@@ -1639,11 +1704,11 @@ function cnSign() {
   return '<div class="cnno"><b>' + esc(s.t) + "</b><ul>" + s.x.map((function(x) {
    return "<li>" + esc(x) + "</li>";
   })).join("") + "</ul></div>";
- })).join("");
+ })).join("") + cnDuty(d.duty, [ "right" ]);
  $("app").innerHTML = cnLangBar() + '<div class="steps"><div class="done"><i></i><span>' + ic("check", 14, 3.2) + esc(P.other ? "現場補充" : P.nm) + '</span></div><div class="cur"><i></i><span>2 危害告知・簽名</span></div></div>' + (P.other ? cnField("csName", "您的姓名", P.f.csName, {
   max: 20,
   hint: "名單上有您的名字請按「不是我」回上一步從名單選"
- }) : "") + '<div class="sec">危害告知<small>請看完再簽名</small></div>' + notice + '<label class="cnagree"><input type="checkbox" id="csRead"' + (P.f.read ? " checked" : "") + ' onchange="S.cpub.f.read=this.checked"><span>我已了解上述危害與規定，會遵守</span></label>' + cnField("csId4", "身分證（居留證）末 4 碼", P.f.csId4, {
+ }) : "") + '<div class="sec">危害告知<small>請看完再簽名</small></div>' + notice + '<label class="cnagree"><input type="checkbox" id="csRead"' + (P.f.read ? " checked" : "") + ' onchange="S.cpub.f.read=this.checked"><span>' + (((d.duty || {}).fine || []).length ? "我已了解上面的危害、規定與罰則，會遵守" : "我已了解上述危害與規定，會遵守") + "</span></label>" + cnField("csId4", "身分證（居留證）末 4 碼", P.f.csId4, {
   mode: "numeric",
   max: 4,
   hint: "確認是您本人；不會顯示在任何畫面"
@@ -1744,7 +1809,7 @@ function cnSiteRow(d) {
  var pr = (d.site || {}).prot || {}, pk = Object.keys(pr).filter((function(k) {
   return pr[k].length;
  }));
- return [ [ "機具、材料", "tool" ], [ "需要員和配合", "need" ] ].map((function(k) {
+ return [ [ "機具、材料", "tool" ], [ "需要員和配合", "need" ], [ "廠商回答不會做", "ask" ] ].map((function(k) {
   var a = (d.site || {})[k[1]] || [];
   return a.length ? '<div class="kv"><span>' + k[0] + "</span><b>" + a.map((function(x) {
    return "<span>" + esc(x) + "</span>";
@@ -2074,6 +2139,8 @@ function cnCaseStaff(d) {
  };
  var h = '<div class="card">' + row("案件", d.id) + '<div class="kv"><span>狀態</span><b>' + pill(CN_ST_PILL[d.status] || "na", "", d.status) + "</b></div>" + row("廠商", d.vendor) + row("工程", d.work) + row("區域", d.area) + row("共同作業", d.joint === "是" ? "有（開工前召開協議組織會議）" : d.joint === "否" ? "無" : "") + row("期間", d.start + " ～ " + d.end) + row("特殊作業", d.spec + (d.hot ? "（" + d.hot + "）" : "")) + row("可能狀況", d.situ) + row("環境危害", d.env) + cnSiteRow(d) + row("承辦", d.handler) + row("提交", d.submitted ? d.submitted.slice(5) + "　" + d.submittedBy : "") + row("備註", v.commit ? String(d.note || "").replace(/[；;，,]?\s*廠商表示建檔時已提交承諾書（環安衛尚未確認）/, "") : d.note) + (d.late ? cnStCard("warn", "", esc(d.late)) : "") + "</div>";
  if (d.canSign || d.canSubmit) h = '<div class="box info" id="cnMyTurn"><div class="r">' + ic("pen", 22) + '<div class="bt"><b>' + (d.canSign ? "輪到您：承辦人員簽名" : "輪到您：提交審核") + '</b><div class="m">' + "看過下面的資料，在最下面勾「我已確認上述資料無誤」，再按畫面底部的「" + (d.canSign ? "簽名並提交審核" : "提交審核") + "」。" + (d.canSign ? "會直接用您在 App 存好的簽名，不用再手寫。" : "") + (d.workers.length - d.wSigned ? "<br>施工人員還有 " + (d.workers.length - d.wSigned) + " 位沒簽：您先簽好，等他們全部簽完系統會自動送環安衛審核。" : "") + '</div><button class="btn sm" style="margin-top:8px" onclick="cnGoOk()">前往簽名</button></div></div></div>' + h;
+ if (d.canEhsEdit && !S.cnEdit && !S.cnRv) h += '<button class="btn line" id="cnAddHz" onclick="cnEhsEditStart()">' + ic("plus", 18, 2.6) + "廠商漏勾，直接補上危害項目</button>";
+ if (d.caseUrl) h += '<div class="box info"><div class="r">' + ic("info", 22) + '<div class="bt"><b>已退回，等廠商修改</b><div class="m">Email 已寄給廠商，按信裡的連結就能修改，不用帳號。沒收到信時，把連結轉給他。</div><div class="btns" style="margin-top:8px"><button class="btn sm" onclick="shareLink(' + jsq("員和工業施工申請補件（" + d.id + "）") + "," + jsq(d.caseUrl) + ')">' + ic("share", 16, 2.4) + '傳給廠商</button><button class="btn ghost sm" onclick="copyText(' + jsq(d.caseUrl) + "," + jsq("已複製") + ')">' + ic("copy", 16, 2.2) + "複製</button></div></div></div></div>";
  h += cnProgress(d);
  h += cnDocState(d);
  h += cnSiteHtml(d);
@@ -2099,7 +2166,7 @@ function cnCaseStaff(d) {
  if (d.comment) h += '<div class="box info"><div class="r">' + ic("info", 20) + '<div class="bt"><b>審核意見</b><div class="m">' + esc(d.comment).replace(/\n/g, "<br>") + "</div></div></div></div>";
  if (S.cnEdit && S.cnEdit.id === d.id) return cnEhsEditForm(d, h);
  if (S.cnRv && S.cnRv.id === d.id) return cnReviewForm(d, h);
- if (d.canEhsEdit) h += '<button class="btn line" onclick="cnEhsEditStart()">' + ic("pen", 18, 2.4) + "修改廠商申請內容（特殊作業勾錯、漏勾）</button>";
+ if (d.canEhsEdit && d.status !== "已核准") h += '<button class="btn line" onclick="cnEhsEditStart()">' + ic("pen", 18, 2.4) + "修改廠商申請內容（特殊作業勾錯、漏勾）</button>";
  if (d.pmMissing && d.pmMissing.length && [ "施工人員簽名中", "待審核", "補件退回" ].indexOf(d.status) >= 0) h += cnStCard("warn", "「" + d.pmMissing.join("、") + "」還沒有作業許可", "要請施工負責人在案件連結申請，沒有不能提交審核。");
  var left = d.workers.length - d.wSigned;
  if (d.canSign || d.canSubmit) h += cnOk("cnBtn", left ? "施工人員還有 " + left + " 位沒簽：您先簽名，全部簽完系統會自動送審" : "");
@@ -2326,8 +2393,12 @@ function cnEeAreaVal() {
 
 function cnEeTog(k, x) {
  cnEeKeep();
- var a = S.cnEdit[k], i = a.indexOf(x);
- if (i >= 0) a.splice(i, 1); else a.push(x);
+ var a = S.cnEdit[k], i = a.indexOf(x), ok = S.cnD.status === "已核准";
+ if (i >= 0 && ok && (S.cnD[k + "Raw"] || []).indexOf(x) >= 0) return toast("核准後只能補勾，不能拿掉", "err");
+ if (i >= 0) a.splice(i, 1); else {
+  a.push(x);
+  if (k === "spec" && x === "堆高機作業" && S.cnEdit.env.indexOf("堆高機往來") < 0) S.cnEdit.env.push("堆高機往來");
+ }
  var y = window.scrollY;
  cnCaseStaff(S.cnD);
  window.scrollTo(0, y);
@@ -2341,8 +2412,16 @@ function cnEeChips(k, list) {
  })).join("") + "</div>";
 }
 
+function cnEeWhy(x) {
+ cnEeKeep();
+ S.cnEdit.why = x;
+ var y = window.scrollY;
+ cnCaseStaff(S.cnD);
+ window.scrollTo(0, y);
+}
+
 function cnEhsEditForm(d, h) {
- var E = S.cnEdit, o = d.form || {}, was = d.specRaw || [], pmList = [ "動火作業", "吊掛作業", "局限空間作業", "高架作業" ];
+ var okd = d.status === "已核准", E = S.cnEdit, o = d.form || {}, was = d.specRaw || [], pmList = [ "動火作業", "吊掛作業", "局限空間作業", "高架作業" ];
  var add = E.spec.filter((function(x) {
   return was.indexOf(x) < 0;
  })), rm = was.filter((function(x) {
@@ -2351,7 +2430,12 @@ function cnEhsEditForm(d, h) {
  var addPm = add.filter((function(x) {
   return pmList.indexOf(x) >= 0;
  }));
- var f = '<div class="sec" id="eeTop">修改廠商申請內容<small>改完會記進歷程、Email 通知廠商</small></div><div class="card">' + '<label class="nl">特殊作業</label>' + cnEeChips("spec", o.spec || []) + (E.spec.indexOf("動火作業") >= 0 ? '<label class="nl req">動火方式</label>' + cnEeChips("hot", o.hot || []) : "") + '<label class="nl">施工期間可能產生的狀況</label>' + cnEeChips("situ", o.situ || []) + '<label class="nl">施工環境可能的危害</label>' + cnEeChips("env", o.env || []) + cnEeArea() + cnJointQ(E.joint, "cnEeJoint") + '<label class="nl req" for="eeWhy">修改原因（廠商會看到）</label><textarea class="field" id="eeWhy" rows="2" maxlength="200" placeholder="例：只是更換燈具，不是高架作業">' + esc(E.why || "") + "</textarea></div>" + (add.length || rm.length ? '<div class="box ' + (addPm.length ? "warn" : "info") + '"><div class="r">' + ic(addPm.length ? "warn" : "info", 20) + '<div class="bt"><b>這次的變動</b><div class="m">' + (add.length ? "加上：" + esc(add.join("、")) + "<br>" : "") + (rm.length ? "拿掉：" + esc(rm.join("、")) + "（還沒核准的許可會一併取消）<br>" : "") + (addPm.length ? "<b>「" + esc(addPm.join("、")) + "」要作業許可：存檔後案件會退回補件，請廠商申請許可後重新送出。</b>" : "") + "</div></div></div></div>" : "");
+ var f = '<div class="sec" id="eeTop">修改廠商申請內容<small>改完會記進歷程、Email 通知廠商</small></div><div class="card">' + '<label class="nl">特殊作業</label>' + cnEeChips("spec", (o.spec || []).filter((function(x) {
+  return !okd || was.indexOf(x) >= 0 || pmList.indexOf(x) < 0;
+ }))) + (okd ? '<div class="muted">動火、吊掛、局限空間、高架要另外申請許可，請用本頁的「改期或改內容」。</div>' : "") + (!okd && E.spec.indexOf("動火作業") >= 0 ? '<label class="nl req">動火方式</label>' + cnEeChips("hot", o.hot || []) : "") + '<label class="nl">施工期間可能產生的狀況</label>' + cnEeChips("situ", o.situ || []) + '<label class="nl">施工環境可能的危害</label>' + cnEeChips("env", o.env || []) + (okd ? "" : cnEeArea() + cnJointQ(E.joint, "cnEeJoint")) + '<label class="nl req" for="eeWhy">修改原因（廠商會看到）</label><div class="cwrap">' + [ "現場會用到堆高機", "施工會產生粉塵", "廠商漏勾" ].map((function(x) {
+  return '<button type="button" class="chip' + (E.why === x ? " on" : "") + '" onclick="cnEeWhy(' + jsq(x) + ')">' + esc(x) + "</button>";
+ })).join("") + '</div><textarea class="field" id="eeWhy" rows="2" maxlength="200" placeholder="例：只是更換燈具，不是高架作業">' + esc(E.why || "") + "</textarea></div>" + (add.length || rm.length ? '<div class="box ' + (addPm.length ? "warn" : "info") + '"><div class="r">' + ic(addPm.length ? "warn" : "info", 20) + '<div class="bt"><b>這次的變動</b><div class="m">' + (add.length ? "加上：" + esc(add.join("、")) + "<br>" : "") + (rm.length ? "拿掉：" + esc(rm.join("、")) + "（還沒核准的許可會一併取消）<br>" : "") + (addPm.length ? "<b>「" + esc(addPm.join("、")) + "」要作業許可：存檔後案件會退回補件，請廠商申請許可後重新送出。</b>" : "") + "</div></div></div></div>" : "");
+ if (okd) f += '<div class="muted">儲存後重出入廠施工許可證與危害告知單，寄給廠商和承辦人員；案件維持已核准。</div>';
  $("app").innerHTML = f + h + '<div id="cnErr"></div>';
  bar('<button class="btn ghost" onclick="S.cnEdit=null;cnCaseStaff(S.cnD)">取消</button><button class="btn" id="cnBtn" onclick="cnEhsEditGo()">' + ic("check", 20, 3) + "儲存修改</button>");
 }
@@ -2378,7 +2462,12 @@ function cnEhsEditGo() {
   comment: String(E.why).trim()
  }).then((function(r) {
   S.cnEdit = null;
-  cnAfter("已修改並通知廠商" + (r.needPermit && r.needPermit.length ? "；已退回補件，請廠商申請「" + r.needPermit.join("、") + "」許可" : "") + (r.cancelled && r.cancelled.length ? "；取消 " + r.cancelled.length + " 張許可" : ""))();
+  if (r.docErrors && r.docErrors.length) {
+   rcClear();
+   render();
+   return toast("已補勾，但文件沒有產生：" + esc(r.docErrors.join("；")), "err", 8e3);
+  }
+  cnAfter((r.docs ? "已補勾、重出文件並通知廠商" : "已修改並通知廠商") + (r.needPermit && r.needPermit.length ? "；已退回補件，請廠商申請「" + r.needPermit.join("、") + "」許可" : "") + (r.cancelled && r.cancelled.length ? "；取消 " + r.cancelled.length + " 張許可" : ""))();
  })).catch(cnErr);
 }
 
@@ -2696,7 +2785,7 @@ function cnPmForm() {
   fx[t] = fx[t] || {};
   h += cnPmX(d, t, fx[t], "S.cpub.f.x[" + jsq(t) + "]");
   h += '<div class="sec">' + esc(t) + '注意事項<small>逐項確認</small></div><div class="card">' + d.pmCheck[t].map((function(x, i) {
-   return '<label class="cnagree" style="margin:6px 0"><input type="checkbox"' + (c[i] ? " checked" : "") + ' onchange="cnPmTogChk(' + jsq(t) + "," + i + ')"><span>' + (i + 1) + ". " + esc(x) + "</span></label>";
+   return '<label class="cnagree" style="margin:6px 0"><input type="checkbox"' + (c[i] ? " checked" : "") + ' onchange="cnPmTogChk(' + jsq(t) + "," + i + ')"><span>' + (i + 1) + ". <span>" + esc(x) + "</span></span></label>";
   })).join("") + "</div>";
  }));
  h += cnField("pmSup", "申請人（施工現場監督人員）", f.pmSup, {
@@ -2821,7 +2910,7 @@ function cnVHome() {
    return '<div class="cnno"><b>' + esc(s0.t) + "</b><ul>" + s0.x.map((function(x) {
     return "<li>" + esc(x) + "</li>";
    })).join("") + "</ul></div>";
-  })).join("") + '<div class="sec">高風險作業<small>點開看主要危害與一定要做的防護</small></div>' + cnRiskList(RISK.map((function(r, i) {
+  })).join("") + '<div class="sec">權利義務與罰則</div>' + cnDuty(d.duty) + '<div class="sec">高風險作業<small>點開看主要危害與一定要做的防護</small></div>' + cnRiskList(RISK.map((function(r, i) {
    return i;
   }))) + '<div class="sec">特殊作業許可的注意事項<small>申請時要逐項確認做到</small></div>' + Object.keys(d.pmCheck).map((function(t) {
    return '<details class="card" style="margin:8px 0"><summary style="font-weight:800;font-size:16px">' + esc(t) + '</summary><ol style="margin:8px 0 0 20px">' + d.pmCheck[t].map((function(x) {
