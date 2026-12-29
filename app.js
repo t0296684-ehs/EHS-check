@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.65.0";
+var APP_VERSION = "0.65.1";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
@@ -488,6 +488,7 @@ function deskPeek() {
    var u0 = S.me.unread || 0, u1 = Number(r.unread) || 0;
    if (u1 === u0) return;
    S.me.unread = u1;
+   rcSoft();
    if (u1 > u0 && r.list && r.list.length) deskNote(r.list[0], u1 - u0);
    refreshMe().then((function() {
     if (window.drawSide) drawSide();
@@ -572,7 +573,7 @@ function perfFlush() {
  }));
 }
 
-var RC_ACT = [ "monthView", "packages", "tracks", "eduList", "eduStats", "team", "nextList", "envMe", "envMonth", "consCases", "chemList", "patrolInfo", "bcPeople", "bcList", "exportOpts", "supportMine" ];
+var RC_ACT = [ "monthView", "packages", "tracks", "eduList", "eduStats", "team", "nextList", "envMe", "envMonth", "consCases", "chemList", "patrolInfo", "bcPeople", "bcList", "exportOpts", "supportMine", "meetHome", "consHome" ];
 
 var RC_KEEP = RC_ACT.concat([ "exportPeople", "me", "overview", "bootstrap", "ping", "clientLog", "perfLog", "vendorInfo", "photoGet", "eduFile", "getPdf", "exportPdf", "dayView", "devLogs", "meetHome", "meetState", "meetDeck", "meetList", "meetPdf", "meetThumb", "mailFile", "pubFile", "pubPack", "fileFind", "fileGet", "fileThumb", "meetChecks", "meetOpen", "meetPagesPub", "consHome", "consDetail", "consVendors", "consPubForm", "consPubCase", "consPubWorkerOpen", "consPubHandlerOpen", "consFile", "consDemo", "supportPic", "supportAll", "xeMine", "xeAll", "xeTicket" ]);
 
@@ -699,6 +700,16 @@ function prefetch() {
  if (S.me.pendingReview) q.push([ "packages", {} ]);
  if (mods.edu) q.push([ "eduList", {} ]);
  if (S.me.tracksOpen) q.push([ "tracks", {} ]);
+ if (!isEhs()) (S.me.depts || []).filter((function(d) {
+  return d.mgr;
+ })).slice(0, 3).forEach((function(d) {
+  q.push([ "team", {
+   deptId: d.id
+  } ]);
+ }));
+ if (mods.cons && (isEhs() || (S.me.depts || []).some((function(d) {
+  return d.mgr;
+ })))) q.push([ "consHome", {} ]);
  q = q.filter((function(x) {
   var c = rcAll()[rcKey(x[0], x[1])];
   return !c || !c.at || Date.now() - c.at > (x[0] === "monthView" ? 6e5 : 72e5);

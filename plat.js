@@ -1,4 +1,4 @@
-var PLAT_VER = "0.65.0";
+var PLAT_VER = "0.65.1";
 
 function platHeal() {
  if (!navigator.onLine) return;
@@ -4396,12 +4396,22 @@ function meetStatusPill(st) {
  return st === "已完成" ? pill("ok", "check", "已完成") : st === "紙本完成" ? pill("ok", "check", "紙本完成") : st === "進行中" ? pill("warn", "clock", "進行中") : st === "已取消" ? pill("na", "", "已取消") : "";
 }
 
+function mhLoad() {
+ return apiR("meetHome", {
+  d: today()
+ }, {
+  fresh: function(r) {
+   S.mh = r;
+  }
+ });
+}
+
 PLAT_PAGES.meet = function() {
  setTitle("工具箱會議");
  var h0 = S.mh;
  if (!h0 || S.arg.reload) {
   $("app").innerHTML = loading("讀取今天施工的案件…");
-  api("meetHome", {}).then((function(r) {
+  (S.arg.reload ? api("meetHome", {}) : mhLoad()).then((function(r) {
    S.mh = r;
    if (S.page === "meet") {
     S.arg.reload = 0;
@@ -4521,7 +4531,7 @@ PLAT_PAGES.meetNew = function() {
  setTitle("新進人員教育訓練");
  if (!S.mh) {
   $("app").innerHTML = loading("讀取中…");
-  api("meetHome", {}).then((function(r) {
+  mhLoad().then((function(r) {
    S.mh = r;
    if (S.page === "meetNew") render();
   })).catch((function(e) {
