@@ -9070,8 +9070,8 @@ function hubHomeHtml() {
 }
 
 PAGES.equips = function() {
- var mg = isMgr() || isEhs();
- setTitle(mg ? "設備明細" : "我的設備");
+ var mg = isMgr() || isEhs(), hist = !!S.arg.hist;
+ setTitle(hist ? "設備履歷" : mg ? "設備明細" : "我的設備");
  var ds = S.me.depts.map((function(d) {
   return d.id;
  })), dept = S.arg.dept && ds.indexOf(S.arg.dept) >= 0 ? S.arg.dept : S.eqDept && ds.indexOf(S.eqDept) >= 0 ? S.eqDept : ds[0];
@@ -9092,7 +9092,7 @@ PAGES.equips = function() {
   }));
   return;
  }
- h += '<div class="muted upnote">' + (mg ? "本課全部設備。" : "您負責的設備。") + "點一台看資料、用哪些表、最近紀錄。</div>";
+ h += '<div class="muted upnote">' + (mg ? "本課全部設備。" : "您負責的設備。") + (hist ? "點一台看履歷。" : "點一台看資料、用哪些表、最近紀錄。") + "</div>";
  var grp = null, q = (S.eqQ || "").trim().toLowerCase();
  if (E.list.length > 8) h += '<input class="field" type="search" placeholder="搜尋編號、名稱、類別" value="' + esc(S.eqQ || "") + '" oninput="S.eqQ=this.value;clearTimeout(S.eqT);S.eqT=setTimeout(render,250)">';
  var list = E.list.filter((function(x) {
@@ -9108,11 +9108,11 @@ PAGES.equips = function() {
    return !f.any;
   })), last = x.recs[0];
   var ek = eqKey(x);
-  return head + '<div class="eqw"><button class="li" onclick="eqOpen(' + i + ')"><span class="mn"><span class="nm">' + esc(x.no + (x.name ? " " + x.name : "")) + "</span>" + '<span class="mt">' + esc(fs.length ? fs.map((function(f) {
+  return head + '<div class="eqw"><button class="li" onclick="' + (hist ? "goEqHist(" + jsq(dept) + ",{cat:" + jsq(x.cat) + ",no:" + jsq(x.no) + "})" : "eqOpen(" + i + ")") + '"><span class="mn"><span class="nm">' + esc(x.no + (x.name ? " " + x.name : "")) + "</span>" + '<span class="mt">' + esc(fs.length ? fs.map((function(f) {
    return f.freq;
   })).filter((function(v, k, a) {
    return a.indexOf(v) === k;
-  })).join("・") + " 檢點" : "不需檢點・有保養或異常再記") + (mg ? "｜負責：" + (x.who.join("、") || "沒有人") : "") + "</span>" + (last ? '<span class="mt">上次紀錄 ' + esc(md(last.date)) + "</span>" : "") + "</span>" + (x.open.length ? pill("ng", "warn", x.open.length + " 件異常") : "") + ic("chev", 18, 2.6) + "</button>" + (ek ? '<div class="eqb"><button class="btn sm navy" onclick="eqRepGo(\'maint\',' + jsq(ek) + ')">記保養／維修</button><button class="btn sm ghost" onclick="eqRepGo(\'ng\',' + jsq(ek) + ')">報異常</button></div>' : "") + "</div>";
+  })).join("・") + " 檢點" : "不需檢點・有保養或異常再記") + (mg ? "｜負責：" + (x.who.join("、") || "沒有人") : "") + "</span>" + (last ? '<span class="mt">上次紀錄 ' + esc(md(last.date)) + "</span>" : "") + "</span>" + (x.open.length ? pill("ng", "warn", x.open.length + " 件異常") : "") + ic("chev", 18, 2.6) + "</button>" + (ek && !hist ? '<div class="eqb"><button class="btn sm navy" onclick="eqRepGo(\'maint\',' + jsq(ek) + ')">記保養／維修</button><button class="btn sm ghost" onclick="eqRepGo(\'ng\',' + jsq(ek) + ')">報異常</button></div>' : "") + "</div>";
  })).join("") + "</div>" : '<div class="empty">' + (q ? "找不到「" + esc(S.eqQ) + "」" : mg ? "本課沒有設備" : "目前沒有指派給您的設備") + "</div>";
  $("app").innerHTML = h;
 };
@@ -9461,6 +9461,33 @@ function eqHistMon(n) {
  S.arg.months = n;
  render();
 }
+
+PAGES.personPick = function() {
+ setTitle("同仁工作履歷");
+ var ds = teamDepts(), d = ds.indexOf(S.arg.dept) >= 0 ? S.arg.dept : ds[0], me = S.me.person.name;
+ var h = ds.length > 1 ? '<select class="field" onchange="S.arg.dept=this.value;render()">' + ds.map((function(x) {
+  return '<option value="' + esc(x) + '"' + (x === d ? " selected" : "") + ">" + esc(x) + "</option>";
+ })).join("") + "</select>" : "";
+ var row = function(n, s) {
+  return '<button class="li" onclick="go(\'personHist\',{name:' + jsq(n) + '})"><span class="mn"><span class="nm" data-raw>' + esc(n) + '</span><span class="mt">' + esc(s) + '</span></span><span class="chev">' + ic("right", 18) + "</span></button>";
+ };
+ var t = S.team && S.team.dept === d ? S.team : null;
+ if (!t) {
+  $("app").innerHTML = h + loading("讀取中…");
+  if (d) teamLoad(d).then((function() {
+   if (S.page === "personPick") render();
+  })).catch((function(e) {
+   if (S.page === "personPick") $("app").innerHTML = h + errBox("讀不到人員名單", e.message);
+  }));
+  return;
+ }
+ var L = t.people.filter((function(p) {
+  return p.name !== me;
+ }));
+ $("app").innerHTML = h + '<div class="list" style="margin-top:10px">' + (isEhs() ? "" : row(me, "我的工作履歷")) + L.map((function(p) {
+  return row(p.name, p.role || "");
+ })).join("") + "</div>";
+};
 
 PAGES.personHist = function() {
  var a = S.arg, mon = a.months || 12, nm = a.name || S.me.person.name;

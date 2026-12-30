@@ -1,4 +1,4 @@
-var PLAT_VER = "0.69.1";
+var PLAT_VER = "0.70.0";
 
 function platHeal() {
  if (!navigator.onLine) return;
@@ -369,6 +369,7 @@ function navGroups() {
   if (modOn("files")) add("chk", "files", "pdf", "檔案查詢", "查自己課三年內的檢點紀錄 PDF・預覽、下載", "goMod('files')", {
    h: "查以前的紀錄"
   });
+  add("chk", "workhist", "users", mgr || ehs ? "同仁工作履歷" : "我的工作履歷", "負責的表與設備、填寫、送審、異常紀錄", mgr || ehs ? "go('personPick')" : "go('personHist',{})");
   if (ehs) add("chk", "exportData", "pdf", "匯出與補發", "挑人或部門匯出 PDF：下載、存 Drive／NAS、寄信補發", "go('exportData')");
   if (!ehs && !mgr && (m.claimable || []).length) add("chk", "claim", "plus", "申請表單", "想多負責本課其他表或設備", "go('claim')", {
    h: "其他"
@@ -383,6 +384,9 @@ function navGroups() {
   if (mgr || ehs || as.some((function(a) {
    return a.object;
   }))) add("eq", "equips", "clip", mgr || ehs ? "設備明細" : "我的設備", "每台設備的資料、表單、紀錄", "S.eq=null;go('equips')");
+  if (mgr || ehs || as.some((function(a) {
+   return a.object;
+  }))) add("eq", "eqhist", "cal", "設備履歷", "一台設備的保養、檢查、異常全部紀錄", "S.eq=null;go('equips',{hist:1})");
   if (mgr || ehs) add("eq", "team", "swap", "設備與分工", "哪台設備、哪張表由誰負責", "S.team=null;go('team')");
   if (mgr && !ehs) add("eq", "claimReview", "plus", "表單申請", "同仁申請負責的表、設備移轉", "S.cr=null;go('claimReview')", {
    n: (m.depts || []).reduce((function(n, d) {
@@ -403,7 +407,20 @@ function navGroups() {
  };
  mod("ref", "chem", "查作業現場的化學品與危害");
  mod("ref", "edu", p.eduReady ? p.eduReady + " 堂全員完成・待您確認匯入 NAS" : "線上教材、測驗、實體課簽到", "{0} 則待完成");
+ if (modOn("edu")) {
+  if (ehs) {
+   add("ref", "classNew", "users", "開實體課", "勾選同仁，App 簽到、自動登記時數", "S.cn=null;go('classNew')");
+   add("ref", "meetNew", "helmet", "新進人員教育訓練", "現場掃碼簽到", "go('meetNew')");
+  }
+  add("ref", "eduHours", "clock", mgr || ehs ? "訓練時數" : "我的訓練時數", "近三年", "S.eh=null;go('eduHours')");
+  if (mgr || ehs) add("ref", "signHist", "pdf", "簽到紀錄", "預覽、勾選下載 PDF", "meetHistGo('train')");
+ }
  mod("more", "cons", "給廠商的申請連結・我承辦的案件", "{0} 件等您處理");
+ if (modOn("cons")) {
+  G.more[G.more.length - 1].js = "S.cnTab='c';" + G.more[G.more.length - 1].js;
+  add("more", "meet", "helmet", "工具箱會議", "施工當天開工前，在現場開", "S.mh=null;go('meet')");
+  if (ehs && p.consNew) add("more", "cnVendor", "users", "廠商管理", "聯絡資料、承諾書、登入碼", "S.cnTab='v';go('cons')");
+ }
  mod("more", "env", "空污・水污");
  mod("more", "patrol", p.patrolN ? "本月已巡視 " + p.patrolN + " 次" : "本月還沒巡視（EF-00-012-B）");
  if (ehs && modOn("check")) add("ref", "bc", "bell", "廣播", "發通知給指定的人", "S.bc=null;go('bc')");
@@ -430,13 +447,13 @@ function tabsCan() {
  return !!(S.me && S.me.person && !isDesk() && !S.share && !S.pub && !S.meet && !S.cpub && lsGet(LS.TOKEN, ""));
 }
 
-var TAB_HIDE = /^(login|url|sign|privacy|proxy|psign|fill|trackFix|sheetFill|envSys|envGrid|consPub|pubDoc|eduQuiz|eduRead|meet.*)$/;
+var TAB_HIDE = /^(login|url|sign|privacy|proxy|psign|fill|trackFix|sheetFill|envSys|envGrid|consPub|pubDoc|eduQuiz|eduRead|meet(?!$|New$|Hist$).*)$/;
 
 var TAB_OF = {
  home: /^(home|menu)$/,
- eq: /^(tabEq|eqrep|track|equips|eqHist|personHist|team.*|vendor|claimReview|eqNew|deptForms|nextOwners)$/,
- ref: /^(tabRef|chem.*|edu.*|class.*|bc.*)$/,
- chk: /^(tabChk|mine|pick|month|months|flow|packages|unit|hub|shareMake|claim|files?.*|exportData|rv.*|smConfirm)$/,
+ eq: /^(tabEq|eqrep|track|equips|eqHist|team.*|vendor|claimReview|eqNew|deptForms|nextOwners)$/,
+ ref: /^(tabRef|chem.*|edu.*|class.*|bc.*|meetNew)$/,
+ chk: /^(tabChk|mine|pick|month|months|flow|packages|unit|hub|shareMake|claim|files?.*|exportData|personHist|personPick|rv.*|smConfirm)$/,
  none: /^(notice|settings|sign|remind|mailPref|privacy|guide.*|support.*|sup.*|agent.*|ag[A-Z].*|dev.*|x0)$/
 };
 
@@ -3042,13 +3059,7 @@ PLAT_PAGES.edu = function() {
   return;
  }
  var h = "";
- if (isEhs()) h += '<div class="btns"><button class="btn" onclick="S.ep=null;go(\'eduPost\')">' + ic("plus", 18, 2.4) + '發布教育訓練／文宣</button><button class="btn ghost" onclick="S.es=null;go(\'eduStats\')">' + ic("review", 18, 2.4) + "閱讀紀錄</button></div>" + '<button class="btn line" style="margin-top:10px" onclick="S.cn=null;go(\'classNew\')">' + ic("users", 18, 2.4) + "開實體課（勾選同仁，App 簽到、自動登記時數）</button>" + '<button class="btn line" style="margin-top:10px" onclick="go(\'meetNew\')">' + ic("helmet", 18, 2.4) + "新進人員教育訓練（現場掃碼簽到）</button>" + edDraftHtml();
- if (isEhs() || (S.me.depts || []).some((function(d) {
-  return d.mgr;
- }))) h += '<button class="btn line" style="margin-top:10px" onclick="meetHistGo(\'train\')">' + ic("pdf", 18, 2.4) + "簽到紀錄（預覽、勾選下載 PDF）</button>";
- h += '<button class="btn line" style="margin:10px 0 4px" onclick="S.eh=null;go(\'eduHours\')">' + ic("clock", 18, 2.4) + (isEhs() || (S.me.depts || []).some((function(d) {
-  return d.mgr;
- })) ? "訓練時數（近三年）" : "我的訓練時數（近三年）") + "</button>";
+ if (isEhs()) h += '<div class="btns"><button class="btn" onclick="S.ep=null;go(\'eduPost\')">' + ic("plus", 18, 2.4) + '發布教育訓練／文宣</button><button class="btn ghost" onclick="S.es=null;go(\'eduStats\')">' + ic("review", 18, 2.4) + "閱讀紀錄</button></div>" + edDraftHtml();
  var isTodo = function(x) {
   return x.forMe !== false && (x.course ? !x.done : x.needAck ? !x.acked : !x.opened);
  };
@@ -6091,6 +6102,12 @@ function isDesk() {
 
 function sideKey(p, a) {
  if (p === "sheetFill") return a && a.review ? "review" : "grid";
+ if (p === "eqHist" || p === "equips" && a && a.hist) return "eqhist";
+ if (p === "personHist" || p === "personPick") return "workhist";
+ if (p === "meetNew" || p === "classNew" || p === "eduHours") return S.sideLast = p;
+ if (p === "meetHist") return S.sideLast = a && a.kind === "train" ? "signHist" : "meet";
+ if (p === "meet") return S.sideLast = "meet";
+ if (p === "cons" && S.cnTab === "v" && isEhs()) return S.sideLast = "cnVendor";
  if (p === "claimReview") return isMgr() && !isEhs() ? "claimReview" : "team";
  var m = {
   eqrep: "eqrep",
@@ -6558,7 +6575,7 @@ PLAT_PAGES.classNew = function() {
   return;
  }
  var c = S.cn, t = today();
- var h = '<div class="lead">勾選同仁後按「開始上課」，同仁在 App 首頁簽到。下課按「完成上課」。</div>' + '<div class="sec">1. 課程</div><div class="card ev">' + '<label class="nl req" for="cnT">課程名稱</label><input class="field" id="cnT" maxlength="40" placeholder="例：堆高機安全作業" value="' + esc(c.topic) + '" oninput="S.cn.topic=this.value;cnBar()">' + '<div class="btns r3"><div><label class="nl req" for="cnH">上課時間（分鐘）</label><input class="field" id="cnH" inputmode="numeric" value="' + esc(c.hours) + '" oninput="S.cn.hours=this.value.replace(/[^0-9]/g,\'\');cnBar()">' + eduMinsChips("cnH") + "</div>" + '<div><label class="nl" for="cnR">講師</label><input class="field" id="cnR" maxlength="20" value="' + esc(c.teacher) + '" oninput="S.cn.teacher=this.value"></div>' + '<div><label class="nl" for="cnP">地點</label><input class="field" id="cnP" maxlength="30" value="' + esc(c.place) + '" oninput="S.cn.place=this.value"></div></div>' + '<div class="btns r3"><div><label class="nl req" for="cnD">日期</label><input class="field" id="cnD" type="date" max="' + t + '" value="' + t + '"></div>' + '<div><label class="nl req" for="cnS">開始</label><input class="field" id="cnS" type="time" value="' + esc(c.start) + '" onchange="S.cn.start=this.value"></div>' + '<div><label class="nl req" for="cnE">結束</label><input class="field" id="cnE" type="time" value="' + esc(c.end) + '" onchange="S.cn.end=this.value"></div></div></div>';
+ var h = '<div class="lead">勾選同仁後按「開始上課」，同仁在 App 首頁簽到。下課按「完成上課」。</div>' + '<div class="sec">1. 課程</div><div class="card ev">' + '<label class="nl req" for="cnT">課程名稱</label><input class="field" id="cnT" maxlength="40" placeholder="例：堆高機安全作業" value="' + esc(c.topic) + '" oninput="S.cn.topic=this.value;cnBar()">' + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 10px"><div style="min-width:0"><label class="nl req" for="cnH">上課時間（分鐘）</label><input class="field" id="cnH" inputmode="numeric" value="' + esc(c.hours) + '" oninput="S.cn.hours=this.value.replace(/[^0-9]/g,\'\');cnBar()">' + eduMinsChips("cnH") + "</div>" + '<div style="min-width:0"><label class="nl" for="cnR">講師</label><input class="field" id="cnR" maxlength="20" value="' + esc(c.teacher) + '" oninput="S.cn.teacher=this.value"></div>' + '<div style="min-width:0"><label class="nl" for="cnP">地點</label><input class="field" id="cnP" maxlength="30" value="' + esc(c.place) + '" oninput="S.cn.place=this.value"></div></div>' + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 10px"><div style="min-width:0"><label class="nl req" for="cnD">日期</label><input class="field" id="cnD" type="date" max="' + t + '" value="' + t + '"></div>' + '<div style="min-width:0"><label class="nl req" for="cnS">開始</label><input class="field" id="cnS" type="time" value="' + esc(c.start) + '" onchange="S.cn.start=this.value"></div>' + '<div style="min-width:0"><label class="nl req" for="cnE">結束</label><input class="field" id="cnE" type="time" value="' + esc(c.end) + '" onchange="S.cn.end=this.value"></div></div></div>';
  h += '<div class="sec">2. 上課的同仁<small>可以先勾名單，現場再加人</small></div>' + c.depts.map((function(d) {
   var all = d.people.every((function(x) {
    return c.pick[x.name];
