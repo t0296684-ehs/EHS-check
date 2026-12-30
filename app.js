@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.70.2";
+var APP_VERSION = "0.71.0";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
@@ -1062,6 +1062,112 @@ function sentAdd(j) {
  } catch (e) {}
 }
 
+var LS_DONE = "chk.done", DONE_KEEP = 6e5, DONE_T = 0;
+
+function doneAll() {
+ var t = Date.now();
+ return (lsGet(LS_DONE, []) || []).filter((function(x) {
+  return x && t - x.at < DONE_KEEP;
+ }));
+}
+
+function doneAdd(k, s) {
+ try {
+  lsSet(LS_DONE, doneAll().filter((function(x) {
+   return x.k !== k;
+  })).concat([ {
+   k,
+   s: s || "",
+   at: Date.now(),
+   who: meName_()
+  } ]).slice(-60));
+ } catch (e) {}
+}
+
+function doneDrop(k) {
+ lsSet(LS_DONE, doneAll().filter((function(x) {
+  return x.k !== k;
+ })));
+}
+
+function doneGet(k) {
+ var w = meName_();
+ return doneAll().filter((function(x) {
+  return x.k === k && x.who === w;
+ }))[0] || null;
+}
+
+function meName_() {
+ return S.me && S.me.person ? S.me.person.name : "";
+}
+
+function doneMonth(j, r) {
+ var m = j.mon || {};
+ if (j.action === "submitMonth") {
+  var x = (S.me && S.me.months || []).filter((function(y) {
+   return y.dept === m.dept && y.period === m.period;
+  }))[0];
+  return doneAdd("mon|" + m.dept + "|" + m.period, x ? x.status : "");
+ }
+ (m.mids ? r && r.ok || (r && r.queued ? m.mids : []) : [ m.mid ]).forEach((function(id) {
+  if (id) doneAdd("rv|" + id);
+ }));
+}
+
+function sentHit(a, hit) {
+ if ((S.outbox || []).some((function(j) {
+  return j.status === "pending" && j.key === a.key && j.body && hit(j.body.date);
+ }))) return "up";
+ var t = Date.now(), w = meName_(), back = S.ib && S.ib.back || [];
+ return sentAll().some((function(x) {
+  return x.key === a.key && x.who === w && t - x.at < DONE_KEEP && hit(x.date) && !back.some((function(y) {
+   var b = y.body || {};
+   return b.deptId === a.dept && b.formId === a.form && String(b.object || "") === String(a.object || "") && String(b.kind || "") === String(a.kind || "") && b.date === x.date;
+  }));
+ })) ? "in" : "";
+}
+
+function sentPer(a, per) {
+ var d = a.due || {};
+ if (a.daily || !per && [ "overdue", "soon", "never" ].indexOf(d.state) < 0) return "";
+ return sentHit(a, (function(x) {
+  return per ? x.slice(0, 7) === per : a.freq === "每月" ? x.slice(0, 7) === today().slice(0, 7) : x > (d.last || "");
+ }));
+}
+
+function sentMonth(dept, per, status) {
+ var j = (S.outbox || []).filter((function(x) {
+  return x.action === "submitMonth" && x.status === "pending" && x.mon && x.mon.dept === dept && x.mon.period === per;
+ }))[0];
+ if (j) return OB_WAIT[j.id] ? "in" : "up";
+ var x = doneGet("mon|" + dept + "|" + per);
+ return x && x.s === status ? "in" : "";
+}
+
+function sentReview(x) {
+ var j = obMonthPend(x.monthId);
+ if (j) return OB_WAIT[j.id] ? "in" : "up";
+ var d = doneGet("rv|" + x.monthId), at = Date.parse(String(x.submittedAt || "").slice(0, 16).replace(" ", "T") + ":00+08:00");
+ return d && !(at > d.at) ? "in" : "";
+}
+
+function dueNow(a, st) {
+ return !!(a.due && a.due.state === st && !sentPer(a));
+}
+
+function sentHtml(x) {
+ return '<div class="task tsent" aria-disabled="true"><div class="tkrow"><span class="tkic">' + ic(x.up ? "up" : "check", 22, 2.8) + '</span><div class="tx"><span class="tt">' + esc(x.title) + '</span><span class="tm">' + esc(x.up ? "已存在手機，等待上傳" : "已送出，系統寫入中") + "</span></div></div></div>";
+}
+
+function sentWatch(n) {
+ if (!n || DONE_T || S.dev) return;
+ DONE_T = setTimeout((function() {
+  DONE_T = 0;
+  if (S.page !== "home") return;
+  if (document.visibilityState === "visible" && navigator.onLine) refreshMe(); else sentWatch(1);
+ }), 3e4);
+}
+
 function mineOverlay(v) {
  try {
   var me = S.me && S.me.person ? S.me.person.name : "";
@@ -1243,6 +1349,7 @@ function flush() {
   function jobOk(j, r) {
    if (obIsMonth(j)) {
     mdone++;
+    doneMonth(j, r);
     if (!obSettle(j.id, true, r || {})) {
      toast("已完成「" + j.label + "」：" + obMonthTitle(j), "ok", 4e3);
      obMonthDone(j);
@@ -1400,7 +1507,7 @@ function flush() {
    return okIds.indexOf(id) < 0;
   })) : [];
   if (queued) S.ibAt = 0;
-  if (bad1.length) toast("上傳沒完成：" + (S.upErr || "網路訊號不好") + "。剛填的已存在這支手機，不會不見；" + (navigator.onLine ? "一分鐘後自動再送" : "連上網路打開 App 會自動上傳") + "，不用重填" + (sent ? "（另外 " + sent + " 張系統已收到）" : ""), "err", 8e3); else if (sent) toast((sent === 1 && S.sentMsg && ids.length === 1 ? "系統已收到：" + S.sentMsg : "系統已收到 " + sent + " 張" + (queued ? "，整理好會通知你" : "")) + "。可以關掉 App 了", "ok", 5e3);
+  if (bad1.length) toast("上傳沒完成：" + (S.upErr || "網路訊號不好") + "。剛填的已存在這支手機，不會不見；" + (navigator.onLine ? "一分鐘後自動再送" : "連上網路打開 App 會自動上傳") + "，不用重填" + (sent ? "（另外 " + sent + " 張系統已收到）" : ""), "err", 8e3); else if (sent) toast((sent === 1 && S.sentMsg && ids.length === 1 ? "系統已收到：" + S.sentMsg : "系統已收到 " + sent + " 張" + "") + "。可以關掉 App 了", "ok", 5e3);
   ids.forEach((function(id) {
    delete mine[id];
   }));
@@ -1504,7 +1611,9 @@ function ibLoad() {
   quiet: true,
   noRetry: true
  }).then((function(r) {
+  var p0 = S.ib && S.ib.pend;
   S.ib = r || null;
+  if (p0 && !(r && r.pend)) refreshMe();
   if (S.page === "home") render();
  })).catch((function() {}));
 }
@@ -1513,7 +1622,7 @@ function ibBlock() {
  var r = S.ib;
  if (!r) return "";
  var h = "";
- if (r.pend) h += '<div class="strip info">' + ic("cloud", 24, 2.2) + '<div class="stx"><span><b>系統已收到 ' + r.pend + " 張，整理中</b></span><small>整理好會通知你；App 可以縮到背景，不用一直開著</small></div></div>";
+ if (r.pend) h += '<div class="strip info">' + ic("cloud", 24, 2.2) + '<div class="stx"><span><b>系統已收到 ' + r.pend + " 張，整理中</b></span><small>不用等，可以關掉 App；有問題才會通知你</small></div></div>";
  (r.hold || []).forEach((function(x) {
   var mo = Number(String(x.period).slice(5)) + " 月";
   h += '<div class="strip info">' + ic("cloud", 24, 2.2) + '<div class="stx"><span><b>' + mo + "已送審：補填的 " + x.n + " 張先保留著</b></span><small>單位負責人退回 " + mo + "後會自動寫入，不用重填，也不用按任何按鈕</small></div></div>";
@@ -2264,7 +2373,7 @@ PAGES.login = function() {
  var mains = top.filter((function(t) {
   return a.spc ? t.spc : !t.spc;
  }));
- var h = step(1, !!(a.dept || a.mgr), "您的部門") + '<div class="depts">' + mains.map(btn).join("") + "</div>";
+ var h = (!a.spc && window.pushIos && pushIos() && !pushStandalone() ? '<div class="box info"><div class="r">' + ic("info", 22) + '<div class="bt"><b>iPhone 請先加到主畫面，再登入</b><div class="m">按 Safari 下方的「分享」→「加入主畫面」，從主畫面的圖示打開再選您是誰。在這裡登入，從圖示打開還要再登入一次。</div></div></div></div>' : "") + step(1, !!(a.dept || a.mgr), "您的部門") + '<div class="depts">' + mains.map(btn).join("") + "</div>";
  if (curG) {
   var pre = function(d) {
    return d.indexOf(curG + "-") === 0 ? 0 : 1;
@@ -3248,8 +3357,13 @@ function duePill(a) {
   if (pendingFor(a, today())) return pill("info", "up", "待上傳");
   if (d.todayNoWork) return pill("na", "minus", "今日無作業");
   if (d.todayDone && d.signer && S.me && d.signer !== S.me.person.name) return pill("ok", "check", d.signer + " 已檢點");
+  if (!d.todayDone && sentHit(a, (function(x) {
+   return x === today();
+  }))) return pill("ok", "check", "已檢點");
   return d.todayDone ? pill("ok", "check", "已檢點") : pill("warn", "clock", "今天未檢點");
  }
+ var sp = sentPer(a);
+ if (sp) return pill("info", sp === "up" ? "up" : "check", sp === "up" ? "待上傳" : "已送出");
  return dueChip(d.state, d.due);
 }
 
@@ -3313,6 +3427,7 @@ function sendState() {
    late: dDays(due) < 0
   };
   if (!mgrOf(x.dept)) {
+   if (sentMonth(x.dept, x.period, x.status)) return;
    if (x.status === "退回") {
     o.me = true;
     o.ret = true;
@@ -3393,10 +3508,10 @@ function deskTask(x, i) {
 function deskKpis(m, o) {
  var ehs = isEhs(), mgr = isMgr(), k = [];
  var od = (m.assigns || []).filter((function(a) {
-  return a.pick && a.due && a.due.state === "overdue";
+  return a.pick && dueNow(a, "overdue");
  })).length;
  var soon = (m.assigns || []).filter((function(a) {
-  return a.pick && a.due && a.due.state === "soon";
+  return a.pick && dueNow(a, "soon");
  })).length;
  if (!ehs && !mgr) {
   k.push({
@@ -3415,7 +3530,7 @@ function deskKpis(m, o) {
   });
  } else {
   k.push({
-   n: m.pendingReview || 0,
+   n: o.nRev,
    l: ehs ? "等您歸檔" : "等您審核",
    s: ehs ? "單位負責人已核准" : "檢點人員已送審",
    tone: m.pendingReview ? "warn" : "ok",
@@ -3468,7 +3583,13 @@ function homeTasks(quiet) {
  var dn = function(d) {
   return multi ? d + "・" : "";
  };
- var tasks = [];
+ var tasks = [], sent = [], gone = function(st, title) {
+  if (st) sent.push({
+   up: st === "up",
+   title
+  });
+  return !!st;
+ };
  (m.notices || []).filter((function(x) {
   return !x.read && x.type === "廣播";
  })).slice(0, 3).forEach((function(x) {
@@ -3559,7 +3680,7 @@ function homeTasks(quiet) {
   on: "S.tk=null;go('track')"
  });
  if (!ehs) m.months.forEach((function(x) {
-  if (x.status === "退回" && !mgrOf(x.dept)) tasks.push({
+  if (x.status === "退回" && !mgrOf(x.dept) && !gone(sentMonth(x.dept, x.period, x.status), dn(x.dept) + ymLabel(x.period) + "送審")) tasks.push({
    red: true,
    lb: !demoDept(x.dept),
    tag: dn(x.dept) + "被退回，要修正",
@@ -3618,10 +3739,11 @@ function homeTasks(quiet) {
   on: "go('claimReview')"
  });
  if (m.pendingReview) {
-  var want = ehs ? "待環安衛審核" : "待主管審核";
+  var s0 = sent.length, want = ehs ? "待環安衛審核" : "待主管審核";
   var mine = (S.pkgs || []).filter((function(x) {
-   return x.status === want;
+   return x.status === want && !gone(sentReview(x), (x.who ? x.who + "・" : "") + x.dept + " " + ymLabel(x.period));
   }));
+  var nSent = sent.length - s0;
   var bat = ehs ? mine.filter((function(x) {
    return x.who;
   })) : [];
@@ -3652,14 +3774,14 @@ function homeTasks(quiet) {
     btn: ehs ? x.who ? "開始審核" : "看 PDF 並歸檔" : "開始審核",
     on: goMonth(x.dept, x.period, x.who)
    });
-  })); else {
+  })); else if (!nSent || m.pendingReview > nSent) {
    var rd0 = monthDue(ymAdd(t.slice(0, 7), -1), m.reviewDay || 15), near0 = !ehs && dDays(rd0) <= 3;
    tasks.push({
     red: near0,
     urgent: near0,
     lb: true,
     tag: ehs ? "待您歸檔" : "待您審核",
-    title: "有 " + m.pendingReview + " 份" + (ehs ? "等您歸檔" : "檢點紀錄等您審核"),
+    title: "有 " + (m.pendingReview - nSent) + " 份" + (ehs ? "等您歸檔" : "檢點紀錄等您審核"),
     meta: ehs ? "單位負責人已簽，請看 PDF 後歸檔" : "請在 " + mdTxt(rd0) + " 前核准・" + leftTxt(rd0),
     btn: ehs ? "查看待審核清單" : "去審核",
     on: "go('packages')"
@@ -3672,7 +3794,9 @@ function homeTasks(quiet) {
  }));
  var done = [], todo = [];
  daily.forEach((function(a) {
-  if (pendingFor(a, t) || a.due.todayDone) done.push(a); else todo.push(a);
+  if (pendingFor(a, t) || a.due.todayDone || sentHit(a, (function(x) {
+   return x === t;
+  }))) done.push(a); else todo.push(a);
  }));
  if (!ehs && !mgr) todo.forEach((function(a) {
   var f = F(a.form);
@@ -3693,11 +3817,14 @@ function homeTasks(quiet) {
   var byDue = function(a, b) {
    return String(a.due.due || "") < String(b.due.due || "") ? -1 : 1;
   };
+  m.assigns.forEach((function(a) {
+   if (a.dept === d.id && a.pick && a.due && (a.due.state === "overdue" || a.due.state === "soon")) gone(sentPer(a), dn(d.id) + pickName(a) + (a.kind ? "（" + a.kind + "）" : ""));
+  }));
   var od = m.assigns.filter((function(a) {
-   return a.dept === d.id && a.pick && a.due && a.due.state === "overdue";
+   return a.dept === d.id && a.pick && dueNow(a, "overdue");
   })).sort(byDue);
   var sn = m.assigns.filter((function(a) {
-   return a.dept === d.id && a.pick && a.due && a.due.state === "soon";
+   return a.dept === d.id && a.pick && dueNow(a, "soon");
   })).sort(byDue);
   var one = function(l) {
    return l.length === 1 ? "openFill(" + jsq(l[0].key) + ")" : "go('mine')";
@@ -3755,6 +3882,7 @@ function homeTasks(quiet) {
  if (!ehs) m.months.forEach((function(x) {
   if (x.period < t.slice(0, 7) && x.status === "填寫中" && !mgrOf(x.dept)) {
    if (x.send === "none" || !x.send && !(x.mine && (x.mine.daily || x.mine.periodic))) return;
+   if (gone(sentMonth(x.dept, x.period, x.status), dn(x.dept) + ymLabel(x.period) + "送審")) return;
    var mo = Number(x.period.slice(5)), sd = monthDue(x.period, sDay), late = dDays(sd) < 0;
    var mi = x.mine || {}, ttl = mi.daily && mi.periodic ? mo + " 月日檢點（" + mi.daily + " 天）、定期檢查（" + mi.periodic + " 張）還沒送審" : mi.daily ? mo + " 月日檢點（" + mi.daily + " 天）還沒送審" : mi.periodic ? mo + " 月定期檢查（" + mi.periodic + " 張）還沒送審" : "送出 " + mo + " 月的檢點紀錄";
    var pe = new Date(Number(x.period.slice(0, 4)), Number(x.period.slice(5)) + (m.fillMonths || 3), 0), endTxt = pe.getMonth() + 1 + "/" + pe.getDate();
@@ -3793,6 +3921,7 @@ function homeTasks(quiet) {
    return y.key === x.key;
   }))[0];
   if (!a || !F(a.form)) return;
+  if (gone(sentPer(a, x.period), dn(x.dept) + pickName(a) + "・補登 " + Number(x.period.slice(5)) + " 月")) return;
   tasks.push({
    red: true,
    lb: true,
@@ -3906,6 +4035,8 @@ function homeTasks(quiet) {
  })));
  return {
   tasks,
+  sent,
+  nRev: Math.max(0, (m.pendingReview || 0) - (nSent || 0)),
   subs,
   lbSubs,
   daily,
@@ -3936,13 +4067,13 @@ PAGES.home = function() {
  var dn = function(d) {
   return multi ? d + "・" : "";
  };
- var H = homeTasks(false), tasks = H.tasks, subs = H.subs, daily = H.daily, done = H.done, todo = H.todo, sDay = H.sDay, dueTxt = H.dueTxt;
+ var H = homeTasks(false), sent = H.sent, nRev = H.nRev, tasks = H.tasks, subs = H.subs, daily = H.daily, done = H.done, todo = H.todo, sDay = H.sDay, dueTxt = H.dueTxt;
  var say, sub;
  if (ehs) {
-  say = m.pendingReview ? "有 <b>" + m.pendingReview + "</b> 份等您歸檔" : "目前沒有要歸檔的";
+  say = nRev ? "有 <b>" + nRev + "</b> 份等您歸檔" : "目前沒有要歸檔的";
   sub = m.person.role;
  } else if (mgr) {
-  say = m.pendingReview ? "有 <b>" + m.pendingReview + "</b> 份檢點紀錄等您審核" : tasks.length ? "還有 <b>" + tasks.length + "</b> 件事要做" : "目前沒有待辦事項";
+  say = nRev ? "有 <b>" + nRev + "</b> 份檢點紀錄等您審核" : tasks.length ? "還有 <b>" + tasks.length + "</b> 件事要做" : "目前沒有待辦事項";
   sub = m.depts.map((function(d) {
    return d.id;
   })).join("、") + "・" + m.person.role;
@@ -3953,7 +4084,7 @@ PAGES.home = function() {
   })).join("、") + "・" + Number(t.slice(5, 7)) + " 月 " + Number(t.slice(8)) + " 日（" + wk(t) + "）";
  }
  var hs = '<div class="say">' + say + "</div>";
- if (mgr && !ehs && m.pendingReview) {
+ if (mgr && !ehs && nRev) {
   var pp = (S.pkgs || []).filter((function(x) {
    return x.status === "待主管審核";
   })).map((function(x) {
@@ -3984,6 +4115,8 @@ PAGES.home = function() {
  S.hero = '<div class="hero-in">' + (window.tabsCan && tabsCan() ? heroHead(h1_, esc(sub)) + findBar() : heroTop() + '<div class="hi"><div class="hn"><div class="h1">' + h1_ + '</div><div class="hsub">' + esc(sub) + "</div></div></div>") + '<div class="hs">' + hs + "</div></div>";
  var top = netBlock() + clockBlock() + outboxBlock() + (window.pushCard ? pushCard() : "") + (window.sharedBlock ? sharedBlock() : ""), h = "";
  if (tasks.length) h += '<div class="sec"><span class="sl"><span class="cnt">' + tasks.length + "</span>要做的事</span></div>" + tasks.map(taskHtml).join(""); else h += '<div class="card calm">' + ic("check", 24, 3) + "目前沒有要做的事</div>";
+ h += sent.map(sentHtml).join("");
+ sentWatch(sent.length);
  var main = h;
  h = "";
  if (subs.length) h += '<div class="sec">月結送審<small>' + dueTxt(subs[0].period) + " 前送出・" + leftTxt(monthDue(subs[0].period, sDay)) + '</small></div><div class="list">' + subs.map((function(x) {
@@ -4010,7 +4143,7 @@ PAGES.home = function() {
   }));
   if (!picks.length) return;
   var warn = picks.filter((function(a) {
-   return a.due && (a.due.state === "overdue" || a.due.state === "soon");
+   return dueNow(a, "overdue") || dueNow(a, "soon");
   })).length;
   if (!mgr) return;
   tl += tile("clip", "其他檢查表", "go('pick',{dept:" + jsq(d.id) + "})", warn ? pill("warn", "", warn + " 張快到期") : "", multi ? d.id : "定期、堆高機、烘箱…");
@@ -4019,7 +4152,7 @@ PAGES.home = function() {
   return a.daily || a.pick || a.missingEquip;
  }))) {
   var w2 = m.assigns.filter((function(a) {
-   return a.pick && a.due && (a.due.state === "overdue" || a.due.state === "soon");
+   return a.pick && (dueNow(a, "overdue") || dueNow(a, "soon"));
   })).length;
   tl = tile("clip", "填寫檢點表", "go('mine')", w2 ? pill("warn", "", w2 + " 張快到期") : "", "每日、定期檢查與期限") + tl;
  }
@@ -4056,9 +4189,11 @@ PAGES.home = function() {
    daily,
    done,
    todo,
-   tasks
+   tasks,
+   nRev
   });
   var dt = tasks.length ? '<div class="dcard"><div class="dch"><b>要做的事</b><span class="cnt">' + tasks.length + '</span></div><div class="dtl">' + tasks.map(deskTask).join("") + "</div></div>" : '<div class="dcard calmd">' + ic("check", 22, 3) + "<b>目前沒有要做的事</b></div>";
+  if (sent.length) dt += sent.map(sentHtml).join("");
   h = top + '<div class="dhead"><div><div class="dh1">' + greet() + "，" + esc(m.person.name) + altTag(m.person.alt) + '</div><div class="dhsub">' + esc(sub) + '</div></div><div class="dsay">' + say + "</div></div>" + kp + '<div class="desk2"><div class="dcol">' + dt + '</div><div class="dcol">' + (window.deskDaily ? deskDaily(m) : "") + h + "</div></div>";
  } else h = top + main + (!ehs && modOn("env") ? '<div class="sec">抄表</div>' + navList(navGroups().more.filter((function(x) {
   return x.k === "env";

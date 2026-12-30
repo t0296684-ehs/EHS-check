@@ -199,7 +199,7 @@ function ovAll() {
 function monthRow(x) {
  if (x.crew) return crewRow(x);
  var lk = !isEhs() && fillLock(x.dept, "", x.period + "-01");
- if (lk) return '<button class="li lkm" onclick="monthLockTap(' + jsq(x.dept) + "," + jsq(x.period) + ')"><span class="mn"><span class="nm">' + esc(x.dept) + '　<span class="nw">' + ymLabel(x.period) + "</span></span>" + '<span class="mt">' + (lk.busy ? "送審處理中，好了會通知您" : "已送件，不能再補填或修改") + "</span></span>" + statusPill(x.status) + "</button>";
+ if (lk) return '<button class="li lkm" onclick="monthLockTap(' + jsq(x.dept) + "," + jsq(x.period) + ')"><span class="mn"><span class="nm">' + esc(x.dept) + '　<span class="nw">' + ymLabel(x.period) + "</span></span>" + '<span class="mt">' + (lk.busy ? "送審處理中，沒有完成才會通知您" : "已送件，不能再補填或修改") + "</span></span>" + statusPill(x.status) + "</button>";
  return '<button class="li" onclick="' + goMonth(x.dept, x.period) + '"><span class="mn"><span class="nm">' + esc(x.dept) + '　<span class="nw">' + ymLabel(x.period) + "</span></span>" + (x.status === "填寫中" ? '<span class="mt">查看紀錄、鎖定送審</span>' : x.status === "退回" && x.reason ? '<span class="mt wn">' + esc("退回：" + x.reason) + "</span>" : "") + "</span>" + statusPill(x.status) + "</button>";
 }
 
@@ -277,7 +277,7 @@ function lockText(per, lk) {
  var mo = Number(String(per).slice(5)) + " 月", me = S.me && S.me.person ? S.me.person.name : "", mine = !lk.who || lk.who === me;
  if (lk.busy) return {
   t: mo + "送審處理中",
-  m: "系統正在送審這個月，先不能補填或修改；好了會通知您。"
+  m: "系統正在送審這個月，先不能補填或修改。"
  };
  return {
   t: mo + (mine ? "您已送件" : "這張表已由 " + lk.who + " 送件") + "（" + lk.st + "）",
@@ -2483,6 +2483,7 @@ function openFill(key, date) {
  var a = A(key);
  if (!a) return;
  if (!date && !a.daily && S._annOk !== key && a.vendor && a.due && a.due.state === "ok" && a.due.last) return annAgainAsk(key);
+ if (!date && sentPer(a)) return toast("這張已經送出，系統寫入中，不用再填", "ok", 4e3);
  if (!date && a.due && a.due.state === "free" && window.eqRepKey && eqRepKey(a)) {
   S.er = null;
   return go("eqrep", {
@@ -3383,7 +3384,7 @@ function monthRender() {
  } else if ((v.status === "填寫中" || v.status === "退回") && !ehs && v.who && !v.nSend) {
   bar('<button class="btn" disabled>這個月沒有要由您送審的表（代填的日子由負責人一起送）</button>');
  } else if ((v.status === "填寫中" || v.status === "退回") && !ehs && subBusy(v.dept, v.period)) {
-  bar('<button class="btn" disabled><span class="spin"></span>已送出，系統處理中，好了會通知您</button>');
+  bar('<button class="btn" disabled><span class="spin"></span>已送出，系統處理中</button>');
  } else if ((v.status === "填寫中" || v.status === "退回") && !ehs) {
   bar(v.problems.length ? '<button class="btn" disabled>補完 ' + v.problems.length + " 個地方，才能送單位負責人</button>" : '<button class="btn" id="smBtn" onclick="submitMonth()">' + ic("check", 22, 2.8) + (v.who ? "送出我的 " + (v.nSend || 0) + " 份，鎖定送單位負責人" : "本月完成，鎖定送單位負責人") + "</button>");
  } else if (v.status === "待主管審核" && boss && !ehs) {
@@ -3474,6 +3475,7 @@ function withdrawMonth() {
   reason: why
  }).then((function() {
   busyOff();
+  doneDrop("mon|" + v.dept + "|" + v.period);
   toast("已撤回，可以修改了", "ok");
   refreshMe();
   render();
@@ -3688,7 +3690,7 @@ function sheetHtml(f, r) {
 function submitMonth() {
  var v = S.view;
  if (subBusy(v.dept, v.period)) {
-  toast("這個月已經送出，系統處理中，好了會通知您，不用再按", "ok", 4e3);
+  toast("這個月已經送出，系統處理中，不用再按", "ok", 4e3);
   monthRender();
   return;
  }
@@ -4075,7 +4077,7 @@ function bgWait(pr, away) {
     quiet: true,
     noRetry: true
    }).then((function(r) {
-    if (r && r.got && !r.error) return leave(r.later ? "系統已收到，排隊處理中，好了會通知您。可以關掉 App 了" : "系統已收到，正在處理，好了會通知您。可以關掉 App 了");
+    if (r && r.got && !r.error) return leave(r.later ? "系統已收到，排隊處理中。可以關掉 App 了" : "系統已收到，正在處理。可以關掉 App 了");
     still();
     n++;
     tick();
@@ -6785,7 +6787,7 @@ function deskDaily(m) {
   })).join("") + "</div></div>";
  }));
  var due = m.assigns.filter((function(a) {
-  return a.pick && a.due && (a.due.state === "overdue" || a.due.state === "soon") && F(a.form);
+  return a.pick && (dueNow(a, "overdue") || dueNow(a, "soon")) && F(a.form);
  }));
  if (due.length) h += '<div class="card dkc"><div class="mr"><b>' + esc("定期檢查快到期（" + due.length + "）") + '</b><button class="btn ghost sm" onclick="go(\'mine\')">填寫檢點表</button></div><div class="list">' + due.slice(0, 8).map((function(a) {
   return '<button class="li" onclick="openFill(' + jsq(a.key) + ')"><span class="mn"><span class="nm">' + esc(pickName(a)) + '</span><span class="mt">' + esc(dueMeta(a)) + "</span></span>" + duePill(a) + "</button>";
@@ -7010,7 +7012,7 @@ function obMon(v, label) {
 }
 
 function obQueuedBack(label, here, r) {
- if (r && (r.later || r.running)) toast("系統已收到「" + label + "」，排隊處理中，好了會通知您。可以關掉 App 了", "ok", 6e3); else toast("「" + label + "」上傳沒完成：" + (r && r.why || upWhy()) + "。已存在這支手機，連上網路打開 App 會自動送出，不用再按一次", "err", 8e3);
+ if (r && (r.later || r.running)) toast("系統已收到「" + label + "」，排隊處理中。可以關掉 App 了", "ok", 6e3); else toast("「" + label + "」上傳沒完成：" + (r && r.why || upWhy()) + "。已存在這支手機，連上網路打開 App 會自動送出，不用再按一次", "err", 8e3);
  if (here) {
   S.stack = [];
   S.cm = "";
