@@ -13,7 +13,7 @@ var CN_ST_PILL = {
 
 (function() {
  var st = document.createElement("style");
- st.textContent = ".cwrap{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 6px}.cwrap .chip{min-height:40px;font-size:15px}" + ".cnw{display:grid;grid-template-columns:1fr 92px 44px;gap:6px;align-items:center;margin-bottom:6px}.cnw .field{margin:0}" + ".cnwh{margin-bottom:2px}.cnwh span{font-size:13px;font-weight:800;color:var(--sub);padding-left:4px}.cnw .rm{min-height:44px;border:0;background:#F1F4F8;border-radius:10px;font-size:20px}.cnqr{display:flex;justify-content:center;margin:10px 0}.cnqr svg{width:220px;height:220px}" + ".cnno{background:#FFF8EC;border-left:4px solid #E58A00;border-radius:0 10px 10px 0;padding:10px 14px;margin:8px 0}.cnno b{display:block;margin-bottom:4px}.cnno li{margin:3px 0}" + ".cntip{background:#F6F8FB;border-radius:10px;padding:9px 12px;margin:6px 0;font-size:15px;line-height:1.5}.cntip>div{display:flex;gap:8px;margin-top:3px}.cntip i{flex:none;font-style:normal;font-size:13px;font-weight:800;border-radius:6px;padding:1px 7px;height:22px}.cntip i.r{background:#FEE2E2;color:#991B1B}.cntip i.d{background:#DCFCE7;color:#166534}.cnzs{display:grid;gap:6px}.cnzg{background:#fff;border:1px solid #D5DCE6;border-radius:12px}.cnzg.has{border-color:#13233D}.cnzg>button{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 14px;border:0;background:none;font:inherit;text-align:left;cursor:pointer}.cnzg>button b{flex:none}.cnzg>button span{flex:1;font-size:15px;color:#13233D}.cnzg i{font-style:normal}.cnzg em{font-style:normal;color:#64748B}.cnzg .cwrap{padding:0 12px 12px}.cnhzw ol{margin:6px 0 0;padding-left:22px}.cnhzw li{margin:3px 0}.cnmiss .btn{display:block;width:100%;text-align:left;margin-top:6px;white-space:normal}.cntip.cnpv>.nl{margin-top:8px}.cntip.cnpv>.cwrap{display:flex}.cntip.rows>div{margin:0;padding:4px 0}.cntip.rows>div+div{border-top:1px solid #E3E8EF}.cntip.rows b{flex:0 0 6.2em}" + ".cnpriv{background:#F3F5F8;border-left-color:#8A96A8;font-size:13px}.cnpriv summary{cursor:pointer;list-style:revert}.cnpriv summary b{display:inline}.cnpriv ul{margin:6px 0 0;padding-left:18px}.cnprivn{margin:4px 2px 8px}" + ".cnwk{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #EEF1F5}.cnagree{display:flex;gap:10px;align-items:flex-start;margin:12px 0;font-size:15px}" + ".cnagree input{width:24px;height:24px;flex-shrink:0;margin-top:2px}.cnok{border:2px solid #E58A00;border-radius:12px;padding:12px;background:#FFF8EC}.cnok small{display:block;color:#5A6472;font-size:13px;margin-top:2px}.btn.off{background:#DDE2E9;color:#4A5564;box-shadow:none}.shake{animation:cnsh .5s}@keyframes cnsh{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}.cnpm{border:1.5px solid #E58A00;border-radius:12px;padding:10px 12px;margin:10px 0;background:#FFFCF5}" + ".cnpm h4{margin:0 0 6px;font-size:16px;color:#92400E}.cntd{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid #EEF1F5}.cntd i{flex-shrink:0;width:22px;height:22px;border-radius:50%;" + "display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-weight:900;font-size:13px}.cntd .y{background:#DCFCE7;color:#166534}.cntd .n{background:#FEF3C7;color:#92400E}" + ".cntd small{display:block;color:var(--sub)}.cnqrbox{border:1.5px solid #D5DCE6;border-radius:12px;padding:10px 12px;margin:10px 0}.cnqrbox h4{margin:0;font-size:16px}" + '.cnprog{position:relative}.cnprog .ps{display:flex;gap:10px;align-items:flex-start;position:relative;padding:0 0 12px}.cnprog .ps:not(:last-child):before{content:"";position:absolute;left:12px;top:26px;bottom:0;width:2px;background:#D5DCE6}' + ".cnprog .ps.y:not(:last-child):before{background:#86EFAC}.cnprog i{flex-shrink:0;width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-weight:900;font-size:13px;background:#EEF1F5;color:#5A6472;z-index:1}" + ".cnprog .y i{background:#DCFCE7;color:#166534}.cnprog .c i{background:#E58A00;color:#fff;box-shadow:0 0 0 4px #FDE7C2}.cnprog .x i{background:#FEE2E2;color:#991B1B}.cnprog .c b{color:#92400E}.cnprog small{display:block;color:var(--sub);font-size:13px}" + ".cnprog .nw{white-space:normal;font-size:15px;font-weight:800;margin:0 0 10px;padding:8px 10px;border-radius:10px;background:#FFF8EC;color:#92400E}.cnprog .nw.ok{background:#DCFCE7;color:#166534}.cnprog .nw.bad{background:#FEE2E2;color:#991B1B}" + ".cnfile{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #EEF1F5;font-size:15px}" + ".cnwho{font-style:normal;font-size:12px;font-weight:800;color:#33507A;background:#E8EEF7;border-radius:6px;padding:1px 6px;margin-left:4px;white-space:nowrap}" + ".cnhere{font-style:normal;font-size:12px;font-weight:900;color:#fff;background:#E58A00;border-radius:6px;padding:1px 6px;margin-left:4px;white-space:nowrap}" + ".cnflow summary{cursor:pointer;font-weight:800;font-size:15px;list-style:revert;margin-bottom:8px}.cnprep{margin:0;padding-left:20px}.cnprep li{margin:5px 0}" + ".cnfine>div{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid #E5E9F0}.cnfine>div:first-child{border-top:0}.cnfine span{flex:1}.cnfine b{text-align:right;max-width:46%;margin:0}" + ".cnbad{outline:3px solid #DC2626;outline-offset:3px;border-radius:10px}.cnbadmsg,.cnlate{color:#B91C1C;font-weight:800;font-size:15px;margin:8px 2px 4px;display:flex;gap:6px;align-items:flex-start}";
+ st.textContent = ".cwrap{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 6px}.cwrap .chip{min-height:40px;font-size:15px}" + ".cnw{display:grid;grid-template-columns:1fr 92px 44px;gap:6px;align-items:center;margin-bottom:6px}.cnw .field{margin:0}" + ".cnwh{margin-bottom:2px}.cnwh span{font-size:13px;font-weight:800;color:var(--sub);padding-left:4px}.cnw .rm{min-height:44px;border:0;background:#F1F4F8;border-radius:10px;font-size:20px}.cnqr{display:flex;justify-content:center;margin:10px 0}.cnqr svg{width:220px;height:220px}" + ".cnno{background:#FFF8EC;border-left:4px solid #E58A00;border-radius:0 10px 10px 0;padding:10px 14px;margin:8px 0}.cnno b{display:block;margin-bottom:4px}.cnno li{margin:3px 0}" + ".cntip{background:#F6F8FB;border-radius:10px;padding:9px 12px;margin:6px 0;font-size:15px;line-height:1.5}.cntip>div{display:flex;gap:8px;margin-top:3px}.cntip i{flex:none;font-style:normal;font-size:13px;font-weight:800;border-radius:6px;padding:1px 7px;height:22px}.cntip i.r{background:#FEE2E2;color:#991B1B}.cntip i.d{background:#DCFCE7;color:#166534}.cnzs{display:grid;gap:6px}.cnzg{background:#fff;border:1px solid #D5DCE6;border-radius:12px}.cnzg.has{border-color:#13233D}.cnzg>button{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 14px;border:0;background:none;font:inherit;text-align:left;cursor:pointer}.cnzg>button b{flex:none}.cnzg>button span{flex:1;font-size:15px;color:#13233D}.cnzg i{font-style:normal}.cnzg em{font-style:normal;color:#64748B}.cnzg .cwrap{padding:0 12px 12px}.cnhzw ol{margin:6px 0 0;padding-left:22px}.cnhzw li{margin:3px 0}.cnmiss .btn{display:block;width:100%;text-align:left;margin-top:6px;white-space:normal}.cntip.cnpv>.nl{margin-top:8px}.cntip.cnpv>.cwrap{display:flex}.cntip.rows>div{margin:0;padding:4px 0}.cntip.rows>div+div{border-top:1px solid #E3E8EF}.cntip.rows b{flex:0 0 6.2em}" + ".cnpriv{background:#F3F5F8;border-left-color:#8A96A8;font-size:13px}.cnpriv summary{cursor:pointer;list-style:revert}.cnpriv summary b{display:inline}.cnpriv ul{margin:6px 0 0;padding-left:18px}.cnprivn{margin:4px 2px 8px}" + ".cnwk{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #EEF1F5}.cnagree{display:flex;gap:10px;align-items:flex-start;margin:12px 0;font-size:15px}" + ".cnagree input{width:24px;height:24px;flex-shrink:0;margin-top:2px}.cnok{border:2px solid #E58A00;border-radius:12px;padding:12px;background:#FFF8EC}.cnok small{display:block;color:#5A6472;font-size:13px;margin-top:2px}.btn.off{background:#DDE2E9;color:#4A5564;box-shadow:none}.shake{animation:cnsh .5s}@keyframes cnsh{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}.cnpm{border:1.5px solid #E58A00;border-radius:12px;padding:10px 12px;margin:10px 0;background:#FFFCF5}" + ".cnpm h4{margin:0 0 6px;font-size:16px;color:#92400E}.cntd{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid #EEF1F5}.cntd i{flex-shrink:0;width:22px;height:22px;border-radius:50%;" + "display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-weight:900;font-size:13px}.cntd .y{background:#DCFCE7;color:#166534}.cntd .n{background:#FEF3C7;color:#92400E}" + ".cntd small{display:block;color:var(--sub)}.cnqrbox{border:1.5px solid #D5DCE6;border-radius:12px;padding:10px 12px;margin:10px 0}.cnqrbox h4{margin:0;font-size:16px}" + '.cnprog{position:relative}.cnprog .ps{display:flex;gap:10px;align-items:flex-start;position:relative;padding:0 0 12px}.cnprog .ps:not(:last-child):before{content:"";position:absolute;left:12px;top:26px;bottom:0;width:2px;background:#D5DCE6}' + ".cnprog .ps.y:not(:last-child):before{background:#86EFAC}.cnprog i{flex-shrink:0;width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-weight:900;font-size:13px;background:#EEF1F5;color:#5A6472;z-index:1}" + ".cnprog .y i{background:#DCFCE7;color:#166534}.cnprog .c i{background:#E58A00;color:#fff;box-shadow:0 0 0 4px #FDE7C2}.cnprog .x i{background:#FEE2E2;color:#991B1B}.cnprog .c b{color:#92400E}.cnprog small{display:block;color:var(--sub);font-size:13px}" + ".cnbk{display:flex;flex-wrap:wrap;gap:4px 12px;margin:4px 0;font-size:14px;color:var(--sub);white-space:normal}.cnbk .y{color:#166534;font-weight:700}.cnbk .x{color:#B42318;font-weight:700}" + ".cnprog .nw{white-space:normal;font-size:15px;font-weight:800;margin:0 0 10px;padding:8px 10px;border-radius:10px;background:#FFF8EC;color:#92400E}.cnprog .nw.ok{background:#DCFCE7;color:#166534}.cnprog .nw.bad{background:#FEE2E2;color:#991B1B}" + ".cnfile{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #EEF1F5;font-size:15px}" + ".cnwho{font-style:normal;font-size:12px;font-weight:800;color:#33507A;background:#E8EEF7;border-radius:6px;padding:1px 6px;margin-left:4px;white-space:nowrap}" + ".cnhere{font-style:normal;font-size:12px;font-weight:900;color:#fff;background:#E58A00;border-radius:6px;padding:1px 6px;margin-left:4px;white-space:nowrap}" + ".cnflow summary{cursor:pointer;font-weight:800;font-size:15px;list-style:revert;margin-bottom:8px}.cnprep{margin:0;padding-left:20px}.cnprep li{margin:5px 0}" + ".cnfine>div{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid #E5E9F0}.cnfine>div:first-child{border-top:0}.cnfine span{flex:1}.cnfine b{text-align:right;max-width:46%;margin:0}" + ".cnbad{outline:3px solid #DC2626;outline-offset:3px;border-radius:10px}.cnbadmsg,.cnlate{color:#B91C1C;font-weight:800;font-size:15px;margin:8px 2px 4px;display:flex;gap:6px;align-items:flex-start}";
  document.head.appendChild(st);
 })();
 
@@ -932,8 +932,11 @@ function cnToolQ(o, f) {
 
 function cnAskList(o, f) {
  var w = $("caWork") ? cnV("caWork") : String(f.caWork || "");
+ var lk = (o.site || {}).link || {}, need = (f.situ || []).map((function(x) {
+  return lk[x];
+ }));
  return ((o.site || {}).ask || []).filter((function(x) {
-  return w.length >= 2 && (f.spec || []).indexOf(x[1]) < 0 && new RegExp(x[0]).test(w);
+  return (f.spec || []).indexOf(x[1]) < 0 && (need.indexOf(x[1]) >= 0 || w.length >= 2 && new RegExp(x[0]).test(w));
  }));
 }
 
@@ -2004,15 +2007,15 @@ PLAT_PAGES.cons = function() {
 
 function cnTodoHtml(d) {
  var cs = (d.list || []).filter((function(x) {
-  return x.todo && !/^等/.test(x.todo);
- })), vs = d.vtodo || [];
- if (!cs.length && !vs.length) return "";
+  return x.todo && !/^等/.test(x.todo) && !(x.back && x.status === "補件退回");
+ })), vs = d.vtodo || [], bk = cnBackHtml(d);
+ if (!cs.length && !vs.length) return bk;
  var red = "color:var(--orT);font-weight:700";
  return '<div class="sec">待您處理<small>' + esc(cs.length + vs.length + " 件") + '</small></div><div class="list">' + vs.map((function(v) {
   return '<button class="li cs" onclick="cnVFocus(' + jsq(v.vid) + ')"><span class="mn"><span class="mt">' + esc("廠商・承諾書") + '</span><span class="nm">' + esc(v.name) + "</span>" + '<span class="mt" style="' + red + '">' + esc(v.text) + '</span></span><span class="csr">' + ic("chev", 18, 2.6) + "</span></button>";
  })).join("") + cs.map((function(x) {
   return '<button class="li cs" onclick="go(\'consCase\',{id:' + jsq(x.id) + '})"><span class="mn"><span class="mt">' + esc(x.id) + '</span><span class="nm">' + esc(x.vendor) + "</span>" + '<span class="mt">' + esc(x.work) + '</span><span class="mt" style="' + red + '">' + esc(x.todo) + '</span></span><span class="csr">' + ic("chev", 18, 2.6) + "</span></button>";
- })).join("") + "</div>";
+ })).join("") + "</div>" + bk;
 }
 
 function cnTodoRefresh() {
@@ -2139,8 +2142,11 @@ function cnCaseStaff(d) {
  };
  var h = '<div class="card">' + row("案件", d.id) + '<div class="kv"><span>狀態</span><b>' + pill(CN_ST_PILL[d.status] || "na", "", d.status) + "</b></div>" + row("廠商", d.vendor) + row("工程", d.work) + row("區域", d.area) + row("共同作業", d.joint === "是" ? "有（開工前召開協議組織會議）" : d.joint === "否" ? "無" : "") + row("期間", d.start + " ～ " + d.end) + row("特殊作業", d.spec + (d.hot ? "（" + d.hot + "）" : "")) + row("可能狀況", d.situ) + row("環境危害", d.env) + cnSiteRow(d) + row("承辦", d.handler) + row("提交", d.submitted ? d.submitted.slice(5) + "　" + d.submittedBy : "") + row("備註", v.commit ? String(d.note || "").replace(/[；;，,]?\s*廠商表示建檔時已提交承諾書（環安衛尚未確認）/, "") : d.note) + (d.late ? cnStCard("warn", "", esc(d.late)) : "") + "</div>";
  if (d.canSign || d.canSubmit) h = '<div class="box info" id="cnMyTurn"><div class="r">' + ic("pen", 22) + '<div class="bt"><b>' + (d.canSign ? "輪到您：承辦人員簽名" : "輪到您：提交審核") + '</b><div class="m">' + "看過下面的資料，在最下面勾「我已確認上述資料無誤」，再按畫面底部的「" + (d.canSign ? "簽名並提交審核" : "提交審核") + "」。" + (d.canSign ? "會直接用您在 App 存好的簽名，不用再手寫。" : "") + (d.workers.length - d.wSigned ? "<br>施工人員還有 " + (d.workers.length - d.wSigned) + " 位沒簽：您先簽好，等他們全部簽完系統會自動送環安衛審核。" : "") + '</div><button class="btn sm" style="margin-top:8px" onclick="cnGoOk()">前往簽名</button></div></div></div>' + h;
+ if (d.canEhsEdit && !S.cnEdit && (d.miss || []).length) h += '<div class="box warn" id="cnMiss"><div class="r">' + ic("warn", 22) + '<div class="bt"><b>危害告知單可能漏勾</b><div class="m">' + d.miss.map((function(x) {
+  return "<span>" + esc(x.s) + "</span>：<span>" + esc(x.w) + "</span>";
+ })).join("<br>") + "</div>" + (S.cnRv ? "" : '<button class="btn sm" style="margin-top:8px" onclick="cnMissAdd()">' + ic("plus", 16, 2.6) + "選要補的項目</button>") + "</div></div></div>";
  if (d.canEhsEdit && !S.cnEdit && !S.cnRv) h += '<button class="btn line" id="cnAddHz" onclick="cnEhsEditStart()">' + ic("plus", 18, 2.6) + "廠商漏勾，直接補上危害項目</button>";
- if (d.caseUrl) h += '<div class="box info"><div class="r">' + ic("info", 22) + '<div class="bt"><b>已退回，等廠商修改</b><div class="m">Email 已寄給廠商，按信裡的連結就能修改，不用帳號。沒收到信時，把連結轉給他。</div><div class="btns" style="margin-top:8px"><button class="btn sm" onclick="shareLink(' + jsq("員和工業施工申請補件（" + d.id + "）") + "," + jsq(d.caseUrl) + ')">' + ic("share", 16, 2.4) + '傳給廠商</button><button class="btn ghost sm" onclick="copyText(' + jsq(d.caseUrl) + "," + jsq("已複製") + ')">' + ic("copy", 16, 2.2) + "複製</button></div></div></div></div>";
+ h += cnBackBox(d);
  h += cnProgress(d);
  h += cnDocState(d);
  h += cnSiteHtml(d);
@@ -2363,6 +2369,43 @@ function cnEhsEditStart() {
  };
  cnCaseStaff(d);
  window.scrollTo(0, 0);
+}
+
+function cnMissAdd() {
+ var pm = [ "動火作業", "吊掛作業", "局限空間作業", "高架作業" ], m = S.cnD.miss || [];
+ cnEhsEditStart();
+ m.forEach((function(x) {
+  if (pm.indexOf(x.s) < 0 && S.cnEdit.spec.indexOf(x.s) < 0) cnEeTog("spec", x.s);
+ }));
+ S.cnEdit.why = "廠商漏勾";
+ cnCaseStaff(S.cnD);
+ window.scrollTo(0, 0);
+}
+
+function cnBackSteps(b) {
+ return [ [ "退回 " + b.at, 1 ], [ b.mail === "已寄" ? "通知信已寄出" : b.mail ? "通知信" + b.mail : "通知信已送出", !/失敗|沒有|寄送中/.test(b.mail) ], [ b.seen ? "廠商已打開 " + b.seen : "廠商還沒打開", !!b.seen ], [ b.fixed ? "已補件重送 " + b.fixed : "還沒補件", !!b.fixed ] ];
+}
+
+function cnBackLine(b) {
+ return '<span class="cnbk">' + cnBackSteps(b).map((function(x) {
+  return '<span class="' + (x[1] ? "y" : /失敗|沒有/.test(x[0]) ? "x" : "") + '">' + (x[1] ? "✓ " : "") + "<span>" + esc(x[0]) + "</span></span>";
+ })).join("") + "</span>";
+}
+
+function cnBackBox(d) {
+ var b = d.back;
+ if (!b) return "";
+ return '<div class="sec">退回追蹤<small>' + (b.fixed ? "廠商已補件" : "第 " + (b.days + 1) + " 天") + '</small></div><div class="card" id="cnBack">' + (b.why && !b.fixed ? '<div class="kv"><span>退回原因</span><b>' + esc(b.why).replace(/\n/g, "<br>") + "</b></div>" : "") + cnBackLine(b) + (d.caseUrl ? '<div class="muted">廠商按信裡的連結就能修改，不用帳號。沒收到信時，把連結轉給他。</div><div class="btns" style="margin-top:8px"><button class="btn sm" onclick="shareLink(' + jsq("員和工業施工申請補件（" + d.id + "）") + "," + jsq(d.caseUrl) + ')">' + ic("share", 16, 2.4) + '傳給廠商</button><button class="btn ghost sm" onclick="copyText(' + jsq(d.caseUrl) + "," + jsq("已複製") + ')">' + ic("copy", 16, 2.2) + "複製</button></div>" : "") + "</div>";
+}
+
+function cnBackHtml(d) {
+ var L = (d.list || []).filter((function(x) {
+  return x.back && x.status === "補件退回";
+ }));
+ if (!L.length) return "";
+ return '<div class="sec">退回追蹤<small>' + L.length + ' 件</small></div><div class="list" id="cnBacks">' + L.map((function(x) {
+  return '<button class="li cs" onclick="go(\'consCase\',{id:' + jsq(x.id) + '})"><span class="mn"><span class="mt">' + esc(x.id + "・" + x.vendor) + '</span><span class="nm">' + esc(x.work) + "</span>" + cnBackLine(x.back) + '<span class="mt" style="color:' + (/^等/.test(x.todo) ? "var(--sub)" : "var(--orT)") + ';font-weight:700">' + esc(x.todo) + '</span></span><span class="csr">' + ic("chev", 18, 2.6) + "</span></button>";
+ })).join("") + "</div>";
 }
 
 function cnEeKeep() {
