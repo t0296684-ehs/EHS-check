@@ -1,5 +1,5 @@
 {
- "version": "0.70.0",
+ "version": "0.70.1",
  "chapters": [
   {
    "no": 1,
@@ -465,7 +465,7 @@
       "Choose <b>which machine</b> (only yours are listed; type the number to search).",
       "<b>Maintenance / repair</b>: write what you did (at least 8 characters, e.g. replaced the belt, greased the bearings), add 1 photo and tap <b>\"Save to equipment history\"</b>. It is only a record; nobody is notified.",
       "<b>Problem</b>: choose where it is, describe it, add 1 photo and tap <b>\"Submit problem, notify manager and EHS\"</b>. It stays in \"Issue tracking\" until fixed (see 2-9).",
-      "Past records: <b>\"Equipment\" → \"My equipment\"</b>, tap the machine, then <b>\"Full equipment history\"</b>."
+      "Past records: <b>\"Equipment\" → \"Equipment history\"</b>, then tap the machine."
      ],
      "tip": "Keep filling in the daily and yearly forms as usual; this is for the extra maintenance and repairs you do.",
      "warn": false
@@ -767,7 +767,7 @@
       ]
      ],
      "steps": [
-      "<b>EHS training</b> → <b>\"New employee training (QR sign-in)\"</b> → fill in the course name, date, start and end time, place → <b>\"Start, show QR code\"</b>.",
+      "<b>\"SDS/Class\"</b> → <b>\"New employee training\"</b> → fill in the course name, date, start and end time, place → <b>\"Start, show QR code\"</b>.",
       "New hires scan the QR code: <b>watch the slides first</b>, then enter name and unit and <b>sign</b> to finish. People without a phone sign on your phone via <b>\"Sign for someone without a phone\"</b>.",
       "After you read the slides too, tap <b>\"Finish meeting\"</b>: form <b>P-05-01-A</b> is emailed to EHS and saved on the NAS under the training records folder.",
       "Past classes: on the new-employee training page tap <b>\"Training sign-in records (preview, download PDF)\"</b> (see 6-5)."
@@ -781,7 +781,7 @@
      "lead": "EHS starts a classroom session; attendees sign in on the App, and after class the sign-in sheet and hours are created automatically.",
      "shots": [],
      "steps": [
-      "<b>EHS Training</b> → <b>\"Start a classroom session\"</b> → fill in course name, hours, trainer, time and place, tick the attendees → <b>\"Start class\"</b>.",
+      "<b>\"SDS/Class\"</b> → <b>\"Start a classroom session\"</b> → fill in course name, hours, trainer, time and place, tick the attendees → <b>\"Start class\"</b>.",
       "Attendees see <b>\"I am here, sign in\"</b> on their App home page; tapping it uses their saved signature. They can also scan the QR on your phone. For anyone without a phone, tap <b>\"Sign here\"</b> next to their name.",
       "If someone not on the list comes, tap <b>\"Add to list\"</b>. The screen shows who has signed every 5 seconds.",
       "After class tap <b>\"Finish class and create sign-in sheet\"</b>: the <b>P-05-01-A sign-in sheet</b> is emailed to EHS and saved to the NAS, and attendees get their hours recorded automatically."
@@ -968,7 +968,7 @@
      "lead": "See your training hours for the last 3 years. Supervisors see their section; EHS sees the whole plant.",
      "shots": [],
      "steps": [
-      "<b>EHS Training</b> → <b>\"Training hours (last 3 years)\"</b>.",
+      "<b>\"SDS/Class\"</b> → <b>\"Training hours\"</b>.",
       "Each year is split into <b>App</b> (online, video and classroom courses completed in the App) and <b>Outside App</b> (earlier courses and external training, entered by EHS). The 3-year total must be at least <b>3 hours</b>.",
       "Tap a name to see each course with date and hours. Anyone below 3 hours is marked red with the hours still needed."
      ],
@@ -994,7 +994,7 @@
      "lead": "Sign-in record PDFs for training, new-employee training and toolbox meetings: pick months to look back, preview, and download the ones you tick.",
      "shots": [],
      "steps": [
-      "<b>EHS training</b> → <b>\"Sign-in records (preview, pick and download PDF)\"</b>; on the new-employee training page tap <b>\"Training sign-in records (preview, download PDF)\"</b>; on the toolbox meeting page tap <b>\"Meeting records\"</b>. You can also find them under \"Check\" → \"File search\".",
+      "<b>\"SDS/Class\"</b> → <b>\"Sign-in records\"</b>; on the new-employee training page tap <b>\"Training sign-in records (preview, download PDF)\"</b>; on the toolbox meeting page tap <b>\"Meeting records\"</b>. You can also find them under \"Check\" → \"File search\".",
       "It opens with the last 90 days. For other months, pick the start and end month and tap <b>\"Search\"</b>.",
       "Tap a session to preview its PDF; tap \"‹ Previous\" / \"Next ›\" to move between them.",
       "Tick the ones you want (or tap \"Select all / none\") and tap <b>\"Download ○ selected\"</b> at the bottom; several files are packed into a zip."
@@ -1031,7 +1031,7 @@
       ]
      ],
      "steps": [
-      "<b>Work application</b> → tap the case working today → <b>\"Start today's toolbox meeting\"</b> (you can also start from <b>\"Toolbox meeting\"</b> at the top). Only <b>approved</b> cases within today's work period can be started; for temporary work not in the contractor system, use <b>\"Temporary toolbox meeting\"</b> and enter the contractor, work and area yourself.",
+      "<b>Work application</b> → tap the case working today → <b>\"Start today's toolbox meeting\"</b> (you can also start from <b>\"Work/Env\" → \"Toolbox meeting\"</b> at the bottom). Only <b>approved</b> cases within today's work period can be started; for temporary work not in the contractor system, use <b>\"Temporary toolbox meeting\"</b> and enter the contractor, work and area yourself.",
       "A <b>QR Code</b> appears. Workers scan it with their phone camera: <b>watch the slides first</b> to the last page, then <b>sign</b> and tap <b>\"Sign to complete check-in\"</b>. The list refreshes every 5 seconds.",
       "People without a phone: tap <b>\"Sign for someone without a phone\"</b> below the QR and have them sign on your phone in person, one after another. People on the application list who have not signed are listed below: tap <b>\"Sign in person\"</b> to fill in the name; people who signed on the work application can also use <b>\"Use application signature\"</b>, and the system asks again to confirm they are on site today. Remove a wrong entry with the trash icon.",
       "You also need to tap <b>\"View slides\"</b> and scroll to the last page. If you tap <b>\"Finish meeting\"</b> at the bottom without finishing the slides, the system asks whether you explained it on site, and the record notes this.",
