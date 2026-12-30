@@ -1,5 +1,5 @@
 {
- "version": "0.70.1",
+ "version": "0.70.2",
  "chapters": [
   {
    "no": 1,
@@ -423,7 +423,8 @@
       "Use the left and right arrows at the top to change month; it opens on last month. Below that are the submission deadline and the supervisor approval deadline.",
       "Your row has four dots: Submit → Supervisor review → EHS approval → Archive. Steps already passed are ticked, and the current status is shown next to it, for example \"Not submitted yet (○ days filled this month)\", \"Waiting for supervisor\", \"Archived\".",
       "Below, each form has one box per day, coloured for OK, abnormal, no work, no record and day off, with how many days were filled in and where that form is.",
-      "If it is not sent yet or was returned, the bottom has <b>\"Check and submit month ○\"</b> or <b>\"Fix and resubmit month ○\"</b>. After the whole section is archived you can tap <b>\"View section PDF\"</b>."
+      "If it is not sent yet or was returned, the bottom has <b>\"Check and submit month ○\"</b> or <b>\"Fix and resubmit month ○\"</b>. After the whole section is archived you can tap <b>\"View section PDF\"</b>.",
+      "To see your own records for the year: <b>\"Check\" → \"My work history\"</b>. Your forms and equipment, entries, submissions and issues are all on one page."
      ],
      "tip": "Unit supervisors do not have this tile; everyone's submission progress is in \"My section\" (see 3-7).",
      "warn": false
@@ -622,7 +623,8 @@
       "Tap <b>\"Check\"</b> at the bottom → <b>\"My section\"</b> (on the computer, in the left menu) and scroll down to <b>\"Month ○: everyone's submission progress\"</b>. When Home says \"○ people have not submitted\", tap <b>\"See everyone's submission progress\"</b> to jump straight there.",
       "One line per person: Submit → Supervisor review → EHS approval → Archive, with the current status next to it, for example \"Not yet submitted (filled ○ days this month)\" or \"Awaiting your review\".",
       "Tap a name to expand it: what they filled in on each form, one box per day, and where each form is. For ones waiting for you, tap <b>\"Review ○○○\"</b>.",
-      "Ask anyone who has not submitted to open the App and tap \"Check and submit month ○\". 2 days before the deadline, on the day and after it, the system also sends them an App notice."
+      "Ask anyone who has not submitted to open the App and tap \"Check and submit month ○\". 2 days before the deadline, on the day and after it, the system also sends them an App notice.",
+      "To see one person's records for the year: <b>\"Check\" → \"Staff work history\"</b>, then tap the name."
      ],
      "tip": "Filling in every day is not the same as submitting: if a coworker does not submit, you will not receive their records.",
      "warn": false
@@ -1140,9 +1142,10 @@
      "steps": [
       "At the top of Construction requests, <b>\"Waiting for you\"</b> lists contractors who registered or uploaded a commitment letter that is not confirmed yet, and cases waiting for your review. Tap one to go straight to it; the red number on \"Contractor work requests\" under \"Work/Env\" is this count. On the computer, new notices pop up at the bottom right — click to open the notices page.",
       "<b>Cases</b> tab: open cases marked <b>Awaiting your review</b>. <b>Check before review</b> lists unsigned workers, missing permits and the commitment status; check attachments, same-phone warnings and history, then <b>Approve</b>, <b>Return</b> or <b>Reject</b> (separate items with “；” and they are listed one by one in the contractor's email).",
-      "<b>Contractors & commitments</b> tab: open the uploaded commitment, check the owner signature and company stamps, then tap <b>Confirm commitment received</b>; held cases resume and the contractor is notified. If not actually received, tap <b>Not actually received?</b>. Use <b>Resend login code</b> if a contractor forgot it.",
+      "<b>\"Work/Env\" → \"Contractors\"</b>: contact details, commitment letters and login codes are all here. Open the uploaded commitment, check the owner signature and company stamps, then tap <b>Confirm commitment received</b>; held cases resume and the contractor is notified. If not actually received, tap <b>Not actually received?</b>. Use <b>Resend login code</b> if a contractor forgot it.",
       "<b>Contractor login</b>: at the bottom of the app login page tap <b>Contractor login</b> — account = <b>tax ID</b>, login code = the <b>6 digits</b> emailed at registration; the phone remembers it. If forgotten, enter the tax ID and a new code is sent to the registered email.",
-      "<b>Wrong or missing special work</b>: on the case page tap <b>Edit contractor application</b>, change special work, conditions, hazards, area or joint work, <b>enter a reason</b> and save. It is logged and the contractor is emailed at once. Removed work cancels its unapproved permits; adding hot work, lifting, confined space or work at height <b>returns the case</b> so the contractor applies for the permit. <b>Approved cases</b> can also get items that need no permit (such as a forklift); documents are reissued and emailed."
+      "<b>Wrong or missing special work</b>: on the case page, under <b>\"Change this application\"</b>, tap <b>Edit contractor application</b>, change special work, conditions, hazards, area or joint work, <b>enter a reason</b> and save. It is logged and the contractor is emailed at once. Removed work cancels its unapproved permits; adding hot work, lifting, confined space or work at height <b>returns the case</b> so the contractor applies for the permit. For <b>approved cases</b>, tap <b>\"Contractor missed something: add the hazards\"</b> to add items that need no permit (such as a forklift); documents are reissued and emailed, and their links stay the same.",
+      "<b>New dates, changed content or work called off</b>: in the same area tap <b>\"Change dates or content\"</b> or <b>\"Cancel the work\"</b>, enter a reason and send. The site supervisor is notified. After a change, work can only start once it is approved again, and permits must be applied for again."
      ],
      "tip": "Save your own signature in the App before approving (it goes into the EHS box on the documents). Approval documents and permits are filed on the NAS every day at 12:15, under OSH 06 contractor management / contractor forms / records / year / month / one folder per job.",
      "warn": false
