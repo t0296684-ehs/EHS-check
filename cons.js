@@ -128,6 +128,7 @@ function cnFail(e) {
 function cnBusy(id, txt) {
  var b = $(id);
  if (b) {
+  btnKeep(b);
   b.disabled = true;
   b.className = "btn busy";
   b.innerHTML = '<span class="spin"></span>' + esc(txt);
@@ -1531,7 +1532,7 @@ function cnAttachGo() {
   render();
  })).catch((function(e) {
   $("cnErr").innerHTML = errBox("沒有上傳", e.message);
-  cnUnbusy("cnAttBtn", "再試一次");
+  btnBack("cnAttBtn");
  }));
 }
 
@@ -2145,7 +2146,8 @@ function cnCaseStaff(d) {
  if (d.canEhsEdit && !S.cnEdit && (d.miss || []).length) h += '<div class="box warn" id="cnMiss"><div class="r">' + ic("warn", 22) + '<div class="bt"><b>危害告知單可能漏勾</b><div class="m">' + d.miss.map((function(x) {
   return "<span>" + esc(x.s) + "</span>：<span>" + esc(x.w) + "</span>";
  })).join("<br>") + "</div>" + (S.cnRv ? "" : '<button class="btn sm" style="margin-top:8px" onclick="cnMissAdd()">' + ic("plus", 16, 2.6) + "選要補的項目</button>") + "</div></div></div>";
- if (d.canEhsEdit && !S.cnEdit && !S.cnRv) h += '<button class="btn line" id="cnAddHz" onclick="cnEhsEditStart()">' + ic("plus", 18, 2.6) + "廠商漏勾，直接補上危害項目</button>";
+ var ed = d.canEhsEdit && !S.cnEdit && !S.cnRv ? '<button class="btn line" id="cnAddHz" onclick="cnEhsEditStart()">' + (d.status === "已核准" ? ic("plus", 18, 2.6) + "廠商漏勾，直接補上危害項目" : ic("pen", 18, 2.4) + "修改廠商申請內容（特殊作業勾錯、漏勾）") + "</button>" : "", stp = S.cnEdit || S.cnRv ? "" : cnStopHtml(d);
+ if (ed || stp) h += '<div class="sec">修改這件申請</div><div id="cnActs" style="display:grid;gap:10px">' + ed + stp + "</div>";
  h += cnBackBox(d);
  h += cnProgress(d);
  h += cnDocState(d);
@@ -2167,16 +2169,15 @@ function cnCaseStaff(d) {
  if (d.handlerUrl && !d.handlerSigned && d.status === "施工人員簽名中") h += '<div class="sec">承辦人員簽名連結<small>承辦人員沒有 App 時轉給他</small></div><div class="btns"><button class="btn ghost" onclick="shareLink(' + jsq("員和工業施工申請・承辦人員簽名（" + d.id + "）") + "," + jsq(d.handlerUrl) + ')">' + ic("share", 18, 2.4) + '傳給承辦人員</button><button class="btn ghost" onclick="copyText(' + jsq(d.handlerUrl) + "," + jsq("已複製") + ')">' + ic("copy", 18, 2.2) + "複製</button></div>";
  if (d.pmTypes && d.pmTypes.length) h += '<div class="sec">特殊作業許可<small>' + esc(d.pmTypes.join("、")) + "</small></div>" + cnPmList(d.permits, d.canPmReview);
  h += '<div class="sec">歷程</div><div class="card">' + d.history.map((function(x) {
-  return '<div class="cnwk"><span><b>' + esc(x.act) + "</b>" + (x.note ? "・" + esc(x.note) : "") + '<br><small class="muted">' + esc(x.who) + '</small></span><small class="muted">' + esc(x.at.slice(5)) + "</small></div>";
+  return '<div class="cnwk"><span><b>' + esc(x.act) + "</b>" + (x.note ? "・" + esc(x.note) : "") + '<br><small class="muted">' + esc(x.who) + '</small></span><small class="muted" style="white-space:nowrap;flex-shrink:0">' + esc(x.at.slice(5)) + "</small></div>";
  })).join("") + "</div>";
  if (d.comment) h += '<div class="box info"><div class="r">' + ic("info", 20) + '<div class="bt"><b>審核意見</b><div class="m">' + esc(d.comment).replace(/\n/g, "<br>") + "</div></div></div></div>";
  if (S.cnEdit && S.cnEdit.id === d.id) return cnEhsEditForm(d, h);
  if (S.cnRv && S.cnRv.id === d.id) return cnReviewForm(d, h);
- if (d.canEhsEdit && d.status !== "已核准") h += '<button class="btn line" onclick="cnEhsEditStart()">' + ic("pen", 18, 2.4) + "修改廠商申請內容（特殊作業勾錯、漏勾）</button>";
  if (d.pmMissing && d.pmMissing.length && [ "施工人員簽名中", "待審核", "補件退回" ].indexOf(d.status) >= 0) h += cnStCard("warn", "「" + d.pmMissing.join("、") + "」還沒有作業許可", "要請施工負責人在案件連結申請，沒有不能提交審核。");
  var left = d.workers.length - d.wSigned;
  if (d.canSign || d.canSubmit) h += cnOk("cnBtn", left ? "施工人員還有 " + left + " 位沒簽：您先簽名，全部簽完系統會自動送審" : "");
- $("app").innerHTML = h + cnStopHtml(d) + '<div id="cnErr"></div>';
+ $("app").innerHTML = cnDoneBox(d) + h + '<div id="cnErr"></div>';
  if (d.canSign) bar('<button class="btn" id="cnBtn" onclick="cnHandlerSign()">' + ic("pen", 20, 2.4) + "簽名並提交審核</button>"); else if (d.canSubmit) bar('<button class="btn" id="cnBtn" onclick="cnSubmit()">' + ic("up", 20, 2.6) + "提交審核</button>"); else if (d.canReview && d.hz && d.hz.gate) bar('<button class="btn ghost" onclick="cnReview(\'return\')">退回補件</button><button class="btn ghost" onclick="cnReview(\'reject\')">駁回</button><button class="btn" id="cnBtn" onclick="cnHzGo()">' + ic("arrow", 20, 2.6) + "危險作業</button>"); else if (d.canReview) bar('<button class="btn ghost" onclick="cnReview(\'return\')">退回補件</button><button class="btn ghost" onclick="cnReview(\'reject\')">駁回</button><button class="btn" id="cnBtn" onclick="cnReview(\'approve\')">' + ic("check", 20, 3) + "核准</button>"); else if (d.canClose) bar('<button class="btn" id="cnBtn" onclick="cnCloseAsk()">' + ic("check", 20, 3) + "施工完成，結案</button>"); else bar("");
 }
 
@@ -2319,21 +2320,39 @@ function cnFileGet(fid) {
 
 function cnAfter(msg) {
  return function() {
-  toast(msg, "ok", 3500);
+  S.cnDone = {
+   id: S.cnD && S.cnD.id,
+   m: msg,
+   t: Date.now()
+  };
+  toast("完成", "ok", 2e3);
   rcClear();
   render();
+  window.scrollTo(0, 0);
  };
+}
+
+function cnDoneBox(d) {
+ var x = S.cnDone;
+ if (!x) return "";
+ if (x.id !== d.id || Date.now() - x.t > 3e5) {
+  S.cnDone = null;
+  return "";
+ }
+ return '<div class="box ok" id="cnDone"><div class="r">' + ic("check", 24, 3) + '<div class="bt"><b>完成</b><div class="m">' + String(x.m).split("；").map((function(t) {
+  return "<span>" + esc(t) + "</span>";
+ })).join("<br>") + '</div><button class="btn ghost sm" style="margin-top:8px" onclick="S.cnDone=null;$(\'cnDone\').remove()">知道了</button></div></div></div>';
 }
 
 function cnErr(e) {
  var el = $("cnErr");
- if (el) el.innerHTML = errBox("沒有完成", e.message);
- var b = $("cnBtn");
- if (b) {
-  b.disabled = false;
-  b.className = "btn";
-  b.textContent = "再試一次";
+ if (el) {
+  el.innerHTML = errBox("沒有完成", e.message);
+  el.scrollIntoView({
+   block: "center"
+  });
  }
+ btnBack("cnBtn");
 }
 
 function cnHandlerSign() {
@@ -2493,7 +2512,11 @@ function cnEhsEditGo() {
  }
  if (E.spec.indexOf("動火作業") >= 0 && !E.hot.length) return toast("有動火作業，請勾動火方式", "err");
  if (!cnEeAreaVal()) return toast("施工區域不能空白", "err");
- cnBusy("cnBtn", "儲存中…");
+ var D0 = S.cnD, same = function(a, b) {
+  return (a || []).slice().sort().join() === (b || []).slice().sort().join();
+ };
+ if (same(E.spec, D0.specRaw) && same(E.hot, D0.hotRaw) && same(E.situ, D0.situRaw) && same(E.env, D0.envRaw) && cnEeAreaVal() === String(D0.area || "").trim() && (E.joint || "") === (D0.joint || "")) return toast("還沒有改任何項目", "err");
+ cnBusy("cnBtn", D0.status === "已核准" ? "儲存、重出文件中…（約 40 秒）" : "儲存中…");
  api("consEhsEdit", {
   id: E.id,
   spec: E.spec,
@@ -2510,7 +2533,7 @@ function cnEhsEditGo() {
    render();
    return toast("已補勾，但文件沒有產生：" + esc(r.docErrors.join("；")), "err", 8e3);
   }
-  cnAfter((r.docs ? "已補勾、重出文件並通知廠商" : "已修改並通知廠商") + (r.needPermit && r.needPermit.length ? "；已退回補件，請廠商申請「" + r.needPermit.join("、") + "」許可" : "") + (r.cancelled && r.cancelled.length ? "；取消 " + r.cancelled.length + " 張許可" : ""))();
+  cnAfter((r.docs ? "已補勾；許可證與危害告知單已重出；已通知廠商" : "已修改並通知廠商") + (r.needPermit && r.needPermit.length ? "；已退回補件，請廠商申請「" + r.needPermit.join("、") + "」許可" : "") + (r.cancelled && r.cancelled.length ? "；取消 " + r.cancelled.length + " 張許可" : ""))();
  })).catch(cnErr);
 }
 
@@ -2989,7 +3012,7 @@ function cnCommitUp(btn) {
   render();
  })).catch((function(e) {
   toast(esc(e.message), "err", 5e3);
-  cnUnbusy(btn, "再試一次");
+  btnBack(btn);
  }));
 }
 
@@ -3420,7 +3443,7 @@ function cnHzVendor(d) {
 
 function cnHzOkGo(again) {
  if (!again && !$("hzAg").checked) return toast("請先看過評估表並勾選", "err");
- cnHzRun("hzOkBtn", "產生評估表中…（約 20 秒）", "再試一次", true, "consPubHzOk", {
+ cnHzRun("hzOkBtn", "產生評估表中…（約 20 秒）", again ? "重新產生評估表" : "確認評估表", true, "consPubHzOk", {
   hid: S.cpub.d.hz.cur.id,
   agree: true
  }, "已確認，評估表已寄到 Email");

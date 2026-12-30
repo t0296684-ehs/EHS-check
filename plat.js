@@ -1,4 +1,4 @@
-var PLAT_VER = "0.69.0";
+var PLAT_VER = "0.69.1";
 
 function platHeal() {
  if (!navigator.onLine) return;
@@ -4520,10 +4520,7 @@ function meetTempGo() {
   env: v("mtE")
  }).then(meetOpened).catch((function(e) {
   $("mtErr").innerHTML = errBox("沒有開成", e.message);
-  var b = $("mtBtn");
-  b.disabled = false;
-  b.className = "btn";
-  b.textContent = "再試一次";
+  btnBack("mtBtn");
  }));
 }
 
@@ -4571,10 +4568,7 @@ function meetNewGo() {
   meetOpened(r, true);
  })).catch((function(e) {
   $("mnErr").innerHTML = errBox("沒有開成", e.message);
-  var b = $("mnBtn");
-  b.disabled = false;
-  b.className = "btn";
-  b.textContent = "再試一次";
+  btnBack("mnBtn");
  }));
 }
 
@@ -4786,10 +4780,7 @@ function meetSignGo() {
   render();
  })).catch((function(e) {
   $("msErr").innerHTML = errBox("沒有加入", e.message);
-  var b = $("msBtn");
-  b.disabled = false;
-  b.className = "btn";
-  b.textContent = "再試一次";
+  btnBack("msBtn");
  }));
 }
 
@@ -4997,10 +4988,7 @@ function meetFinishGo() {
   }, true);
  })).catch((function(e) {
   $("mfErr").innerHTML = errBox("沒有完成", e.message);
-  var b = $("mfBtn");
-  b.disabled = false;
-  b.className = "btn";
-  b.textContent = "再試一次";
+  btnBack("mfBtn");
  }));
 }
 

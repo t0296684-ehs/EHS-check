@@ -4863,7 +4863,7 @@ function copyShare() {
 }
 
 function shareMake() {
- var btn = $("mkBtn");
+ var btn = btnKeep($("mkBtn"));
  btn.disabled = true;
  btn.className = "btn busy";
  btn.innerHTML = '<span class="spin"></span>產生中，約 3～5 秒…';
@@ -4880,9 +4880,7 @@ function shareMake() {
   render();
  })).catch((function(e) {
   $("shareErr").innerHTML = errBox("沒有產生連結", e.message);
-  btn.disabled = false;
-  btn.className = "btn";
-  btn.textContent = "再試一次";
+  btnBack(btn);
  }));
 }
 
@@ -5148,7 +5146,7 @@ function mailKind(k, on) {
 }
 
 function mailSave() {
- var btn = $("mpBtn");
+ var btn = btnKeep($("mpBtn"));
  btn.disabled = true;
  btn.className = "btn busy";
  btn.innerHTML = '<span class="spin"></span>儲存中…';
@@ -5170,9 +5168,7 @@ function mailSave() {
   back();
  })).catch((function(e) {
   toast(esc(e.message), "err", 4e3);
-  btn.disabled = false;
-  btn.className = "btn";
-  btn.textContent = "再試一次";
+  btnBack(btn);
  }));
 }
 

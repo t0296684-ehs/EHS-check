@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.69.0";
+var APP_VERSION = "0.69.1";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
@@ -334,6 +334,22 @@ function toast(msg, type, ms) {
  }), ms || 2600);
 }
 
+function btnKeep(b) {
+ if (b && !b.disabled) {
+  b._t = b.innerHTML;
+  b._c = b.className;
+ }
+ return b;
+}
+
+function btnBack(b) {
+ b = typeof b === "string" ? $(b) : b;
+ if (!b) return;
+ b.disabled = false;
+ b.className = b._c || "btn";
+ if (b._t) b.innerHTML = b._t;
+}
+
 var API_INF = {};
 
 function api(action, body, opt) {
@@ -357,7 +373,7 @@ function apiSend(action, body, opt) {
  var url = gasUrl();
  if (!url) return Promise.reject(new Error("還沒設定系統網址"));
  var waits = opt.noRetry ? [] : [ 2e3, 4e3, 8e3 ];
- var i = 0;
+ var i = 0, runN = 0;
  var devAs = {};
  if (S.dev && DEV_SELF.indexOf(action) < 0) {
   if (DEV_READ.indexOf(action) < 0) {
@@ -408,7 +424,7 @@ function apiSend(action, body, opt) {
    }
    if (!j.success) {
     var err = new Error(j.error || "系統錯誤");
-    if (j.retry) err.server = true; else err.biz = true;
+    if (j.run) err.run = err.biz = true; else if (j.retry) err.server = true; else err.biz = true;
     if (j.info) err.info = j.info;
     throw err;
    }
@@ -416,6 +432,12 @@ function apiSend(action, body, opt) {
    rcAfter(action);
    return j.data;
   })).catch((function(e) {
+   if (e.run && op.op && runN < 36) {
+    runN++;
+    return new Promise((function(res) {
+     setTimeout(res, 5e3);
+    })).then(once);
+   }
    if (e.biz || i >= waits.length + (e.server ? 2 : 0)) {
     if (!e.biz && !e.raw && /Failed to fetch|Load failed|NetworkError|HTTP \d|rid 不符|Google 暫時無法開啟|abort|timeout/i.test(e.message)) {
      e.raw = e.message;
@@ -2311,7 +2333,7 @@ function gateGo() {
 }
 
 function doBind() {
- var btn = $("bindBtn");
+ var btn = btnKeep($("bindBtn"));
  btn.disabled = true;
  btn.className = "btn busy";
  btn.innerHTML = '<span class="spin"></span>登入中，約 5～10 秒，請稍候…';
@@ -2357,9 +2379,7 @@ function doBind() {
    block: "center",
    behavior: "smooth"
   });
-  btn.disabled = false;
-  btn.className = "btn";
-  btn.textContent = "再試一次";
+  btnBack(btn);
  }));
 }
 
@@ -3078,7 +3098,7 @@ function sigNext() {
   window.scrollTo(0, 0);
   return render();
  }
- var btn = $("sigBtn");
+ var btn = btnKeep($("sigBtn"));
  btn.disabled = true;
  btn.className = "btn busy";
  btn.innerHTML = '<span class="spin"></span>儲存中…';
@@ -3101,9 +3121,7 @@ function sigNext() {
   go(landing(), {}, true);
  })).catch((function(e) {
   toast(esc(e.message), "err", 4e3);
-  btn.disabled = false;
-  btn.className = "btn";
-  btn.textContent = "再試一次";
+  btnBack(btn);
  }));
 }
 
