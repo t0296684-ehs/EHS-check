@@ -1039,15 +1039,35 @@ function tkConfirm(id, ok) {
  if (!ok && why.replace(/\s/g, "").length < 2) return toast("請寫退回原因（哪裡還沒改好、要補什麼）", "err", 3500);
  if (!navigator.onLine) return toast("沒有網路，確認要連上網路", "err", 3500);
  busyOn(ok ? "確認結案中…" : "退回中…");
- api("trackConfirm", {
+ var x0 = (S.tk && S.tk.open || []).concat(S.tk && S.tk.confirm || []).filter((function(y) {
+  return y.id === id;
+ }))[0];
+ bgWait(obSend("trackConfirm", {
   id,
   ok,
   why
- }).then((function(r) {
-  busyOff();
-  tkSet(r);
+ }, {
+  label: ok ? "確認結案" : "退回改善",
+  mon: {
+   track: id,
+   title: x0 ? tkTitle(x0) : id
+  }
+ }), (function() {
   S.tkBack = null;
   S.tkWhy = "";
+  tkGone(id);
+  if (S.page === "track") keepY(render);
+ })).then((function(r) {
+  busyOff();
+  S.tkBack = null;
+  S.tkWhy = "";
+  if (r.queued) {
+   tkGone(id);
+   toast(tkQueued(r), "ok", 4e3);
+   return S.page === "track" ? keepY(render) : 0;
+  }
+  if (r.open) tkSet(r); else S.tk = null;
+  if (S.page !== "track") return;
   toast(ok ? "系統已收到：已確認結案" : "系統已收到：已退回，填寫的人會收到通知", "ok", 3e3);
   keepY(render);
  })).catch((function(e) {
@@ -1058,6 +1078,23 @@ function tkConfirm(id, ok) {
    render();
   }
  }));
+}
+
+function tkGone(id) {
+ if (!S.tk) return;
+ var cut = function(l) {
+  return (l || []).filter((function(y) {
+   return y.id !== id;
+  }));
+ };
+ tkSet(Object.assign({}, S.tk, {
+  open: cut(S.tk.open),
+  confirm: cut(S.tk.confirm)
+ }));
+}
+
+function tkQueued(r) {
+ return r.later || r.running ? "系統已收到，排隊處理中。可以關掉 App 了" : "資料已存在手機，連上網路會自動送出";
 }
 
 function tfPick(inp) {
@@ -1087,18 +1124,50 @@ function tfSave() {
  if (!navigator.onLine) return toast("沒有網路，結案要連上網路", "err", 3500);
  if (!tf.date || tf.date > today()) return toast("改善完成日期不能是未來", "err");
  busyOn("送出中…");
- api("trackClose", {
+ var x0 = S.tk.open.filter((function(y) {
+  return y.id === tf.id;
+ }))[0], here = function() {
+  return S.page === "trackFix" && S.tf === tf;
+ };
+ bgWait(obSend("trackClose", {
   id: tf.id,
   fix: tf.fix,
   fixDate: tf.date,
   photos: tf.pics.map((function(p) {
    return p.id;
   }))
- }).then((function(r) {
+ }, {
+  label: "異常改善",
+  mon: {
+   track: tf.id,
+   title: x0 ? tkTitle(x0) : tf.id,
+   tf
+  }
+ }), (function() {
+  tkGone(tf.id);
+  if (here()) {
+   S.tf = null;
+   back();
+  }
+ })).then((function(r) {
   busyOff();
-  tkSet(r);
+  var was = here();
+  if (r.queued) {
+   tkGone(tf.id);
+   if (was) {
+    S.tf = null;
+    toast(tkQueued(r), "ok", 4e3);
+    back();
+   }
+   return;
+  }
+  if (r.open) tkSet(r); else S.tk = null;
   S.tf = null;
   lsDel("chk.tf");
+  if (!was) {
+   if (S.page === "track") keepY(render);
+   return;
+  }
   toast(r.last === "已結案" ? "系統已收到：已結案" : "系統已收到：已送單位負責人確認，確認後結案", "ok", 3500);
   back();
  })).catch((function(e) {
@@ -5657,9 +5726,33 @@ PAGES.sheetFill = function() {
  };
  if (a.review) setTitle("表格審核");
  var sf = S.sf;
+ if (!sf.v && !sf.review && !sf.who && !S.dev) sfFromCache(sf);
  if (!sf.v) $("app").innerHTML = loading("讀取這個月的紀錄中…"); else sfRender();
  if (!sf.v || sf.stale) sfLoad();
 };
+
+function sfFromCache(sf) {
+ var c = rcAll()[rcKey("monthView", {
+  deptId: sf.dept,
+  period: sf.period
+ })];
+ if (!c) return;
+ try {
+  var v = JSON.parse(c.js);
+  if (!v || !v.model) return;
+  formsIn(v);
+  sf.v = v;
+  sf.list = sfMine(v, false);
+  S.view = v;
+  sf.stale = true;
+  if (!sf.seeded) {
+   sf.seeded = true;
+   sfSeedSel();
+  }
+ } catch (e) {
+  sf.v = null;
+ }
+}
 
 function sfLoad() {
  var sf = S.sf;
@@ -8681,9 +8774,13 @@ function hubKeep(r) {
 function hubStale() {
  try {
   var o = JSON.parse(localStorage.getItem("chk_hub_last") || "null");
-  if (o && o.r && o.who === S.me.person.name && o.r.today === today()) return o.r;
+  if (o && o.r && o.who === S.me.person.name && o.r.today >= hubOldest()) return o.r;
  } catch (e) {}
  return null;
+}
+
+function hubOldest() {
+ return ymd(new Date(nowD().getTime() - 7 * 864e5));
 }
 
 function hubLoad(force) {
@@ -8840,18 +8937,35 @@ PAGES.hub = function() {
 var UNIT_AT = 0;
 
 function unitLoad(force) {
- if (S.unitBusy || !force && S.unit && Date.now() - UNIT_AT < 9e4 || !force && S.unitErr && Date.now() - UNIT_AT < 9e4) return;
+ if (!S.unit) {
+  try {
+   var o = JSON.parse(localStorage.getItem("chk_unit_last") || "null");
+   if (o && o.r && o.who === S.me.person.name && String(o.r.at).slice(0, 10) >= hubOldest()) {
+    S.unit = o.r;
+    S.unitOld = true;
+   }
+  } catch (e) {}
+ }
+ if (S.unitBusy || !force && !S.unitOld && S.unit && Date.now() - UNIT_AT < 9e4 || !force && S.unitErr && Date.now() - UNIT_AT < 9e4) return;
  S.unitBusy = true;
  api("mgrHub", {}, {
   quiet: true
  }).then((function(r) {
   S.unit = r;
+  S.unitOld = false;
   S.unitErr = "";
   UNIT_AT = Date.now();
   S.unitBusy = false;
+  try {
+   localStorage.setItem("chk_unit_last", JSON.stringify({
+    who: S.me.person.name,
+    r
+   }));
+  } catch (e) {}
   if (S.page === "unit" || S.page === "home") render();
  })).catch((function(e) {
   S.unitBusy = false;
+  S.unitOld = false;
   S.unitErr = e.message;
   UNIT_AT = Date.now();
   if (S.page === "unit") render();
@@ -8989,7 +9103,7 @@ function unitPeopleHtml(u) {
 function unitHomeHtml() {
  if (isEhs() || !isMgr()) return "";
  unitLoad(false);
- var head = '<div class="sec">' + esc("本課總覽") + '<small><button class="lnk" onclick="go(\'unit\')">' + esc("看全部") + "</button></small></div>";
+ var head = '<div class="sec">' + esc("本課總覽") + "<small>" + (S.unit && S.unitOld ? '<span class="spin sm"></span>' + segs([ "資料時間 " + S.unit.at.slice(5).replace("-", "/"), "・更新中" ]) + " " : "") + '<button class="lnk" onclick="go(\'unit\')">' + esc("看全部") + "</button></small></div>";
  var u = S.unit;
  if (!u) return S.unitErr ? "" : head + loading("整理本課資料…");
  var k = [], go1 = "go('unit')", td = unitToday(u);
@@ -9033,7 +9147,7 @@ function unitHomeHtml() {
 function hubHomeHtml() {
  if (!isEhs()) return "";
  hubLoad(false);
- var head = '<div class="sec">' + esc("全廠總覽") + '<small><button class="lnk" onclick="go(\'hub\')">' + esc("看全部") + "</button></small></div>";
+ var head = '<div class="sec">' + esc("全廠總覽") + "<small>" + (S.hub && S.hubOld ? '<span class="spin sm"></span>' + segs([ "資料時間 " + S.hub.at.slice(5).replace("-", "/"), "・更新中" ]) + " " : "") + '<button class="lnk" onclick="go(\'hub\')">' + esc("看全部") + "</button></small></div>";
  var h = S.hub;
  if (!h) return head + loading("整理全廠資料…");
  var k = [], c = h.check, t = h.tracks, e = h.edu, s = h.sys, go1 = "go('hub')";

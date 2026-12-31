@@ -1,4 +1,4 @@
-var PLAT_VER = "0.72.0";
+var PLAT_VER = "0.73.0";
 
 function platHeal() {
  if (!navigator.onLine) return;
@@ -5081,9 +5081,16 @@ PLAT_PAGES.meetHist = function() {
  S.msel = S.msel || {};
  if (!S.mhist) {
   $("app").innerHTML = loading("讀取紀錄…");
-  api("meetList", {
+  apiR("meetList", {
    from: q.from,
    to: q.to
+  }, {
+   fresh: function(r) {
+    if (S.mhist) {
+     S.mhist = r.list;
+     S.mhMore = !!r.more;
+    }
+   }
   }).then((function(r) {
    S.mhist = r.list;
    S.mhMore = !!r.more;

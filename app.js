@@ -1,6 +1,6 @@
 "use strict";
 
-var APP_VERSION = "0.72.0";
+var APP_VERSION = "0.73.0";
 
 if (typeof PLAT_VER === "string" && PLAT_VER !== APP_VERSION) window.addEventListener("load", (function() {
  if (window.platHeal) platHeal(); else location.reload();
@@ -729,6 +729,11 @@ function prefetch() {
    deptId: d.id
   } ]);
  }));
+ if (isEhs()) (lsGet("chk_team_sel", null) || []).slice(0, 3).forEach((function(d) {
+  q.push([ "team", {
+   deptId: d
+  } ]);
+ }));
  if (mods.cons && (isEhs() || (S.me.depts || []).some((function(d) {
   return d.mgr;
  })))) q.push([ "consHome", {} ]);
@@ -885,7 +890,9 @@ var OB_MONTH = {
  submitMonth: 1,
  review: 1,
  ehsReview: 1,
- ehsReviewBatch: 1
+ ehsReviewBatch: 1,
+ trackClose: 1,
+ trackConfirm: 1
 };
 
 var OB_WAIT = {};
@@ -962,6 +969,12 @@ function obMonthPend(mid) {
 
 function obMonthDone(j) {
  var v = S.view, m = j.mon || {};
+ if (m.track) {
+  S.tk = null;
+  if (j.status !== "error") lsDel("chk.tf");
+  if (S.page === "track") setTimeout(render, 0);
+  return;
+ }
  if (S.page !== "month" || !v || !(m.mid === v.monthId || (m.mids || []).indexOf(v.monthId) >= 0)) return;
  if (window.rcClear) rcClear();
  S.view = null;
@@ -970,6 +983,7 @@ function obMonthDone(j) {
 
 function obMonthTitle(j) {
  var m = j.mon || {};
+ if (m.title) return m.title;
  if (m.mids) return (m.names || []).join("、") + "（共 " + m.mids.length + " 份）";
  return (m.who ? m.who + "・" : "") + (m.dept || "") + " " + (m.period ? ymLabel(m.period) : "");
 }
@@ -980,6 +994,11 @@ function obRedo(id) {
  }))[0];
  obDel(id).then(obRefresh).then((function() {
   var m = j && j.mon || {};
+  if (m.track) {
+   if (m.tf) lsSet("chk.tf", m.tf);
+   S.tk = null;
+   return go("track");
+  }
   if (m.mids) return go("packages");
   if (m.dept && m.period) return go("month", m.who ? {
    dept: m.dept,

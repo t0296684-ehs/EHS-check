@@ -1999,6 +1999,7 @@ PLAT_PAGES.cons = function() {
   if (t) t.innerHTML = cnTodoHtml(d);
   var el = $("cnList");
   if (el && !vt) el.innerHTML = cnListHtml(d);
+  cnPrefetch(d);
  })).catch((function(e) {
   var el = $("cnList");
   if (el && !vt) el.innerHTML = errBox("讀不到案件", e.message);
@@ -2091,17 +2092,85 @@ function cnListHtml(d) {
  })).join("") + "</div>" : '<div class="empty">沒有案件</div>');
 }
 
+function cnDetailGet(id, quiet) {
+ var gen = RC_GEN;
+ return api("consDetail", {
+  id
+ }, quiet ? {
+  quiet: true,
+  noRetry: true
+ } : {}).then((function(d) {
+  rcAll()[rcKey("consDetail", {
+   id
+  })] = {
+   at: gen === RC_GEN ? Date.now() : 0,
+   js: JSON.stringify(d)
+  };
+  rcSave();
+  return d;
+ }));
+}
+
+function cnPrefetch(d) {
+ if (S.dev || S.cnPf) return;
+ var q = (d.list || []).filter((function(x) {
+  var c = rcAll()[rcKey("consDetail", {
+   id: x.id
+  })];
+  return x.todo && !/^等/.test(x.todo) && !(c && c.at && Date.now() - c.at < 6e5);
+ })).slice(0, 3);
+ if (!q.length) return;
+ S.cnPf = true;
+ var run = function() {
+  var x = q.shift();
+  if (!x || S.page !== "cons") {
+   S.cnPf = false;
+   return;
+  }
+  cnDetailGet(x.id, true).then(run, run);
+ };
+ setTimeout(run, 300);
+}
+
 PLAT_PAGES.consCase = function() {
  setTitle("施工案件");
  var id = S.arg.id;
- $("app").innerHTML = loading("讀取案件…");
- api("consDetail", {
+ var k = rcKey("consDetail", {
   id
- }).then((function(d) {
+ }), c = rcAll()[k], arg = S.arg, old = null;
+ if (c && !S.cnEdit && !S.cnRv) try {
+  old = JSON.parse(c.js);
+ } catch (e) {
+  old = null;
+ }
+ if (old) {
+  Object.keys(old).forEach((function(x) {
+   if (/^can[A-Z]/.test(x)) old[x] = false;
+  }));
+  old.docState = null;
+  old.handlerUrl = "";
+  try {
+   bar("");
+   S.cnD = old;
+   cnCaseStaff(old);
+  } catch (e) {
+   old = null;
+  }
+  if (old) $("app").insertAdjacentHTML("afterbegin", '<div class="muted sm2" id="cnOld"><span class="spin sm"></span>' + esc("更新中，按鈕馬上出來") + "</div>");
+ }
+ if (!old) $("app").innerHTML = loading("讀取案件…");
+ cnDetailGet(id).then((function(d) {
+  if (S.page !== "consCase" || S.arg !== arg) return;
   S.cnD = d;
-  if (S.page === "consCase") cnCaseStaff(d);
+  if (old) keepY((function() {
+   cnCaseStaff(d);
+  })); else cnCaseStaff(d);
  })).catch((function(e) {
-  $("app").innerHTML = errBox("讀不到案件", e.message);
+  if (S.page !== "consCase" || S.arg !== arg) return;
+  if (old) {
+   var o = $("cnOld");
+   if (o) o.innerHTML = esc("目前讀不到最新資料，這是上次的內容：" + e.message);
+  } else $("app").innerHTML = errBox("讀不到案件", e.message);
  }));
 };
 
