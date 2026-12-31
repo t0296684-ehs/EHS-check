@@ -1,4 +1,4 @@
-var PLAT_VER = "0.71.0";
+var PLAT_VER = "0.72.0";
 
 function platHeal() {
  if (!navigator.onLine) return;
@@ -296,6 +296,18 @@ var NAV_PAGE = {
  set: "settings"
 };
 
+var NAV_SUB = {
+ classNew: "edu",
+ meetNew: "edu",
+ eduHours: "edu",
+ signHist: "edu",
+ eqhist: "equips",
+ workhist: "files",
+ exportData: "files",
+ meet: "cons",
+ cnVendor: "cons"
+};
+
 function navGroups() {
  var m = S.me, p = plat() || {
   mods: {
@@ -434,6 +446,23 @@ function navGroups() {
  });
  if (window.agentOwner && agentOwner()) add("set", "agent", "spark", "小恩助理團隊", "交辦給 Claude、看做到哪（只有您看得到）", "S.agt=null;go('agent')");
  if (ehs && !S.dev) add("set", "dev", "sliders", "開發者模式", "用同仁的畫面找出卡在哪一步（只看不送出）", "S.dp=null;go('devPick')");
+ Object.keys(G).forEach((function(g) {
+  var L = G[g], top = L.filter((function(x) {
+   var pk = NAV_SUB[x.k];
+   x.up = pk && L.some((function(y) {
+    return y.k === pk && !y.lock;
+   })) ? pk : "";
+   return !x.up;
+  })), out = [];
+  top.forEach((function(x) {
+   x.kids = L.filter((function(y) {
+    return y.up === x.k;
+   }));
+   out.push(x);
+   out = out.concat(x.kids);
+  }));
+  G[g] = out;
+ }));
  if (G.more.length && G.more.every((function(x) {
   return x.lock;
  }))) {
@@ -507,10 +536,25 @@ function tabsHtml() {
  })).join("") + "</nav>";
 }
 
+function navToggle(k) {
+ S.navX = S.navX === k ? "" : k;
+ [].forEach.call(document.querySelectorAll(".nvg"), (function(d) {
+  var op = d.getAttribute("data-grp") === S.navX, b = d.querySelector(".nvx"), t = b.querySelector("span");
+  d.classList.toggle("open", op);
+  b.setAttribute("aria-expanded", op);
+  if (t) t.textContent = op ? "收合" : "展開";
+ }));
+}
+
 function navList(L, g) {
  var h = "", open = false;
+ var row = function(x) {
+  var word = !!x.n && x.n !== "!" && !!x.u && x.u.indexOf("{0}") < 0;
+  var n = word || x.n === "!" ? "!" : x.n ? esc((x.u || "{0}").replace("{0}", x.n)) : "";
+  return '<button class="li' + (x.lock ? " off" : "") + '" data-nav="' + x.k + '" onclick="' + esc(x.js) + '"><span class="navi">' + ic(x.i, 24, 2.2) + '</span><span class="mn"><span class="nm">' + esc(x.t) + "</span>" + (x.s ? '<span class="mt' + (word ? " ngt" : "") + '">' + esc(word ? x.u : x.s) + "</span>" : "") + "</span>" + (n ? '<i class="navn">' + n + "</i>" : "") + '<span class="chev">' + ic(x.lock ? "lock" : "right", 18) + "</span></button>";
+ };
  L.filter((function(x) {
-  return !x.desk;
+  return !x.desk && !x.up;
  })).forEach((function(x) {
   if (x.h) {
    if (open) h += "</div>";
@@ -521,9 +565,10 @@ function navList(L, g) {
    h += '<div class="list navl g-' + (g || "more") + '">';
    open = true;
   }
-  var word = !!x.n && x.n !== "!" && !!x.u && x.u.indexOf("{0}") < 0;
-  var n = word || x.n === "!" ? "!" : x.n ? esc((x.u || "{0}").replace("{0}", x.n)) : "";
-  h += '<button class="li' + (x.lock ? " off" : "") + '" data-nav="' + x.k + '" onclick="' + esc(x.js) + '"><span class="navi">' + ic(x.i, 24, 2.2) + '</span><span class="mn"><span class="nm">' + esc(x.t) + "</span>" + (x.s ? '<span class="mt' + (word ? " ngt" : "") + '">' + esc(word ? x.u : x.s) + "</span>" : "") + "</span>" + (n ? '<i class="navn">' + n + "</i>" : "") + '<span class="chev">' + ic(x.lock ? "lock" : "right", 18) + "</span></button>";
+  var kids = (x.kids || []).filter((function(y) {
+   return !y.desk;
+  })), op = S.navX === x.k;
+  h += !kids.length ? row(x) : '<div class="nvg' + (op ? " open" : "") + '" data-grp="' + x.k + '"><div class="nvp">' + row(x) + '<button class="nvx" aria-expanded="' + op + '" onclick="navToggle(' + jsq(x.k) + ')"><span>' + (op ? "收合" : "展開") + "</span>" + ic("right", 16, 2.4) + '</button></div><div class="nvk">' + kids.map(row).join("") + "</div></div>";
  }));
  return h ? h + (open ? "</div>" : "") : '<div class="empty">這裡目前沒有您的功能</div>';
 }
@@ -6198,15 +6243,30 @@ function drawSide() {
  SIDE_REG = [];
  var h = '<div class="sbrand"><span class="slogo slimg"><img src="icon-192.png" alt=""></span><b>員和環安衛系統</b></div>';
  h += sItem("home", "grid", modOn("check") ? "工作台" : "首頁", modOn("check") ? "go('home',{},true)" : "go('menu',{},true)", modOn("check") && window.todoCount ? todoCount() : 0);
- var G = navGroups();
+ var G = navGroups(), sk = sideKey(S.cur, S.arg);
+ if (sk !== S.navK) {
+  S.navK = sk;
+  S.navX = NAV_SUB[sk] || (Object.keys(NAV_SUB).some((function(k) {
+   return NAV_SUB[k] === sk;
+  })) ? sk : "");
+ }
  [ [ "chk", "檢點" ], [ "eq", "設備" ], [ "ref", "SDS／訓練" ], [ "more", "施工／環保" ], [ "set", "說明與設定" ] ].forEach((function(g) {
   var L = G[g[0]].filter((function(x) {
    return !x.phone;
   }));
   if (!L.length) return;
   if (g[0] === "set") h += '<div class="sfill"></div>';
-  h += '<div class="ssec">' + g[1] + "</div>" + L.map((function(x) {
-   return sItem(x.k, x.i, x.t, x.lock ? x.js : x.js + ";S.stack=[];drawTop()", x.n, x.lock);
+  h += '<div class="ssec">' + g[1] + "</div>" + L.filter((function(x) {
+   return !x.up;
+  })).map((function(x) {
+   var one = function(y) {
+    return sItem(y.k, y.i, y.t, y.lock ? y.js : y.js + ";S.stack=[];drawTop()", y.n, y.lock);
+   }, kids = (x.kids || []).filter((function(y) {
+    return !y.phone;
+   }));
+   if (!kids.length) return one(x);
+   var op = S.navX === x.k;
+   return '<div class="nvg' + (op ? " open" : "") + '" data-grp="' + x.k + '"><div class="nvp">' + one(x) + '<button class="nvx" aria-label="展開或收合" aria-expanded="' + op + '" onclick="navToggle(' + jsq(x.k) + ')">' + ic("right", 16, 2.4) + '</button></div><div class="nvk">' + kids.map(one).join("") + "</div></div>";
   })).join("");
  }));
  h += '<button class="sitem smin" onclick="sideToggle()" title="' + (sideMin() ? "展開選單" : "收合選單") + '">' + ic(sideMin() ? "right" : "back", 20, 2.3) + "<span>收合選單</span></button>" + '<div class="sver">' + netTag() + "<span>v" + APP_VERSION + "</span></div>";
@@ -6530,7 +6590,9 @@ document.addEventListener("keydown", (function(e) {
   return;
  }
  if (e.altKey && /^[1-9]$/.test(e.key)) {
-  var it = document.querySelectorAll("#side .sitem:not(.lk):not(.smin)")[Number(e.key) - 1];
+  var it = [].filter.call(document.querySelectorAll("#side .sitem:not(.lk):not(.smin)"), (function(b) {
+   return b.offsetParent;
+  }))[Number(e.key) - 1];
   if (it) {
    e.preventDefault();
    it.click();
