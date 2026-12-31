@@ -1,4 +1,4 @@
-var PLAT_VER = "0.73.0";
+var PLAT_VER = "0.73.1";
 
 function platHeal() {
  if (!navigator.onLine) return;
@@ -296,16 +296,26 @@ var NAV_PAGE = {
  set: "settings"
 };
 
-var NAV_SUB = {
- classNew: "edu",
- meetNew: "edu",
- eduHours: "edu",
- signHist: "edu",
- eqhist: "equips",
- workhist: "files",
- exportData: "files",
- meet: "cons",
- cnVendor: "cons"
+var NAV_GRP = {
+ edu: {
+  t: "環安衛教育訓練",
+  i: "book",
+  s: "課程、實體課、時數、簽到",
+  m: [ "edu", "classNew", "meetNew", "eduHours", "signHist" ],
+  own: "課程與教材"
+ },
+ files: {
+  t: "查詢與匯出",
+  i: "pdf",
+  s: "以前的紀錄、工作履歷、補發",
+  m: [ "files", "workhist", "exportData" ]
+ },
+ cons: {
+  t: "廠商施工",
+  i: "helmet",
+  s: "申請案件、工具箱會議、廠商資料",
+  m: [ "cons", "meet", "cnVendor" ]
+ }
 };
 
 function navGroups() {
@@ -446,22 +456,20 @@ function navGroups() {
  });
  if (window.agentOwner && agentOwner()) add("set", "agent", "spark", "小恩助理團隊", "交辦給 Claude、看做到哪（只有您看得到）", "S.agt=null;go('agent')");
  if (ehs && !S.dev) add("set", "dev", "sliders", "開發者模式", "用同仁的畫面找出卡在哪一步（只看不送出）", "S.dp=null;go('devPick')");
- Object.keys(G).forEach((function(g) {
-  var L = G[g], top = L.filter((function(x) {
-   var pk = NAV_SUB[x.k];
-   x.up = pk && L.some((function(y) {
-    return y.k === pk && !y.lock;
-   })) ? pk : "";
-   return !x.up;
-  })), out = [];
-  top.forEach((function(x) {
-   x.kids = L.filter((function(y) {
-    return y.up === x.k;
+ Object.keys(NAV_GRP).forEach((function(id) {
+  var q = NAV_GRP[id], own = null, L = [];
+  Object.keys(G).forEach((function(g) {
+   G[g].forEach((function(x) {
+    if (q.m.indexOf(x.k) < 0 || x.lock) return;
+    L.push(x);
+    if (x.k === q.m[0]) own = x;
    }));
-   out.push(x);
-   out = out.concat(x.kids);
   }));
-  G[g] = out;
+  if (!own || L.length < 3) return;
+  L.forEach((function(x) {
+   x.grp = id;
+  }));
+  if (q.own) own.t = q.own;
  }));
  if (G.more.length && G.more.every((function(x) {
   return x.lock;
@@ -536,13 +544,33 @@ function tabsHtml() {
  })).join("") + "</nav>";
 }
 
+function navSplit(L) {
+ var out = [], at = {};
+ L.forEach((function(x) {
+  if (!x.grp) return out.push(x);
+  if (!at[x.grp]) out.push(at[x.grp] = {
+   id: x.grp,
+   kids: []
+  });
+  at[x.grp].kids.push(x);
+ }));
+ return out;
+}
+
+function navGrpN(kids) {
+ var n = 0, b = 0;
+ kids.forEach((function(x) {
+  if (x.n === "!") b = 1; else n += Number(x.n) || 0;
+ }));
+ return n || (b ? "!" : 0);
+}
+
 function navToggle(k) {
  S.navX = S.navX === k ? "" : k;
  [].forEach.call(document.querySelectorAll(".nvg"), (function(d) {
-  var op = d.getAttribute("data-grp") === S.navX, b = d.querySelector(".nvx"), t = b.querySelector("span");
+  var op = d.getAttribute("data-grp") === S.navX;
   d.classList.toggle("open", op);
-  b.setAttribute("aria-expanded", op);
-  if (t) t.textContent = op ? "收合" : "展開";
+  d.querySelector(".nvh").setAttribute("aria-expanded", op);
  }));
 }
 
@@ -553,22 +581,25 @@ function navList(L, g) {
   var n = word || x.n === "!" ? "!" : x.n ? esc((x.u || "{0}").replace("{0}", x.n)) : "";
   return '<button class="li' + (x.lock ? " off" : "") + '" data-nav="' + x.k + '" onclick="' + esc(x.js) + '"><span class="navi">' + ic(x.i, 24, 2.2) + '</span><span class="mn"><span class="nm">' + esc(x.t) + "</span>" + (x.s ? '<span class="mt' + (word ? " ngt" : "") + '">' + esc(word ? x.u : x.s) + "</span>" : "") + "</span>" + (n ? '<i class="navn">' + n + "</i>" : "") + '<span class="chev">' + ic(x.lock ? "lock" : "right", 18) + "</span></button>";
  };
- L.filter((function(x) {
-  return !x.desk && !x.up;
- })).forEach((function(x) {
-  if (x.h) {
+ navSplit(L.filter((function(x) {
+  return !x.desk;
+ }))).forEach((function(x) {
+  var hd = x.kids ? x.kids[0].h : x.h;
+  if (hd) {
    if (open) h += "</div>";
    open = false;
-   h += '<div class="sec nsec">' + esc(x.h) + "</div>";
+   h += '<div class="sec nsec">' + esc(hd) + "</div>";
   }
   if (!open) {
    h += '<div class="list navl g-' + (g || "more") + '">';
    open = true;
   }
-  var kids = (x.kids || []).filter((function(y) {
-   return !y.desk;
-  })), op = S.navX === x.k;
-  h += !kids.length ? row(x) : '<div class="nvg' + (op ? " open" : "") + '" data-grp="' + x.k + '"><div class="nvp">' + row(x) + '<button class="nvx" aria-expanded="' + op + '" onclick="navToggle(' + jsq(x.k) + ')"><span>' + (op ? "收合" : "展開") + "</span>" + ic("right", 16, 2.4) + '</button></div><div class="nvk">' + kids.map(row).join("") + "</div></div>";
+  if (!x.kids) {
+   h += row(x);
+   return;
+  }
+  var q = NAV_GRP[x.id], op = S.navX === x.id, n = navGrpN(x.kids);
+  h += '<div class="nvg' + (op ? " open" : "") + '" data-grp="' + x.id + '"><button class="li nvh" aria-expanded="' + op + '" onclick="navToggle(' + jsq(x.id) + ')"><span class="navi">' + ic(q.i, 24, 2.2) + '</span><span class="mn"><span class="nm">' + esc(q.t) + '</span><span class="mt">' + esc(q.s) + "</span></span>" + (n ? '<i class="navn">' + esc(String(n)) + "</i>" : "") + '<span class="chev">' + ic("right", 18, 2.6) + '</span></button><div class="nvk">' + x.kids.map(row).join("") + "</div></div>";
  }));
  return h ? h + (open ? "</div>" : "") : '<div class="empty">這裡目前沒有您的功能</div>';
 }
@@ -6253,9 +6284,11 @@ function drawSide() {
  var G = navGroups(), sk = sideKey(S.cur, S.arg);
  if (sk !== S.navK) {
   S.navK = sk;
-  S.navX = NAV_SUB[sk] || (Object.keys(NAV_SUB).some((function(k) {
-   return NAV_SUB[k] === sk;
-  })) ? sk : "");
+  S.navX = Object.keys(G).reduce((function(r, g) {
+   return G[g].reduce((function(q, x) {
+    return x.k === sk && x.grp ? x.grp : q;
+   }), r);
+  }), "");
  }
  [ [ "chk", "檢點" ], [ "eq", "設備" ], [ "ref", "SDS／訓練" ], [ "more", "施工／環保" ], [ "set", "說明與設定" ] ].forEach((function(g) {
   var L = G[g[0]].filter((function(x) {
@@ -6263,17 +6296,15 @@ function drawSide() {
   }));
   if (!L.length) return;
   if (g[0] === "set") h += '<div class="sfill"></div>';
-  h += '<div class="ssec">' + g[1] + "</div>" + L.filter((function(x) {
-   return !x.up;
-  })).map((function(x) {
+  h += '<div class="ssec">' + g[1] + "</div>" + navSplit(L).map((function(x) {
    var one = function(y) {
     return sItem(y.k, y.i, y.t, y.lock ? y.js : y.js + ";S.stack=[];drawTop()", y.n, y.lock);
-   }, kids = (x.kids || []).filter((function(y) {
-    return !y.phone;
-   }));
-   if (!kids.length) return one(x);
-   var op = S.navX === x.k;
-   return '<div class="nvg' + (op ? " open" : "") + '" data-grp="' + x.k + '"><div class="nvp">' + one(x) + '<button class="nvx" aria-label="展開或收合" aria-expanded="' + op + '" onclick="navToggle(' + jsq(x.k) + ')">' + ic("right", 16, 2.4) + '</button></div><div class="nvk">' + kids.map(one).join("") + "</div></div>";
+   };
+   if (!x.kids) return one(x);
+   var q = NAV_GRP[x.id], op = S.navX === x.id, n = navGrpN(x.kids);
+   return '<div class="nvg' + (op ? " open" : "") + '" data-grp="' + x.id + '"><button class="sitem nvh' + (x.kids.some((function(y) {
+    return y.k === sk;
+   })) ? " cur" : "") + '" aria-expanded="' + op + '" onclick="navToggle(' + jsq(x.id) + ')">' + ic(q.i, 20, 2.3) + "<span>" + esc(q.t) + "</span>" + (n ? '<i class="sb">' + esc(String(n)) + "</i>" : "") + '<em class="nvc">' + ic("right", 16, 2.4) + '</em></button><div class="nvk">' + x.kids.map(one).join("") + "</div></div>";
   })).join("");
  }));
  h += '<button class="sitem smin" onclick="sideToggle()" title="' + (sideMin() ? "展開選單" : "收合選單") + '">' + ic(sideMin() ? "right" : "back", 20, 2.3) + "<span>收合選單</span></button>" + '<div class="sver">' + netTag() + "<span>v" + APP_VERSION + "</span></div>";
@@ -6597,7 +6628,7 @@ document.addEventListener("keydown", (function(e) {
   return;
  }
  if (e.altKey && /^[1-9]$/.test(e.key)) {
-  var it = [].filter.call(document.querySelectorAll("#side .sitem:not(.lk):not(.smin)"), (function(b) {
+  var it = [].filter.call(document.querySelectorAll("#side .sitem:not(.lk):not(.smin):not(.nvh)"), (function(b) {
    return b.offsetParent;
   }))[Number(e.key) - 1];
   if (it) {
